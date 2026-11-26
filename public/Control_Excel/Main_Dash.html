@@ -1,0 +1,1672 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>لوحة تحليل بيانات لوحات التوزيع</title>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+<style>
+  :root {
+    --bg: #f4f6f9; --card: #ffffff; --navy: #1f4e78; --navy-dark: #163a5f;
+    --row-alt: #edf2f8; --total-bg: #d9e1f2; --text: #1e293b; --muted: #64748b;
+    --border: #cbd5e1; --green: #15803d; --green-dark: #166534; --red: #dc2626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif; background: var(--bg); color: var(--text); padding: 16px; line-height: 1.45; }
+  .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; margin-bottom: 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+  .top-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border); }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .btn { background: var(--navy); color: #fff; border: none; padding: 7px 14px; border-radius: 7px; font-weight: 700; font-size: 0.84rem; cursor: pointer; transition: background 0.15s; }
+  .btn:hover:not(:disabled) { background: var(--navy-dark); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-apply { background: var(--green); padding: 8px 22px; }
+  .btn-apply:hover:not(:disabled) { background: var(--green-dark); }
+  .btn-outline { background: #fff; color: var(--navy); border: 1px solid var(--navy); }
+  .btn-outline:hover:not(:disabled) { background: #eef4fb; }
+  .btn-sm { background: #eef4fb; color: var(--navy); border: 1px solid var(--border); padding: 4px 10px; border-radius: 6px; font-size: 0.76rem; font-weight: 700; cursor: pointer; }
+  .btn-sm:hover { background: #dbeafe; }
+  .btn-del { background: #fff; color: var(--red); border: 1px solid #fecaca; padding: 3px 10px; border-radius: 5px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+  .btn-del:hover { background: #fee2e2; }
+  .row-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 12px; }
+
+  .field { display: flex; flex-direction: column; gap: 4px; position: relative; }
+  .field label { font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+  .field select { padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 0.84rem; width: 100%; }
+
+  .filters-bar { display: flex; justify-content: space-between; align-items: center; margin: 12px 0 8px; padding-top: 12px; border-top: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+  .filters-grid { display: flex; flex-direction: column; gap: 10px; }
+
+  .filter-group { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  .filter-group.main-group { border: 2px solid var(--navy); background: #eef4fb; }
+  .fg-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.82rem; font-weight: 800; color: var(--navy); }
+  .fg-body { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  @media (max-width: 720px) { .fg-body { grid-template-columns: 1fr; } }
+
+  .fg-item { display: flex; flex-direction: column; gap: 4px; position: relative; padding: 6px; background: #fff; border: 1px solid var(--border); border-radius: 6px; }
+  .fg-item.main-item { border: 1px solid var(--navy); }
+  .fg-item.sub-item { border: 1px solid #9bbb59; }
+  .fg-item.numeric-item { border: 1px solid #c0504d; }
+  .fg-item label { font-size: 0.72rem; font-weight: 800; color: var(--muted); display: flex; align-items: center; gap: 4px; }
+  .fg-item.main-item label { color: var(--navy); }
+  .fg-item.sub-item label { color: #6b8e23; }
+  .fg-item.numeric-item label { color: var(--red); }
+  .fg-item select { padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 0.8rem; width: 100%; }
+
+  .ms-btn { width: 100%; padding: 5px 8px; border-radius: 5px; border: 1px solid var(--border); background: #fff; color: var(--text); font-size: 0.78rem; text-align: right; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ms-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .ms-menu { position: absolute; top: 100%; left: 0; right: 0; z-index: 50; background: #fff; border: 1px solid var(--navy); border-radius: 7px; margin-top: 3px; box-shadow: 0 8px 20px rgba(15, 23, 42, 0.14); max-height: 240px; overflow-y: auto; padding: 6px; min-width: 200px; }
+  .ms-actions { display: flex; justify-content: space-between; gap: 6px; padding-bottom: 5px; margin-bottom: 5px; border-bottom: 1px solid var(--border); font-size: 0.74rem; }
+  .ms-actions button { background: #eef4fb; border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; cursor: pointer; font-weight: 700; color: var(--navy); }
+  .ms-actions button:hover { background: #dbeafe; }
+  .ms-search { width: 100%; padding: 4px 6px; border: 1px solid var(--border); border-radius: 4px; font-size: 0.76rem; margin-bottom: 5px; }
+  .ms-item { display: flex; align-items: center; gap: 6px; padding: 4px 5px; font-size: 0.8rem; cursor: pointer; border-radius: 4px; }
+  .ms-item:hover { background: var(--row-alt); }
+  .ms-item input { cursor: pointer; }
+
+  .sec-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; flex-wrap: wrap; }
+  .sec-head h3 { font-size: 1rem; color: var(--navy); font-weight: 800; }
+  .t-wrap { max-height: 400px; overflow: auto; border-radius: 6px; }
+
+  .metrics-picker { position: relative; display: inline-block; }
+  .metrics-btn {
+    background: #eef4fb; color: var(--navy); border: 1px solid var(--navy);
+    padding: 5px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 800;
+    cursor: pointer; white-space: nowrap;
+  }
+  .metrics-btn:hover { background: #dbeafe; }
+  .metrics-menu {
+    position: absolute; top: 100%; left: 0; z-index: 60; background: #fff;
+    border: 1px solid var(--navy); border-radius: 7px; margin-top: 3px;
+    box-shadow: 0 8px 20px rgba(15,23,42,0.14); padding: 6px; min-width: 210px;
+  }
+
+  .unique-picker { position: relative; display: inline-block; }
+  .unique-btn {
+    background: #fef3c7; color: #92400e; border: 1px solid #d97706;
+    padding: 5px 12px; border-radius: 6px; font-size: 0.78rem; font-weight: 800;
+    cursor: pointer; white-space: nowrap;
+  }
+  .unique-btn:hover { background: #fde68a; }
+  .unique-menu {
+    position: absolute; top: 100%; right: 0; z-index: 60; background: #fff;
+    border: 1px solid #d97706; border-radius: 7px; margin-top: 3px;
+    box-shadow: 0 8px 20px rgba(15,23,42,0.14); padding: 6px; min-width: 260px;
+  }
+  .unique-hint {
+    font-size: 0.72rem; color: var(--muted); padding: 4px 6px;
+    border-bottom: 1px solid var(--border); margin-bottom: 5px;
+  }
+  .unique-item {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 8px; font-size: 0.8rem; cursor: pointer; border-radius: 4px;
+  }
+  .unique-item:hover { background: #fef3c7; }
+  .unique-item input[type="checkbox"] { width: 16px; height: 16px; cursor: pointer; }
+  .unique-item .tag {
+    display: inline-block; padding: 1px 6px; border-radius: 4px;
+    font-size: 0.68rem; font-weight: 800;
+  }
+  .unique-item .tag.sub-tag { background: #dcfce7; color: #166534; }
+  .unique-item .tag.calc-tag { background: #fee2e2; color: #991b1b; }
+  .unique-item .col-name { font-weight: 700; color: var(--navy-dark); }
+
+  table.styled-grid { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.82rem; border: 2px solid var(--navy); }
+  table.styled-grid thead th { position: sticky; top: 0; background: var(--navy); color: #fff; font-weight: 700; padding: 9px 10px; border: 1px solid #35638c; white-space: nowrap; z-index: 2; font-size: 0.78rem; }
+  table.styled-grid tbody td { padding: 7px 10px; border: 1px solid var(--border); font-weight: 600; white-space: nowrap; max-width: 260px; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+  table.styled-grid tbody td.merged-main { background: #f8fafc; }
+  table.styled-grid tbody tr:nth-child(even) td { background: var(--row-alt); }
+  table.styled-grid tbody tr:nth-child(even) td.merged-main { background: #e8eff8; }
+  table.styled-grid tbody tr:hover td { background: #e2ebf5; }
+  table.styled-grid tfoot td { position: sticky; bottom: 0; background: var(--total-bg); color: #0f172a; font-weight: 800; padding: 9px 10px; border-top: 2px solid var(--navy); border-bottom: 2px solid var(--navy); border-left: 1px solid #b4c2d6; border-right: 1px solid #b4c2d6; white-space: nowrap; }
+
+  table.styled-grid thead th.sub-h { background: #4d7a2b; }
+  table.styled-grid thead th.calc-h { background: #8b3532; }
+  table.styled-grid thead th.total-h { background: #0d9488; }
+  table.styled-grid tbody td.total-col { background: #ecfeff; font-weight: 800; }
+  table.styled-grid tbody tr:nth-child(even) td.total-col { background: #d7f7fb; }
+
+  .unique-block { border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 14px; background: #fff; }
+  .charts-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 860px) { .charts-pair { grid-template-columns: 1fr; } }
+  .chart-box-card { border: 1px solid var(--border); border-radius: 8px; padding: 10px; background: #fff; }
+  .chart-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; font-size: 0.82rem; font-weight: 700; color: var(--navy); }
+  .chart-canvas-wrap { position: relative; height: 240px; width: 100%; }
+
+  .meta { font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+  .hidden { display: none !important; }
+  .empty-state { padding: 40px 20px; text-align: center; color: var(--muted); font-size: 0.9rem; }
+  .apply-row { text-align: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+  .pivot-mode-wrap { display: flex; align-items: center; gap: 6px; background: #eef4fb; border: 1px solid #bfdbfe; border-radius: 8px; padding: 4px 8px; }
+  .pivot-mode-wrap label { font-size: 0.74rem; font-weight: 700; color: var(--navy); white-space: nowrap; }
+  .pivot-mode-wrap select { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); background: #fff; color: var(--navy-dark); font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+
+  .info-banner { background: #eef4fb; border: 1px solid #bfdbfe; padding: 8px 12px; border-radius: 8px; color: var(--navy-dark); font-size: 0.8rem; margin-bottom: 12px; }
+  .info-banner strong { color: var(--navy); }
+</style>
+</head>
+<body>
+
+  <div class="card">
+    <div class="top-bar">
+      <div class="actions">
+        <label class="btn" for="fileInput">📂 تحميل ملف Excel / CSV</label>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+        <span id="fileLabel" class="meta">لم يتم تحميل ملف بعد</span>
+      </div>
+    </div>
+
+    <div class="row-grid">
+      <div class="field">
+        <label>الورقة (Sheet)</label>
+        <select id="selSheet" disabled><option>—</option></select>
+      </div>
+    </div>
+
+    <div id="numericInfo" class="info-banner hidden"></div>
+
+    <div class="filters-bar">
+      <span class="meta">🎯 مجموعات الفلترة (كل مجموعة: رئيسي + فرعي + عمود حساب مع فلتر قيم)</span>
+      <button type="button" class="btn btn-outline" id="btnAddFilter" disabled>+ إضافة فلتر (مجموعة كاملة)</button>
+    </div>
+
+    <div class="filters-grid" id="filtersGrid"></div>
+
+    <div class="apply-row">
+      <button type="button" class="btn btn-apply" id="btnApply" disabled>▶ تطبيق وعرض النتائج</button>
+    </div>
+  </div>
+
+  <div id="output" class="hidden">
+
+    <div class="card">
+      <div class="sec-head">
+        <h3>📋 معاينة البيانات</h3>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span id="previewMeta" class="meta"></span>
+          <button type="button" class="btn-sm" id="btnExportPreview">⬇ تصدير Excel</button>
+        </div>
+      </div>
+      <div class="t-wrap">
+        <table class="styled-grid">
+          <thead id="previewHead"></thead>
+          <tbody id="previewBody"></tbody>
+          <tfoot id="previewFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h3>📊 جدول الملخص المحوري</h3>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="metrics-picker">
+            <button type="button" class="metrics-btn" id="metricsBtn">📊 Count + Sum ▾</button>
+            <div class="metrics-menu hidden" id="metricsMenu">
+              <label class="ms-item"><input type="checkbox" data-metric="count" checked> Count (عدد السجلات)</label>
+              <label class="ms-item"><input type="checkbox" data-metric="sum" checked> Sum (مجموع القيم)</label>
+            </div>
+          </div>
+
+          <div class="unique-picker">
+            <button type="button" class="unique-btn" id="uniqueBtn">🔀 Unique value ▾</button>
+            <div class="unique-menu hidden" id="uniqueMenu"></div>
+          </div>
+
+          <div class="pivot-mode-wrap">
+            <label for="selPivotMode">نوع العرض:</label>
+            <select id="selPivotMode">
+              <option value="without_unique">بدون تفصيل</option>
+              <option value="with_unique">مع تفصيل</option>
+              <option value="without_unique_transposed">منقول (بدون تفصيل)</option>
+              <option value="with_unique_transposed">منقول (مع تفصيل)</option>
+            </select>
+          </div>
+          <span id="summaryMeta" class="meta"></span>
+          <button type="button" class="btn-sm" id="btnExportSummary">⬇ تصدير Excel</button>
+        </div>
+      </div>
+      <div class="t-wrap">
+        <table class="styled-grid">
+          <thead id="summaryHead"></thead>
+          <tbody id="summaryBody"></tbody>
+          <tfoot id="summaryFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="sec-head">
+        <h3>📈 الرسوم البيانية</h3>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <div class="pivot-mode-wrap">
+            <label for="selChartColorCol">عمود تلوين الأعمدة:</label>
+            <select id="selChartColorCol"></select>
+          </div>
+          <span id="chartsMeta" class="meta"></span>
+        </div>
+      </div>
+      <div id="chartsContainer"></div>
+    </div>
+
+  </div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Cohesive, harmonious palette so every unique value fits together visually
+  const HARMONIOUS_PALETTE = [
+    '#2b5b84', // slate navy
+    '#4f772d', // olive sage green
+    '#9e3b33', // warm terracotta crimson
+    '#6d597a', // muted plum
+    '#2a7b76', // deep teal
+    '#b5651d', // warm amber ochre
+    '#4a6fa5', // steel blue
+    '#7c9842'  // soft moss green
+  ];
+
+  const MAX_PREVIEW    = 500;
+  const MAX_CHARTS     = 20;
+  const MAX_PIVOT_COLS = 30;
+  const MAX_TRANSPOSE_ROWS = 100;
+  const MAX_FILTER_VALUES_SHOWN = 500;
+
+  const S = {
+    workbook: null, sheetName: '', aoa: [], headerRow: -1,
+    columns: [], filterGroups: [],
+    metrics: { count: true, sum: true },
+    extendSub: true,
+    extendCalc: true,
+    chartColorColIdx: -1,
+    charts: [], preview: [], lastApply: null,
+    summary: { cols: [], rows: [], foot: [], mergeMainCol: false }
+  };
+
+  const $ = id => document.getElementById(id);
+  const fileInput        = $('fileInput');
+  const fileLabel        = $('fileLabel');
+  const selSheet         = $('selSheet');
+  const btnAddFilter     = $('btnAddFilter');
+  const btnApply         = $('btnApply');
+  const filtersGrid      = $('filtersGrid');
+  const outputBox        = $('output');
+  const btnExportPreview = $('btnExportPreview');
+  const btnExportSummary = $('btnExportSummary');
+  const selPivotMode     = $('selPivotMode');
+  const selChartColorCol = $('selChartColorCol');
+  const numericInfo      = $('numericInfo');
+  const metricsBtn       = $('metricsBtn');
+  const metricsMenu      = $('metricsMenu');
+  const uniqueBtn        = $('uniqueBtn');
+  const uniqueMenu       = $('uniqueMenu');
+
+  /* ---------------- UTILITIES ---------------- */
+  function parseNum(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (v === null || v === undefined) return null;
+    let s = String(v).trim();
+    if (!s) return null;
+    if (/[٠-٩۰-۹]/.test(s)) {
+      s = s.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))
+           .replace(/[۰-۹]/g, d => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
+    }
+    s = s.replace(/,/g, '').replace(/%/g, '').trim();
+    if (!s || s === '-' || s === '—') return null;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  function parseDate(v) {
+    if (v instanceof Date && !isNaN(v)) return v;
+    if (typeof v === 'string' && /^\d{4}-\d{1,2}(-\d{1,2})?/.test(v)) {
+      const d = new Date(v);
+      if (!isNaN(d)) return d;
+    }
+    return null;
+  }
+  function fmtNum(n) {
+    if (!Number.isFinite(n)) return '0';
+    return n.toLocaleString('en-US', {
+      minimumFractionDigits: Number.isInteger(n) ? 0 : 2,
+      maximumFractionDigits: 2
+    });
+  }
+  function fmtCell(v) {
+    if (v === null || v === undefined) return '';
+    if (v instanceof Date) {
+      const y = v.getFullYear(), m = String(v.getMonth()+1).padStart(2,'0'), d = String(v.getDate()).padStart(2,'0');
+      return `${y}-${m}-${d}`;
+    }
+    if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(v);
+    return String(v);
+  }
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, ch => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+  }
+  function rowHasAnyValue(row) {
+    if (!row) return false;
+    for (let i = 0; i < row.length; i++) {
+      const v = row[i];
+      if (v !== null && v !== undefined && String(v).trim() !== '') return true;
+    }
+    return false;
+  }
+  function rowCount(row) {
+    if (!row) return 0;
+    let c = 0;
+    for (let i = 0; i < row.length; i++) {
+      const v = row[i];
+      if (v !== null && v !== undefined && String(v).trim() !== '') c++;
+    }
+    return c;
+  }
+
+  /* ---------------- TRANSPOSE ---------------- */
+  function transposeTableData(headers, bodyRows, foot) {
+    const headerTexts = headers.map(h =>
+      (typeof h === 'object' && h !== null && h.text !== undefined) ? h.text : String(h)
+    );
+    const matrix = [
+      headerTexts.slice(),
+      ...bodyRows.map(r => r.slice()),
+      (foot && foot.length ? foot.slice() : null)
+    ].filter(Boolean);
+
+    if (!matrix.length) return null;
+    const rowN = matrix.length;
+    const colN = matrix[0].length;
+    if (colN < 2) return null;
+
+    const transposed = [];
+    for (let j = 0; j < colN; j++) {
+      const newRow = [];
+      for (let i = 0; i < rowN; i++) {
+        const v = matrix[i][j];
+        newRow.push(v === null || v === undefined ? '' : String(v));
+      }
+      transposed.push(newRow);
+    }
+
+    const cappedRows = transposed.slice(0, MAX_TRANSPOSE_ROWS);
+    if (!cappedRows.length) return null;
+
+    const newHeaders = cappedRows[0].map(txt => {
+      let cls = '';
+      if (/الإجمالي|Total|إجمالي/i.test(String(txt))) cls = 'total-h';
+      return { text: String(txt || ''), cls };
+    });
+
+    return { headers: newHeaders, bodyRows: cappedRows.slice(1), foot: [] };
+  }
+
+  /* ---------------- HEADER DETECTION ---------------- */
+  function detectHeaderRow(aoa) {
+    if (!aoa.length) return 0;
+    const scanLimit = Math.min(aoa.length, 40);
+    let best = 0, bestScore = -Infinity;
+    for (let r = 0; r < scanLimit; r++) {
+      const row = aoa[r] || [];
+      let filled = 0, numericCount = 0;
+      const unique = new Set();
+      for (let c = 0; c < row.length; c++) {
+        const v = row[c];
+        if (v === null || v === undefined || String(v).trim() === '') continue;
+        filled++; unique.add(String(v).trim());
+        if (parseNum(v) !== null) numericCount++;
+      }
+      if (filled < 2) continue;
+      let score = filled;
+      if (unique.size === filled) score += 25;
+      score -= numericCount * 3;
+      if (r + 1 < aoa.length) {
+        const nextFilled = rowCount(aoa[r + 1]);
+        if (nextFilled > 0 && nextFilled <= filled * 1.5) score += 10;
+      }
+      if (score > bestScore) { bestScore = score; best = r; }
+    }
+    return best;
+  }
+  function buildColumnNames(rawHeaderRow) {
+    const seen = Object.create(null);
+    return (rawHeaderRow || []).map((h, idx) => {
+      let name = String(h === null || h === undefined ? '' : h).trim();
+      if (!name) name = `عمود_${idx + 1}`;
+      seen[name] = (seen[name] || 0) + 1;
+      return seen[name] > 1 ? `${name} (${seen[name]})` : name;
+    });
+  }
+  function classifyColumn(aoa, headerRow, colIdx) {
+    const dataStart = headerRow + 1;
+    const dataEnd = Math.min(aoa.length, dataStart + 500);
+    let nonEmpty = 0, numCount = 0, dateCount = 0;
+    const uniques = new Set();
+    const nums = [];
+    for (let r = dataStart; r < dataEnd; r++) {
+      const row = aoa[r]; if (!row) continue;
+      const v = row[colIdx];
+      if (v === null || v === undefined || String(v).trim() === '') continue;
+      nonEmpty++; uniques.add(String(v).trim());
+      const n = parseNum(v);
+      if (n !== null) { numCount++; nums.push(n); }
+      if (parseDate(v)) dateCount++;
+    }
+    if (nonEmpty === 0) return { kind: 'empty', uniqueCount: 0, fillRatio: 0 };
+    const totalRows = Math.max(1, dataEnd - dataStart);
+    const fillRatio = nonEmpty / totalRows;
+    const uniqueCount = uniques.size;
+    if (dateCount / nonEmpty >= 0.7) return { kind: 'date', uniqueCount, fillRatio };
+    if (numCount / nonEmpty >= 0.7 && nums.length > 0) {
+      const sorted = nums.slice().sort((a, b) => a - b);
+      const isSequential = sorted.length > 1 &&
+        sorted.every((v, i) => i === 0 || (Number.isInteger(v) && v - sorted[i-1] === 1));
+      const allInts = nums.every(v => Number.isInteger(v));
+      const maxVal = Math.max.apply(null, nums);
+      const allLongInts = allInts && maxVal > 1e9 && nums.every(v => String(v).length > 9);
+      if (isSequential && allInts && sorted[0] === 1) return { kind: 'id', uniqueCount, fillRatio };
+      if (allLongInts) return { kind: 'phone', uniqueCount, fillRatio };
+      return { kind: 'numeric', uniqueCount, fillRatio };
+    }
+    if (uniqueCount > 1 && uniqueCount <= Math.max(60, nonEmpty * 0.5)) {
+      return { kind: 'category', uniqueCount, fillRatio };
+    }
+    return { kind: 'text', uniqueCount, fillRatio };
+  }
+  function buildColumns(aoa, headerRow) {
+    const names = buildColumnNames(aoa[headerRow] || []);
+    return names.map((name, idx) => {
+      const info = classifyColumn(aoa, headerRow, idx);
+      return { idx, name, ...info };
+    });
+  }
+
+  /* ---------------- FILE LOAD ---------------- */
+  fileInput.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    fileLabel.textContent = '⏳ جاري التحميل: ' + file.name;
+    outputBox.classList.add('hidden');
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        S.workbook = XLSX.read(new Uint8Array(ev.target.result), {
+          type: 'array', cellDates: true, dense: true
+        });
+        selSheet.innerHTML = '';
+        S.workbook.SheetNames.forEach(name => {
+          const op = document.createElement('option');
+          op.value = name; op.textContent = name;
+          selSheet.appendChild(op);
+        });
+        selSheet.disabled = false;
+        btnAddFilter.disabled = false;
+        btnApply.disabled = false;
+        fileLabel.textContent = '✅ ' + file.name + ' — ' + S.workbook.SheetNames.length + ' ورقة';
+        prepareSheet(S.workbook.SheetNames[0]);
+      } catch (err) {
+        console.error(err);
+        fileLabel.textContent = '❌ تعذر قراءة الملف';
+        alert('تعذر قراءة الملف:\n' + err.message);
+      } finally { fileInput.value = ''; }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  selSheet.onchange = () => {
+    prepareSheet(selSheet.value);
+    outputBox.classList.add('hidden');
+  };
+
+  function populateChartColorDropdown() {
+    const usable = S.columns.filter(c => c.kind !== 'empty');
+    selChartColorCol.innerHTML = '';
+    usable.forEach(c => {
+      const op = document.createElement('option');
+      op.value = String(c.idx);
+      op.textContent = `${c.name} (${c.uniqueCount})`;
+      selChartColorCol.appendChild(op);
+    });
+
+    const group0 = S.filterGroups[0];
+    const preferred =
+      (group0 && group0.sub.colIdx >= 0 && usable.some(c => c.idx === group0.sub.colIdx)) ? group0.sub.colIdx :
+      (group0 && group0.numeric.colIdx >= 0 && usable.some(c => c.idx === group0.numeric.colIdx)) ? group0.numeric.colIdx :
+      (group0 && group0.main.colIdx >= 0 && usable.some(c => c.idx === group0.main.colIdx)) ? group0.main.colIdx :
+      (usable[0] ? usable[0].idx : -1);
+
+    if (!usable.some(c => c.idx === S.chartColorColIdx)) {
+      S.chartColorColIdx = preferred;
+    }
+    if (S.chartColorColIdx >= 0) {
+      selChartColorCol.value = String(S.chartColorColIdx);
+    }
+  }
+
+  function prepareSheet(sheetName) {
+    S.sheetName = sheetName;
+    const ws = S.workbook.Sheets[sheetName];
+    S.aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
+    S.headerRow = detectHeaderRow(S.aoa);
+    S.columns = buildColumns(S.aoa, S.headerRow);
+
+    numericInfo.innerHTML = `📐 <strong>${S.columns.length} عمود متاح</strong> — استخدم زر "🔀 Unique value" لتحديد أي عمود يُفتح كأعمدة في الجدول المحوري.`;
+    numericInfo.classList.remove('hidden');
+
+    const catCols = S.columns
+      .filter(c => c.kind === 'category')
+      .sort((a, b) => Math.abs(a.uniqueCount - 5) - Math.abs(b.uniqueCount - 5));
+
+    const mainDefault = catCols[0] ? catCols[0].idx : -1;
+    const subDefault = catCols[1] ? catCols[1].idx : -1;
+    const numDefault = (() => {
+      const numCols = S.columns.filter(c => c.kind === 'numeric');
+      if (numCols.length) return numCols[0].idx;
+      const any = S.columns.find(c => c.kind !== 'empty');
+      return any ? any.idx : -1;
+    })();
+
+    S.filterGroups = [{
+      main: { colIdx: mainDefault, selected: new Set() },
+      sub: { colIdx: subDefault, selected: new Set() },
+      numeric: { colIdx: numDefault, selected: new Set() }
+    }];
+
+    S.chartColorColIdx = -1;
+    renderFilterGroups();
+    refreshUniqueMenu();
+    populateChartColorDropdown();
+  }
+
+  /* ---------------- FILTER GROUPS ---------------- */
+  btnAddFilter.onclick = () => {
+    const usedIdx = new Set();
+    S.filterGroups.forEach(g => {
+      if (g.main.colIdx >= 0) usedIdx.add(g.main.colIdx);
+      if (g.sub.colIdx >= 0) usedIdx.add(g.sub.colIdx);
+      if (g.numeric.colIdx >= 0) usedIdx.add(g.numeric.colIdx);
+    });
+    const unusedCat = S.columns.find(c =>
+      (c.kind === 'category' || c.kind === 'text' || c.kind === 'date') && !usedIdx.has(c.idx)
+    );
+    const unusedAny = S.columns.find(c => c.kind !== 'empty' && !usedIdx.has(c.idx));
+
+    S.filterGroups.push({
+      main: { colIdx: unusedCat ? unusedCat.idx : -1, selected: new Set() },
+      sub: { colIdx: -1, selected: new Set() },
+      numeric: { colIdx: unusedAny ? unusedAny.idx : -1, selected: new Set() }
+    });
+    renderFilterGroups();
+    refreshUniqueMenu();
+  };
+
+  function renderFilterGroups() {
+    filtersGrid.innerHTML = '';
+    S.filterGroups.forEach((group, gIdx) => {
+      const isFirst = gIdx === 0;
+      const box = document.createElement('div');
+      box.className = 'filter-group' + (isFirst ? ' main-group' : '');
+      box.innerHTML = `
+        <div class="fg-header">
+          <span>${isFirst ? '🎯 ' : ''}مجموعة فلترة #${gIdx + 1}${isFirst ? ' (المحور الرئيسي للملخص)' : ''}</span>
+          ${!isFirst ? `<button type="button" class="btn-del" data-gidx="${gIdx}">✕ إزالة المجموعة</button>` : ''}
+        </div>
+        <div class="fg-body">
+          <div class="fg-item main-item">
+            <label>🎯 الرئيسي</label>
+            <select class="filter-main-col" data-gidx="${gIdx}"></select>
+            <button type="button" class="ms-btn" data-gidx="${gIdx}" data-role="main">—</button>
+            <div class="ms-menu hidden" data-gidx="${gIdx}" data-role="main"></div>
+          </div>
+          <div class="fg-item sub-item">
+            <label>🔍 الفرعي</label>
+            <select class="filter-sub-col" data-gidx="${gIdx}"></select>
+            <button type="button" class="ms-btn" data-gidx="${gIdx}" data-role="sub">—</button>
+            <div class="ms-menu hidden" data-gidx="${gIdx}" data-role="sub"></div>
+          </div>
+          <div class="fg-item numeric-item">
+            <label>📊 عمود الحساب (كل الأعمدة)</label>
+            <select class="filter-numeric-col" data-gidx="${gIdx}"></select>
+            <button type="button" class="ms-btn" data-gidx="${gIdx}" data-role="numeric">—</button>
+            <div class="ms-menu hidden" data-gidx="${gIdx}" data-role="numeric"></div>
+          </div>
+        </div>
+      `;
+      filtersGrid.appendChild(box);
+    });
+
+    filtersGrid.querySelectorAll('.filter-main-col, .filter-sub-col').forEach(sel => {
+      const gIdx = parseInt(sel.dataset.gidx, 10);
+      const isMain = sel.classList.contains('filter-main-col');
+      const group = S.filterGroups[gIdx];
+      const current = isMain ? group.main.colIdx : group.sub.colIdx;
+
+      sel.innerHTML = '<option value="">— اختر عمود —</option>';
+      const usable = S.columns.filter(c =>
+        c.kind === 'category' || c.kind === 'text' || c.kind === 'date'
+      );
+      usable.forEach(c => {
+        const op = document.createElement('option');
+        op.value = String(c.idx);
+        op.textContent = `${c.name} (${c.uniqueCount})`;
+        if (c.idx === current) op.selected = true;
+        sel.appendChild(op);
+      });
+
+      sel.onchange = () => {
+        const newIdx = sel.value === '' ? -1 : parseInt(sel.value, 10);
+        const role = isMain ? 'main' : 'sub';
+        if (isMain) {
+          group.main.colIdx = newIdx;
+          group.main.selected.clear();
+        } else {
+          group.sub.colIdx = newIdx;
+          group.sub.selected.clear();
+        }
+        refreshAllFiltersFrom(gIdx, role);
+        refreshUniqueMenu();
+      };
+    });
+
+    filtersGrid.querySelectorAll('.filter-numeric-col').forEach(sel => {
+      const gIdx = parseInt(sel.dataset.gidx, 10);
+      const group = S.filterGroups[gIdx];
+      sel.innerHTML = '<option value="">— بدون —</option>';
+      S.columns.forEach(c => {
+        const op = document.createElement('option');
+        op.value = String(c.idx);
+        const tag = c.kind === 'numeric' ? '🔢' : (c.kind === 'date' ? '📅' : '📝');
+        op.textContent = `${tag} ${c.name}`;
+        if (c.idx === group.numeric.colIdx) op.selected = true;
+        sel.appendChild(op);
+      });
+      sel.onchange = () => {
+        group.numeric.colIdx = sel.value === '' ? -1 : parseInt(sel.value, 10);
+        group.numeric.selected.clear();
+        for (let g = gIdx + 1; g < S.filterGroups.length; g++) {
+          S.filterGroups[g].main.selected.clear();
+          S.filterGroups[g].sub.selected.clear();
+          S.filterGroups[g].numeric.selected.clear();
+          refreshFilterMenu(g, 'main', false);
+          refreshFilterMenu(g, 'sub', false);
+          refreshFilterMenu(g, 'numeric', false);
+        }
+        refreshFilterMenu(gIdx, 'numeric', false);
+        refreshUniqueMenu();
+        if (S.lastApply) renderSummary();
+      };
+    });
+
+    filtersGrid.querySelectorAll('.btn-del[data-gidx]').forEach(btn => {
+      btn.onclick = () => {
+        const gIdx = parseInt(btn.dataset.gidx, 10);
+        S.filterGroups.splice(gIdx, 1);
+        renderFilterGroups();
+        refreshUniqueMenu();
+        if (S.lastApply) renderSummary();
+      };
+    });
+
+    filtersGrid.querySelectorAll('.ms-btn').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        if (btn.disabled) return;
+        const gIdx = parseInt(btn.dataset.gidx, 10);
+        const role = btn.dataset.role;
+        const menu = filtersGrid.querySelector(`.ms-menu[data-gidx="${gIdx}"][data-role="${role}"]`);
+        const wasOpen = !menu.classList.contains('hidden');
+        filtersGrid.querySelectorAll('.ms-menu').forEach(m => m.classList.add('hidden'));
+        if (!wasOpen) {
+          refreshFilterMenu(gIdx, role);
+          menu.classList.remove('hidden');
+        }
+      };
+    });
+
+    S.filterGroups.forEach((_, gIdx) => {
+      refreshFilterMenu(gIdx, 'main', false);
+      refreshFilterMenu(gIdx, 'sub', false);
+      refreshFilterMenu(gIdx, 'numeric', false);
+    });
+  }
+
+  function refreshAllFiltersFrom(gIdx, role) {
+    if (role === 'main') {
+      S.filterGroups[gIdx].sub.selected.clear();
+      S.filterGroups[gIdx].numeric.selected.clear();
+    } else if (role === 'sub') {
+      S.filterGroups[gIdx].numeric.selected.clear();
+    }
+    for (let g = gIdx + 1; g < S.filterGroups.length; g++) {
+      S.filterGroups[g].main.selected.clear();
+      S.filterGroups[g].sub.selected.clear();
+      S.filterGroups[g].numeric.selected.clear();
+    }
+    for (let g = gIdx; g < S.filterGroups.length; g++) {
+      refreshFilterMenu(g, 'main', false);
+      refreshFilterMenu(g, 'sub', false);
+      refreshFilterMenu(g, 'numeric', false);
+    }
+  }
+
+  function refreshFilterMenu(gIdx, role, buildMenu = true) {
+    const group = S.filterGroups[gIdx];
+    const filter =
+      role === 'main'    ? group.main :
+      role === 'sub'     ? group.sub :
+      group.numeric;
+
+    const btn = filtersGrid.querySelector(`.ms-btn[data-gidx="${gIdx}"][data-role="${role}"]`);
+    const menu = filtersGrid.querySelector(`.ms-menu[data-gidx="${gIdx}"][data-role="${role}"]`);
+    if (!btn || !menu) return;
+
+    if (filter.colIdx < 0) {
+      btn.disabled = true; btn.textContent = '—';
+      menu.innerHTML = ''; menu.classList.add('hidden');
+      return;
+    }
+    btn.disabled = false;
+
+    const prior = getPriorFiltersFor(gIdx, role);
+    const uniques = new Set();
+    for (let r = S.headerRow + 1; r < S.aoa.length; r++) {
+      const row = S.aoa[r];
+      if (!rowHasAnyValue(row)) continue;
+      let ok = true;
+      for (const pf of prior) {
+        const cell = String(fmtCell(row[pf.colIdx])).trim();
+        if (!pf.selected.has(cell)) { ok = false; break; }
+      }
+      if (!ok) continue;
+      const val = String(fmtCell(row[filter.colIdx])).trim();
+      if (val) uniques.add(val);
+    }
+
+    for (const v of Array.from(filter.selected)) {
+      if (!uniques.has(v)) filter.selected.delete(v);
+    }
+
+    updateMsBtnText(gIdx, role);
+    if (!buildMenu) return;
+
+    menu.innerHTML = '';
+    const actions = document.createElement('div');
+    actions.className = 'ms-actions';
+    actions.innerHTML = `<button type="button" data-act="all">✓ الكل</button><button type="button" data-act="none">✗ لا شيء</button>`;
+    menu.appendChild(actions);
+
+    const search = document.createElement('input');
+    search.type = 'text'; search.placeholder = '🔍 بحث...';
+    search.className = 'ms-search';
+    menu.appendChild(search);
+
+    const listWrap = document.createElement('div');
+    const sortedUniques = Array.from(uniques).sort((a, b) =>
+      a.localeCompare(b, 'ar', { numeric: true })
+    );
+    const renderedValues = sortedUniques.slice(0, MAX_FILTER_VALUES_SHOWN);
+
+    const renderList = (filterText) => {
+      listWrap.innerHTML = '';
+      const q = (filterText || '').toLowerCase();
+      renderedValues
+        .filter(v => !q || v.toLowerCase().includes(q))
+        .forEach(v => {
+          const lbl = document.createElement('label');
+          lbl.className = 'ms-item';
+          const cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.value = v;
+          cb.checked = filter.selected.has(v);
+          cb.onchange = () => {
+            if (cb.checked) filter.selected.add(v);
+            else filter.selected.delete(v);
+            updateMsBtnText(gIdx, role);
+            cascadeFrom(gIdx, role);
+          };
+          lbl.appendChild(cb);
+          lbl.appendChild(document.createTextNode(v));
+          listWrap.appendChild(lbl);
+        });
+      if (!listWrap.children.length) {
+        const empty = document.createElement('div');
+        empty.className = 'meta';
+        empty.style.padding = '8px';
+        empty.style.textAlign = 'center';
+        empty.textContent = 'لا توجد قيم';
+        listWrap.appendChild(empty);
+      }
+    };
+    renderList('');
+    menu.appendChild(listWrap);
+    search.oninput = () => renderList(search.value);
+
+    actions.querySelector('[data-act="all"]').onclick = (e) => {
+      e.stopPropagation();
+      filter.selected.clear();
+      sortedUniques.forEach(v => filter.selected.add(v));
+      menu.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = true);
+      updateMsBtnText(gIdx, role);
+      cascadeFrom(gIdx, role);
+    };
+    actions.querySelector('[data-act="none"]').onclick = (e) => {
+      e.stopPropagation();
+      filter.selected.clear();
+      menu.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+      updateMsBtnText(gIdx, role);
+      cascadeFrom(gIdx, role);
+    };
+  }
+
+  function cascadeFrom(gIdx, role) {
+    if (role === 'main') {
+      S.filterGroups[gIdx].sub.selected.clear();
+      S.filterGroups[gIdx].numeric.selected.clear();
+      refreshFilterMenu(gIdx, 'sub', false);
+      refreshFilterMenu(gIdx, 'numeric', false);
+    } else if (role === 'sub') {
+      S.filterGroups[gIdx].numeric.selected.clear();
+      refreshFilterMenu(gIdx, 'numeric', false);
+    }
+    for (let g = gIdx + 1; g < S.filterGroups.length; g++) {
+      S.filterGroups[g].main.selected.clear();
+      S.filterGroups[g].sub.selected.clear();
+      S.filterGroups[g].numeric.selected.clear();
+      refreshFilterMenu(g, 'main', false);
+      refreshFilterMenu(g, 'sub', false);
+      refreshFilterMenu(g, 'numeric', false);
+    }
+  }
+
+  function updateMsBtnText(gIdx, role) {
+    const group = S.filterGroups[gIdx];
+    const filter =
+      role === 'main'    ? group.main :
+      role === 'sub'     ? group.sub :
+      group.numeric;
+    const btn = filtersGrid.querySelector(`.ms-btn[data-gidx="${gIdx}"][data-role="${role}"]`);
+    if (!btn) return;
+    if (filter.selected.size === 0) btn.textContent = '— الكل —';
+    else if (filter.selected.size === 1) btn.textContent = Array.from(filter.selected)[0];
+    else {
+      const first = Array.from(filter.selected).slice(0, 2).join(', ');
+      btn.textContent = `(${filter.selected.size}) ${first}${filter.selected.size > 2 ? '…' : ''}`;
+    }
+  }
+
+  function getPriorFiltersFor(gIdx, role) {
+    const list = [];
+    for (let g = 0; g < gIdx; g++) {
+      const grp = S.filterGroups[g];
+      if (grp.main.colIdx >= 0 && grp.main.selected.size > 0) list.push({ colIdx: grp.main.colIdx, selected: grp.main.selected });
+      if (grp.sub.colIdx >= 0 && grp.sub.selected.size > 0) list.push({ colIdx: grp.sub.colIdx, selected: grp.sub.selected });
+      if (grp.numeric.colIdx >= 0 && grp.numeric.selected.size > 0) list.push({ colIdx: grp.numeric.colIdx, selected: grp.numeric.selected });
+    }
+    const grp = S.filterGroups[gIdx];
+    if (role === 'sub' || role === 'numeric') {
+      if (grp.main.colIdx >= 0 && grp.main.selected.size > 0) list.push({ colIdx: grp.main.colIdx, selected: grp.main.selected });
+    }
+    if (role === 'numeric') {
+      if (grp.sub.colIdx >= 0 && grp.sub.selected.size > 0) list.push({ colIdx: grp.sub.colIdx, selected: grp.sub.selected });
+    }
+    return list;
+  }
+
+  function getActiveFilters() {
+    const list = [];
+    S.filterGroups.forEach(grp => {
+      if (grp.main.colIdx >= 0 && grp.main.selected.size > 0) list.push({ colIdx: grp.main.colIdx, selected: grp.main.selected });
+      if (grp.sub.colIdx >= 0 && grp.sub.selected.size > 0) list.push({ colIdx: grp.sub.colIdx, selected: grp.sub.selected });
+      if (grp.numeric.colIdx >= 0 && grp.numeric.selected.size > 0) list.push({ colIdx: grp.numeric.colIdx, selected: grp.numeric.selected });
+    });
+    return list;
+  }
+
+  /* ---------------- AGGREGATION ---------------- */
+  function sumColumn(rows, colIdx) {
+    let total = 0;
+    for (const r of rows) {
+      const n = parseNum(r[colIdx]);
+      if (n !== null) total += n;
+    }
+    return total;
+  }
+  function countNonEmpty(rows, colIdx) {
+    let cnt = 0;
+    for (const r of rows) {
+      const v = r[colIdx];
+      if (v !== null && v !== undefined && String(v).trim() !== '') cnt++;
+    }
+    return cnt;
+  }
+  function isNumericLike(colIdx) {
+    const c = S.columns[colIdx];
+    return c && c.kind === 'numeric';
+  }
+  function getUniqueCalcCols() {
+    const set = new Set();
+    S.filterGroups.forEach(g => {
+      if (g.numeric.colIdx >= 0) set.add(g.numeric.colIdx);
+    });
+    return Array.from(set);
+  }
+  function metricCells(rows, colIdx) {
+    const cells = [];
+    if (S.metrics.count) cells.push(String(countNonEmpty(rows, colIdx)));
+    if (S.metrics.sum) {
+      cells.push(isNumericLike(colIdx)
+        ? fmtNum(sumColumn(rows, colIdx))
+        : String(countNonEmpty(rows, colIdx)));
+    }
+    return cells;
+  }
+  function metricHeaders(colIdx, extraClass) {
+    const name = S.columns[colIdx].name;
+    const headers = [];
+    if (S.metrics.count) headers.push({ text: `Count: ${name}`, cls: extraClass || '' });
+    if (S.metrics.sum) headers.push({ text: `Sum: ${name}${isNumericLike(colIdx) ? '' : ' (كعدد)'}`, cls: extraClass || '' });
+    return headers;
+  }
+
+  /* ---------------- METRICS PICKER ---------------- */
+  function updateMetricsBtnText() {
+    const parts = [];
+    if (S.metrics.count) parts.push('Count');
+    if (S.metrics.sum) parts.push('Sum');
+    if (!parts.length) parts.push('— لا مقاييس —');
+    metricsBtn.textContent = '📊 ' + parts.join(' + ') + ' ▾';
+  }
+  updateMetricsBtnText();
+
+  metricsBtn.onclick = (e) => {
+    e.stopPropagation();
+    metricsMenu.classList.toggle('hidden');
+  };
+
+  metricsMenu.querySelectorAll('input[data-metric]').forEach(cb => {
+    cb.onchange = () => {
+      S.metrics[cb.dataset.metric] = cb.checked;
+      updateMetricsBtnText();
+      if (S.lastApply) renderSummary();
+    };
+  });
+
+  /* ---------------- UNIQUE VALUE PICKER ---------------- */
+  function refreshUniqueMenu() {
+    const group0 = S.filterGroups[0];
+    if (!group0) {
+      uniqueMenu.innerHTML = '<div class="unique-hint">لا توجد مجموعة فلترة</div>';
+      uniqueBtn.textContent = '🔀 Unique value ▾';
+      return;
+    }
+
+    const subIdx = group0.sub.colIdx;
+    const calcIdx = group0.numeric.colIdx;
+
+    let html = '<div class="unique-hint">اختر الأعمدة التي تريد فتح قيمها الفريدة كأعمدة في الجدول</div>';
+    let anyItem = false;
+
+    if (subIdx >= 0) {
+      const name = S.columns[subIdx].name;
+      html += `<label class="unique-item">
+        <input type="checkbox" data-extend="sub" ${S.extendSub ? 'checked' : ''}>
+        <span class="tag sub-tag">فرعي</span>
+        <span class="col-name">${escHtml(name)}</span>
+      </label>`;
+      anyItem = true;
+    }
+
+    if (calcIdx >= 0) {
+      const name = S.columns[calcIdx].name;
+      html += `<label class="unique-item">
+        <input type="checkbox" data-extend="calc" ${S.extendCalc ? 'checked' : ''}>
+        <span class="tag calc-tag">حساب</span>
+        <span class="col-name">${escHtml(name)}</span>
+      </label>`;
+      anyItem = true;
+    }
+
+    if (!anyItem) {
+      html += '<div class="unique-hint" style="border:none;color:#dc2626">⚠ لا يوجد عمود فرعي أو حساب محدد</div>';
+    }
+
+    uniqueMenu.innerHTML = html;
+
+    uniqueMenu.querySelectorAll('input[data-extend]').forEach(cb => {
+      cb.onchange = () => {
+        if (cb.dataset.extend === 'sub') S.extendSub = cb.checked;
+        else S.extendCalc = cb.checked;
+        updateUniqueBtnText();
+        if (S.lastApply) renderSummary();
+      };
+    });
+
+    updateUniqueBtnText();
+  }
+
+  function updateUniqueBtnText() {
+    const group0 = S.filterGroups[0];
+    if (!group0) { uniqueBtn.textContent = '🔀 Unique value ▾'; return; }
+    const hasSub = group0.sub.colIdx >= 0;
+    const hasCalc = group0.numeric.colIdx >= 0;
+
+    const parts = [];
+    if (S.extendSub && hasSub) parts.push('الفرعي');
+    if (S.extendCalc && hasCalc) parts.push('الحساب');
+
+    if (!parts.length) {
+      uniqueBtn.textContent = '🔀 لا يوجد تفصيل ▾';
+    } else {
+      uniqueBtn.textContent = '🔀 ' + parts.join(' + ') + ' ▾';
+    }
+  }
+
+  uniqueBtn.onclick = (e) => {
+    e.stopPropagation();
+    const wasOpen = !uniqueMenu.classList.contains('hidden');
+    metricsMenu.classList.add('hidden');
+    document.querySelectorAll('.ms-menu').forEach(m => m.classList.add('hidden'));
+    if (!wasOpen) {
+      refreshUniqueMenu();
+      uniqueMenu.classList.remove('hidden');
+    }
+  };
+
+  /* ---------------- GLOBAL CLICK ---------------- */
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.metrics-picker')) metricsMenu.classList.add('hidden');
+    if (!e.target.closest('.unique-picker')) uniqueMenu.classList.add('hidden');
+    if (!e.target.closest('.ms-menu') && !e.target.closest('.ms-btn')) {
+      document.querySelectorAll('.ms-menu').forEach(m => m.classList.add('hidden'));
+    }
+  });
+
+  /* ---------------- APPLY ---------------- */
+  btnApply.onclick = () => {
+    if (!S.aoa.length) return;
+    S.charts.forEach(ch => { try { ch.destroy(); } catch (_) {} });
+    S.charts = [];
+
+    const activeFilters = getActiveFilters();
+    const filtered = [];
+    for (let r = S.headerRow + 1; r < S.aoa.length; r++) {
+      const row = S.aoa[r];
+      if (!rowHasAnyValue(row)) continue;
+      let ok = true;
+      for (const f of activeFilters) {
+        const cell = String(fmtCell(row[f.colIdx])).trim();
+        if (!f.selected.has(cell)) { ok = false; break; }
+      }
+      if (ok) filtered.push(row);
+    }
+
+    S.preview = filtered;
+    S.lastApply = { filtered };
+    outputBox.classList.remove('hidden');
+
+    populateChartColorDropdown();
+    refreshUniqueMenu();
+    renderPreview(filtered);
+    renderSummary();
+    renderCharts(filtered);
+
+    setTimeout(() => outputBox.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
+
+  selPivotMode.onchange = () => {
+    if (!S.lastApply) return;
+    renderSummary();
+  };
+
+  selChartColorCol.onchange = () => {
+    S.chartColorColIdx = selChartColorCol.value === '' ? -1 : parseInt(selChartColorCol.value, 10);
+    if (!S.lastApply) return;
+    renderCharts(S.lastApply.filtered);
+  };
+
+  /* ---------------- PREVIEW ---------------- */
+  function renderPreview(rows) {
+    const shown = rows.slice(0, MAX_PREVIEW);
+    const colCount = S.columns.length;
+
+    $('previewMeta').textContent =
+      `${rows.length} سجل` + (rows.length > MAX_PREVIEW ? ` (يُعرض أول ${MAX_PREVIEW})` : '');
+
+    $('previewHead').innerHTML =
+      '<tr>' + S.columns.map(c => `<th>${escHtml(c.name)}</th>`).join('') + '</tr>';
+
+    if (shown.length === 0) {
+      $('previewBody').innerHTML =
+        `<tr><td colspan="${colCount}"><div class="empty-state">لا توجد بيانات مطابقة للفلاتر المحددة</div></td></tr>`;
+      $('previewFoot').innerHTML = '';
+      return;
+    }
+
+    $('previewBody').innerHTML = shown.map(row =>
+      '<tr>' + S.columns.map(c =>
+        `<td title="${escHtml(fmtCell(row[c.idx]))}">${escHtml(fmtCell(row[c.idx]))}</td>`
+      ).join('') + '</tr>'
+    ).join('');
+
+    $('previewFoot').innerHTML = `<tr><td colspan="${Math.max(1, colCount - 1)}"><strong>إجمالي السجلات: ${rows.length}</strong></td><td>—</td></tr>`;
+  }
+
+  /* ---------------- SUMMARY ---------------- */
+  function renderSummary() {
+    const apply = S.lastApply;
+    if (!apply) return;
+    const { filtered } = apply;
+    const mode = selPivotMode.value;
+
+    if (!S.metrics.count && !S.metrics.sum) {
+      $('summaryMeta').textContent = '⚠ لا يوجد أي مقياس محدد';
+      $('summaryHead').innerHTML = '';
+      $('summaryBody').innerHTML = `<tr><td><div class="empty-state">اختر مقياساً واحداً على الأقل (Count أو Sum) من زر "📊" أعلى الجدول</div></td></tr>`;
+      $('summaryFoot').innerHTML = '';
+      S.summary = { cols: [], rows: [], foot: [], mergeMainCol: false };
+      return;
+    }
+
+    if (filtered.length === 0) {
+      $('summaryMeta').textContent = '—';
+      $('summaryHead').innerHTML = '';
+      $('summaryBody').innerHTML = `<tr><td><div class="empty-state">لا توجد بيانات</div></td></tr>`;
+      $('summaryFoot').innerHTML = '';
+      S.summary = { cols: [], rows: [], foot: [], mergeMainCol: false };
+      return;
+    }
+
+    const isTransposed = mode.endsWith('_transposed');
+    const baseMode = mode.replace('_transposed', '');
+
+    const group0 = S.filterGroups[0];
+    let pivotMain = group0 && group0.main.colIdx >= 0 ? group0.main : null;
+    let pivotSub = group0 && group0.sub.colIdx >= 0 ? group0.sub : null;
+
+    if (!pivotMain && pivotSub) {
+      pivotMain = pivotSub;
+      pivotSub = null;
+    }
+
+    const calcCols = getUniqueCalcCols();
+
+    if (!pivotMain) {
+      renderGrandTotals(filtered, calcCols, isTransposed);
+      return;
+    }
+
+    if (baseMode === 'with_unique') {
+      renderWithUnique(filtered, pivotMain, pivotSub, calcCols, isTransposed);
+    } else {
+      renderWithoutUnique(filtered, pivotMain, pivotSub, calcCols, isTransposed);
+    }
+  }
+
+  function renderGrandTotals(rows, calcCols, isTransposed) {
+    const headers = [{ text: 'البيان', cls: '' }];
+    calcCols.forEach(idx => metricHeaders(idx).forEach(h => headers.push(h)));
+
+    if (headers.length === 1) {
+      $('summaryMeta').textContent = '⚠ لا يوجد أعمدة حساب محددة';
+      $('summaryHead').innerHTML = '';
+      $('summaryBody').innerHTML = `<tr><td><div class="empty-state">اختر عموداً واحداً على الأقل من قوائم "عمود الحساب"</div></td></tr>`;
+      $('summaryFoot').innerHTML = '';
+      S.summary = { cols: [], rows: [], foot: [], mergeMainCol: false };
+      return;
+    }
+
+    const bodyRow = ['كل السجلات'];
+    calcCols.forEach(idx => metricCells(rows, idx).forEach(v => bodyRow.push(v)));
+    const foot = ['الإجمالي العام', ...bodyRow.slice(1)];
+
+    if (isTransposed) {
+      const t = transposeTableData(headers, [bodyRow], foot);
+      if (t) {
+        $('summaryMeta').textContent = 'إجمالي عام — منقول';
+        renderTable(t.headers, t.bodyRows, t.foot, false);
+        S.summary = { cols: t.headers.map(h => h.text), rows: t.bodyRows.map(r => r.slice()), foot: t.foot.slice(), mergeMainCol: false };
+        return;
+      }
+    }
+
+    $('summaryMeta').textContent = 'إجمالي عام';
+    renderTable(headers, [bodyRow], foot, false);
+    S.summary = { cols: headers.map(h => h.text), rows: [bodyRow.slice()], foot: foot.slice(), mergeMainCol: false };
+  }
+
+  function renderWithoutUnique(rows, pivotMain, pivotSub, calcCols, isTransposed) {
+    const mainIdx = pivotMain.colIdx;
+    const subIdx = pivotSub ? pivotSub.colIdx : -1;
+    const mainName = S.columns[mainIdx].name;
+    const subName = pivotSub ? S.columns[subIdx].name : null;
+
+    const groups = new Map();
+    for (const r of rows) {
+      const mv = String(fmtCell(r[mainIdx])).trim() || '—';
+      const sv = subName ? (String(fmtCell(r[subIdx])).trim() || '—') : '';
+      const key = mv + ' § ' + sv;
+      if (!groups.has(key)) groups.set(key, { mv, sv, rows: [] });
+      groups.get(key).rows.push(r);
+    }
+    const sorted = Array.from(groups.values()).sort((a, b) => {
+      const c = a.mv.localeCompare(b.mv, 'ar', { numeric: true });
+      return c !== 0 ? c : a.sv.localeCompare(b.sv, 'ar', { numeric: true });
+    });
+
+    const headers = [{ text: mainName, cls: '' }];
+    if (subName) headers.push({ text: subName, cls: 'sub-h' });
+    calcCols.forEach(idx => metricHeaders(idx, 'calc-h').forEach(h => headers.push(h)));
+
+    if (headers.length === (subName ? 2 : 1)) {
+      $('summaryMeta').textContent = '⚠ لا يوجد أعمدة حساب محددة';
+      $('summaryHead').innerHTML = '';
+      $('summaryBody').innerHTML = `<tr><td><div class="empty-state">اختر عموداً واحداً على الأقل من قوائم "عمود الحساب"</div></td></tr>`;
+      $('summaryFoot').innerHTML = '';
+      S.summary = { cols: [], rows: [], foot: [], mergeMainCol: false };
+      return;
+    }
+
+    const bodyRows = [];
+    for (const g of sorted) {
+      const cells = [g.mv];
+      if (subName) cells.push(g.sv);
+      calcCols.forEach(idx => metricCells(g.rows, idx).forEach(v => cells.push(v)));
+      bodyRows.push(cells);
+    }
+
+    const foot = ['الإجمالي العام'];
+    if (subName) foot.push('');
+    calcCols.forEach(idx => metricCells(rows, idx).forEach(v => foot.push(v)));
+
+    if (isTransposed) {
+      const t = transposeTableData(headers, bodyRows, foot);
+      if (t) {
+        $('summaryMeta').textContent = `${t.bodyRows.length} صف × ${t.headers.length} عمود • منقول (بدون تفصيل)`;
+        renderTable(t.headers, t.bodyRows, t.foot, false);
+        S.summary = { cols: t.headers.map(h => h.text), rows: t.bodyRows.map(r => r.slice()), foot: t.foot.slice(), mergeMainCol: false };
+        return;
+      }
+    }
+
+    renderTable(headers, bodyRows, foot, true);
+    $('summaryMeta').textContent = `${bodyRows.length} صف • بدون تفصيل`;
+    S.summary = { cols: headers.map(h => h.text), rows: bodyRows.map(r => r.slice()), foot: foot.slice(), mergeMainCol: true };
+  }
+
+  function renderWithUnique(rows, pivotMain, pivotSub, calcCols, isTransposed) {
+    const mainIdx = pivotMain.colIdx;
+    const subIdx = pivotSub ? pivotSub.colIdx : -1;
+    const mainName = S.columns[mainIdx].name;
+    const subName = pivotSub ? S.columns[subIdx].name : null;
+
+    const group0 = S.filterGroups[0];
+    const calcColIdx = group0 && group0.numeric.colIdx >= 0 ? group0.numeric.colIdx : -1;
+
+    const extendSub = S.extendSub && pivotSub !== null;
+    const extendCalc = S.extendCalc && calcColIdx >= 0
+      && calcColIdx !== mainIdx && calcColIdx !== subIdx;
+    const calcColName = extendCalc ? S.columns[calcColIdx].name : '';
+
+    const groups = new Map();
+    for (const r of rows) {
+      const mv = String(fmtCell(r[mainIdx])).trim() || '—';
+      const sv = (!extendSub && pivotSub) ? (String(fmtCell(r[subIdx])).trim() || '—') : '';
+      const key = mv + ' § ' + sv;
+      if (!groups.has(key)) groups.set(key, { mv, sv, rows: [] });
+      groups.get(key).rows.push(r);
+    }
+    const sorted = Array.from(groups.values()).sort((a, b) => {
+      const c = a.mv.localeCompare(b.mv, 'ar', { numeric: true });
+      return c !== 0 ? c : a.sv.localeCompare(b.sv, 'ar', { numeric: true });
+    });
+
+    let subValList = [];
+    if (extendSub) {
+      const set = new Set();
+      for (const r of rows) set.add(String(fmtCell(r[subIdx])).trim() || '—');
+      subValList = Array.from(set)
+        .sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }))
+        .slice(0, MAX_PIVOT_COLS);
+    }
+
+    let calcValList = [];
+    if (extendCalc) {
+      const set = new Set();
+      for (const r of rows) set.add(String(fmtCell(r[calcColIdx])).trim() || '—');
+      calcValList = Array.from(set)
+        .sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }))
+        .slice(0, MAX_PIVOT_COLS);
+    }
+
+    const headers = [{ text: mainName, cls: '' }];
+    if (pivotSub && !extendSub) headers.push({ text: subName, cls: 'sub-h' });
+    subValList.forEach(sv => headers.push({ text: `${subName}: ${sv}`, cls: 'sub-h' }));
+    calcValList.forEach(cv => headers.push({ text: `${calcColName}: ${cv}`, cls: 'calc-h' }));
+    calcCols.forEach(idx => metricHeaders(idx, 'calc-h').forEach(h => headers.push(h)));
+
+    if (headers.length === 1) {
+      $('summaryMeta').textContent = '⚠ لا يوجد أعمدة حساب محددة';
+      $('summaryHead').innerHTML = '';
+      $('summaryBody').innerHTML = `<tr><td><div class="empty-state">اختر عموداً واحداً على الأقل من قوائم "عمود الحساب"</div></td></tr>`;
+      $('summaryFoot').innerHTML = '';
+      S.summary = { cols: [], rows: [], foot: [], mergeMainCol: false };
+      return;
+    }
+
+    const bodyRows = [];
+    for (const g of sorted) {
+      const gRows = g.rows;
+      const cells = [g.mv];
+      if (pivotSub && !extendSub) cells.push(g.sv);
+
+      subValList.forEach(sv => {
+        const cnt = gRows.filter(r => (String(fmtCell(r[subIdx])).trim() || '—') === sv).length;
+        cells.push(String(cnt));
+      });
+      calcValList.forEach(cv => {
+        const cnt = gRows.filter(r => (String(fmtCell(r[calcColIdx])).trim() || '—') === cv).length;
+        cells.push(String(cnt));
+      });
+      calcCols.forEach(idx => metricCells(gRows, idx).forEach(v => cells.push(v)));
+
+      bodyRows.push(cells);
+    }
+
+    const foot = ['الإجمالي العام'];
+    if (pivotSub && !extendSub) foot.push('');
+    subValList.forEach(sv => {
+      const cnt = rows.filter(r => (String(fmtCell(r[subIdx])).trim() || '—') === sv).length;
+      foot.push(String(cnt));
+    });
+    calcValList.forEach(cv => {
+      const cnt = rows.filter(r => (String(fmtCell(r[calcColIdx])).trim() || '—') === cv).length;
+      foot.push(String(cnt));
+    });
+    calcCols.forEach(idx => metricCells(rows, idx).forEach(v => foot.push(v)));
+
+    if (isTransposed) {
+      const t = transposeTableData(headers, bodyRows, foot);
+      if (t) {
+        $('summaryMeta').textContent = `${t.bodyRows.length} صف × ${t.headers.length} عمود • منقول (مع تفصيل)`;
+        renderTable(t.headers, t.bodyRows, t.foot, false);
+        S.summary = { cols: t.headers.map(h => h.text), rows: t.bodyRows.map(r => r.slice()), foot: t.foot.slice(), mergeMainCol: false };
+        return;
+      }
+    }
+
+    const shouldMergeMain = !extendSub;
+    renderTable(headers, bodyRows, foot, shouldMergeMain);
+    const metaBits = [`${bodyRows.length} صف`];
+    if (subValList.length) metaBits.push(`${subValList.length} فرعي مُمدَّد`);
+    if (calcValList.length) metaBits.push(`${calcValList.length} حساب مُمدَّد`);
+    if (!extendSub && pivotSub) metaBits.push('الفرعي صف');
+    $('summaryMeta').textContent = metaBits.join(' • ');
+    S.summary = { cols: headers.map(h => h.text), rows: bodyRows.map(r => r.slice()), foot: foot.slice(), mergeMainCol: shouldMergeMain };
+  }
+
+  function computeMainRowSpans(bodyRows) {
+    const spans = new Array(bodyRows.length).fill(1);
+    let i = 0;
+    while (i < bodyRows.length) {
+      const val = String(bodyRows[i][0] ?? '');
+      let j = i + 1;
+      while (j < bodyRows.length && String(bodyRows[j][0] ?? '') === val) {
+        j++;
+      }
+      const runLen = j - i;
+      spans[i] = runLen;
+      for (let k = i + 1; k < j; k++) {
+        spans[k] = 0;
+      }
+      i = j;
+    }
+    return spans;
+  }
+
+  function renderTable(headers, bodyRows, foot, mergeMainCol = false) {
+    $('summaryHead').innerHTML = '<tr>' + headers.map(h =>
+      `<th class="${h.cls || ''}">${escHtml(h.text)}</th>`
+    ).join('') + '</tr>';
+
+    let totalColIdx = -1;
+    if (headers.length > 0) {
+      const lastH = headers[headers.length - 1];
+      if (/الإجمالي|Total|إجمالي/i.test(String(lastH.text || ''))) {
+        totalColIdx = headers.length - 1;
+      }
+    }
+
+    const spans = mergeMainCol ? computeMainRowSpans(bodyRows) : bodyRows.map(() => 1);
+
+    $('summaryBody').innerHTML = bodyRows.map((r, rIdx) => {
+      const cellsHtml = r.map((v, i) => {
+        const cls = (i === totalColIdx) ? ' class="total-col"' : '';
+        if (i === 0) {
+          const span = spans[rIdx];
+          if (span === 0) return '';
+          const rowspanAttr = span > 1 ? ` rowspan="${span}"` : '';
+          const mergedCls = span > 1 ? ' merged-main' : '';
+          const totCls = (i === totalColIdx) ? ' total-col' : '';
+          return `<td${rowspanAttr} class="${(mergedCls + totCls).trim()}"><strong>${escHtml(v)}</strong></td>`;
+        }
+        return `<td${cls}>${escHtml(v)}</td>`;
+      }).join('');
+      return `<tr>${cellsHtml}</tr>`;
+    }).join('');
+
+    $('summaryFoot').innerHTML = (foot && foot.length)
+      ? '<tr>' + foot.map(v => `<td><strong>${escHtml(v)}</strong></td>`).join('') + '</tr>'
+      : '';
+  }
+
+  /* ---------------- CHARTS ---------------- */
+  function renderCharts(rows) {
+    S.charts.forEach(ch => { try { ch.destroy(); } catch (_) {} });
+    S.charts = [];
+
+    const container = $('chartsContainer');
+    container.innerHTML = '';
+    $('chartsMeta').textContent = '';
+
+    if (rows.length === 0) {
+      container.innerHTML = '<div class="empty-state">لا توجد بيانات لعرض الرسوم البيانية</div>';
+      return;
+    }
+
+    const group0 = S.filterGroups[0];
+    let groupColIdx = group0 && group0.main.colIdx >= 0 ? group0.main.colIdx : -1;
+    if (groupColIdx < 0) {
+      const cat = S.columns.find(c => c.kind === 'category');
+      groupColIdx = cat ? cat.idx : S.columns.find(c => c.kind !== 'empty').idx;
+    }
+
+    let colorColIdx = S.chartColorColIdx;
+    if (colorColIdx < 0 || !S.columns[colorColIdx]) {
+      colorColIdx = (group0 && group0.sub.colIdx >= 0) ? group0.sub.colIdx : groupColIdx;
+    }
+
+    const groupColName = S.columns[groupColIdx].name;
+    const colorColName = S.columns[colorColIdx] ? S.columns[colorColIdx].name : groupColName;
+
+    const groups = [];
+    const gSeen = new Set();
+    for (const r of rows) {
+      const v = String(fmtCell(r[groupColIdx])).trim() || '—';
+      if (!gSeen.has(v)) { gSeen.add(v); groups.push(v); }
+    }
+
+    const uniqueValOrder = [];
+    const uSeen = new Set();
+    for (const r of rows) {
+      const k = colorColIdx >= 0
+        ? (String(fmtCell(r[colorColIdx])).trim() || '—')
+        : (String(fmtCell(r[groupColIdx])).trim() || '—');
+      if (!uSeen.has(k)) { uSeen.add(k); uniqueValOrder.push(k); }
+    }
+    uniqueValOrder.sort((a, b) => a.localeCompare(b, 'ar', { numeric: true }));
+
+    const groupsToShow = groups.slice(0, MAX_CHARTS);
+    $('chartsMeta').textContent = `${groupsToShow.length} مجموعة — أعمدة القيم الفريدة (${colorColName}) • تجميع حسب (${groupColName})`;
+
+    groupsToShow.forEach((groupVal, gIdx) => {
+      const groupRows = rows.filter(r =>
+        (String(fmtCell(r[groupColIdx])).trim() || '—') === groupVal
+      );
+
+      const map = new Map();
+      for (const r of groupRows) {
+        const k = colorColIdx >= 0
+          ? (String(fmtCell(r[colorColIdx])).trim() || '—')
+          : groupVal;
+        map.set(k, (map.get(k) || 0) + 1);
+      }
+
+      const activeUniques = uniqueValOrder.filter(u => map.has(u));
+      const values = activeUniques.map(u => map.get(u) || 0);
+      const total = values.reduce((a, b) => a + b, 0);
+      const barColors = activeUniques.map(u => {
+        const globalIdx = uniqueValOrder.indexOf(u);
+        return HARMONIOUS_PALETTE[(globalIdx >= 0 ? globalIdx : 0) % HARMONIOUS_PALETTE.length];
+      });
+
+      const labeledWithPct = activeUniques.map((lbl, i) =>
+        `${lbl} (${values[i]} | ${total > 0 ? (values[i] / total * 100).toFixed(1) : 0}%)`
+      );
+
+      const barId = `bar_${gIdx}`;
+      const pieId = `pie_${gIdx}`;
+
+      const block = document.createElement('div');
+      block.className = 'unique-block';
+      block.innerHTML = `
+        <div class="charts-pair">
+          <div class="chart-box-card">
+            <div class="chart-top">
+              <span>${escHtml(groupVal)} — أعمدة (${escHtml(colorColName)})</span>
+              <button type="button" class="btn-sm" data-snap="${barId}" data-name="bar_${gIdx}">📷 Snap</button>
+            </div>
+            <div class="chart-canvas-wrap"><canvas id="${barId}"></canvas></div>
+          </div>
+          <div class="chart-box-card">
+            <div class="chart-top">
+              <span>${escHtml(groupVal)} — دائري (${escHtml(colorColName)})</span>
+              <button type="button" class="btn-sm" data-snap="${pieId}" data-name="pie_${gIdx}">📷 Snap</button>
+            </div>
+            <div class="chart-canvas-wrap"><canvas id="${pieId}"></canvas></div>
+          </div>
+        </div>
+      `;
+      container.appendChild(block);
+
+      block.querySelectorAll('[data-snap]').forEach(btn => {
+        btn.onclick = () => snapChart(btn.dataset.snap, btn.dataset.name);
+      });
+
+      // Flipped bar column: each unique value of colorColName is its own colored column along X
+      S.charts.push(new Chart(document.getElementById(barId).getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: activeUniques,
+          datasets: [{
+            label: `${groupVal} (${colorColName})`,
+            data: values,
+            backgroundColor: barColors,
+            borderColor: '#ffffff',
+            borderWidth: 1.5,
+            barPercentage: 0.55
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { callbacks: { label: (ctx) => {
+              const v = ctx.parsed.y;
+              return ` ${activeUniques[ctx.dataIndex]}: ${v} (${total > 0 ? (v / total * 100).toFixed(1) : 0}%)`;
+            } } }
+          },
+          scales: {
+            y: { beginAtZero: true, ticks: { precision: 0 } }
+          }
+        }
+      }));
+
+      S.charts.push(new Chart(document.getElementById(pieId).getContext('2d'), {
+        type: 'pie',
+        data: { labels: labeledWithPct, datasets: [{ data: values, backgroundColor: barColors, borderColor: '#ffffff', borderWidth: 1.5 }] },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: { callbacks: { label: (ctx) => {
+              const v = ctx.parsed;
+              return ` ${activeUniques[ctx.dataIndex]}: ${v} (${total > 0 ? (v / total * 100).toFixed(1) : 0}%)`;
+            } } }
+          }
+        }
+      }));
+    });
+  }
+
+  function snapChart(canvasId, filename) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    const link = document.createElement('a');
+    link.download = `${filename}.png`;
+    link.href = canvas.toDataURL('image/png', 1.0);
+    link.click();
+  }
+  window.snapChart = snapChart;
+
+  /* ---------------- EXPORTS ---------------- */
+  function exportAoA(aoa, filename, merges = []) {
+    if (!aoa || !aoa.length) return;
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    if (merges && merges.length) {
+      ws['!merges'] = merges;
+    }
+    const book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, ws, 'Sheet1');
+    XLSX.writeFile(book, filename);
+  }
+
+  btnExportPreview.onclick = () => {
+    if (!S.preview.length) return;
+    const aoa = [
+      S.columns.map(c => c.name),
+      ...S.preview.map(row => S.columns.map(c => fmtCell(row[c.idx])))
+    ];
+    exportAoA(aoa, 'preview.xlsx');
+  };
+
+  btnExportSummary.onclick = () => {
+    if (!S.summary.rows.length) return;
+    const aoa = [
+      S.summary.cols.slice(),
+      ...S.summary.rows.map(r => r.slice())
+    ];
+    if (S.summary.foot && S.summary.foot.length) aoa.push(S.summary.foot.slice());
+
+    const merges = [];
+    if (S.summary.mergeMainCol) {
+      const spans = computeMainRowSpans(S.summary.rows);
+      for (let i = 0; i < spans.length; i++) {
+        if (spans[i] > 1) {
+          merges.push({
+            s: { r: 1 + i, c: 0 },
+            e: { r: 1 + i + spans[i] - 1, c: 0 }
+          });
+        }
+      }
+    }
+
+    exportAoA(aoa, 'summary.xlsx', merges);
+  };
+
+})();
+</script>
+</body>
+</html>
