@@ -4,53 +4,657 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>لوحة تحكم نظام الصيانة - متكاملة مع التكهين</title>
-  <link rel="stylesheet" type="text/css" href="Main_Dashboard_Maint.css" />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <title>لوحة تحكم نظام الصيانة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
   <style>
-    /* تحسين بسيط للمظهر لتناسب السجلات الإضافية */
-    .stats-detail-grid {
-      grid-template-columns: 1fr 1fr;
+    :root {
+      --primary: #065192;
+      --primary-dark: #043967;
+      --primary-light: #e8f1fa;
+      --accent-green: #16a34a;
+      --accent-red: #dc2626;
+      --accent-amber: #d97706;
+      --accent-blue: #2563eb;
+      --accent-purple: #7c3aed;
+      --accent-teal: #0d9488;
+      --bg: #eef3f8;
+      --card-bg: #ffffff;
+      --surface-soft: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Cairo", sans-serif;
+    }
+
+    body.content-area {
+      background: var(--bg);
+      color: var(--text-main);
+      min-height: 100vh;
+    }
+
+    #pageOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(3px);
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #cbd5e1;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .main-nav {
+      background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 100%);
+      color: #ffffff;
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 4px 16px rgba(6, 81, 146, 0.22);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .nav-brand {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+
+    .top-right-text {
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.5;
+      color: rgba(255, 255, 255, 0.94);
+    }
+
+    .dashboard-title h1 {
+      font-size: 19px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .system-type-selector {
+      display: flex;
+      align-items: center;
       gap: 10px;
     }
 
-    .stat-card.wide {
-      grid-column: span 2;
+    .time-box {
+      background: rgba(255, 255, 255, 0.14);
+      border: 1.5px solid rgba(255, 255, 255, 0.32);
+      padding: 7px 14px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      direction: ltr;
     }
 
-    @media (max-width: 768px) {
-      .stat-card.wide {
-        grid-column: span 1;
-      }
+    .main-container {
+      max-width: 1840px;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
     }
 
-    /* تنسيق إضافي لعرض التكهين */
+    .top-overview-grid {
+      display: grid;
+      grid-template-columns: 1.65fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1.5px solid var(--border);
+    }
+
+    .section-header h3 {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .stats-detail-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .stat-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      border-right: 5px solid var(--primary);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .stat-card.maintenance { border-right-color: var(--accent-blue); }
+    .stat-card.delivery { border-right-color: var(--accent-green); }
+    .stat-card.district-delivery { border-right-color: var(--accent-teal); }
+    .stat-card.scrap { border-right-color: var(--primary); }
+    .stat-card.sectors-card { border-right-color: var(--accent-purple); }
+    .stat-card.handsa-card { border-right-color: var(--accent-amber); }
+
     .stat-card.condemned {
-      border-right: 4px solid #e74c3c;
+      border: 1.5px solid #fca5a5;
+      border-right: 5px solid var(--accent-red);
       background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
+      cursor: pointer;
+    }
+
+    .stat-card.condemned:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent-red);
+      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.14);
+    }
+
+    .stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--primary-light);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .stat-card.condemned .stat-icon {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: var(--accent-red);
+    }
+
+    .stat-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .stat-content h4 {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: var(--surface-soft);
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .metric-date-box {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transition: 0.15s ease;
+    }
+
+    .metric-date-box.active-filter {
+      background: #eff6ff;
+      border: 1.5px solid var(--primary);
+      box-shadow: 0 0 0 2px rgba(6, 81, 146, 0.14);
+    }
+
+    /* Clear button border & tactile affordance */
+    .stat-btn {
+      width: 100%;
+      text-align: right;
+      background: #ffffff;
+      border: 1.5px solid #94a3b8;
+      box-shadow: 0 2px 0 #cbd5e1;
+      padding: 6px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border-radius: 8px;
+      transition: transform 0.12s ease, background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.12s ease;
+    }
+
+    .stat-btn:hover {
+      background: #eff6ff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 0 #93c5fd;
+      transform: translateY(-1px);
+    }
+
+    .stat-btn:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .metric-date-box.active-filter .stat-btn {
+      background: #dbeafe;
+      border-color: var(--primary-dark);
+      box-shadow: 0 2px 0 var(--primary);
+    }
+
+    .date-filter-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .date-input {
+      flex: 1;
+      min-width: 0;
+      height: 28px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 7px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 0 6px;
+      outline: none;
+    }
+
+    .date-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(6, 81, 146, 0.14);
+    }
+
+    .date-clear-btn {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 7px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 7px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 1px 0 #cbd5e1;
+      transition: 0.12s ease;
+    }
+
+    .date-clear-btn:hover {
+      background: #fef2f2;
+      color: var(--accent-red);
+      border-color: var(--accent-red);
+    }
+
+    .date-clear-btn:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 19px;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+
+    .stat-value.condemned-total {
+      color: var(--accent-red);
+      font-size: 1.8rem;
+      font-weight: 800;
     }
 
     .condemned-details {
       margin-top: 8px;
       padding-top: 8px;
-      border-top: 1px dashed #e74c3c;
+      border-top: 1px dashed #fca5a5;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
+      gap: 6px;
       font-size: 0.8rem;
     }
 
     .condemned-details span:first-child {
-      color: #e74c3c;
-      font-weight: bold;
+      color: var(--accent-red);
+      font-weight: 800;
     }
 
-    .stat-value.condemned-total {
-      color: #e74c3c;
-      font-size: 1.8rem;
+    .card-dropdown {
+      width: 100%;
+      height: 36px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 0 10px;
+      outline: none;
+      margin-top: 4px;
+      cursor: pointer;
+    }
+
+    .card-dropdown:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(6, 81, 146, 0.14);
+    }
+
+    .chart-section-container {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .chart-grid-layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .chart-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+    }
+
+    .chart-header {
+      margin-bottom: 8px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .chart-header h4 {
+      font-size: 14px;
       font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .chart-wrapper {
+      position: relative;
+      height: 220px;
+      width: 100%;
+    }
+
+    .preview-section {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .preview-toolbar {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filter-search {
+      flex: 1;
+      width: 100%;
+      height: 38px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 0 12px;
+      outline: none;
+    }
+
+    .filter-search:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(6, 81, 146, 0.14);
+    }
+
+    .export-excel-btn {
+      height: 38px;
+      padding: 0 16px;
+      border: 1.5px solid #14532d;
+      border-radius: 8px;
+      background: var(--accent-green);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 0 #14532d;
+      transition: background 0.15s ease, transform 0.12s ease;
+    }
+
+    .export-excel-btn:hover {
+      background: #15803d;
+      transform: translateY(-1px);
+    }
+
+    .export-excel-btn:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .table-scroll {
+      overflow: auto;
+      max-height: 520px;
+      width: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12px;
+      min-width: 1960px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 10px 8px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      border-left: 1px solid rgba(255, 255, 255, 0.18);
+      border-bottom: 2px solid var(--primary-dark);
+    }
+
+    tbody td {
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border-subtle);
+      border-left: 1px solid #f1f5f9;
+      text-align: center;
+      white-space: nowrap;
+      vertical-align: middle;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #fcfdff;
+    }
+
+    tbody tr:hover td {
+      background: #f0f7ff;
+    }
+
+    .tag {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-block;
+      border: 1px solid transparent;
+    }
+
+    .tag-new {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+
+    .tag-rep {
+      background: #fef3c7;
+      border-color: #fcd34d;
+      color: #92400e;
+    }
+
+    .tag-condemned {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+
+    .tag-source {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+
+    .pagination-footer {
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-soft);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .pager-btns {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pager-btn {
+      height: 32px;
+      padding: 0 14px;
+      border: 1.5px solid #64748b;
+      border-radius: 8px;
+      background: #ffffff;
+      color: var(--text-main);
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #94a3b8;
+      transition: 0.12s ease;
+    }
+
+    .pager-btn:hover:not(:disabled) {
+      background: #eff6ff;
+      border-color: var(--primary);
+      color: var(--primary-dark);
+      transform: translateY(-1px);
+    }
+
+    .pager-btn:active:not(:disabled) {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .pager-btn:disabled {
+      opacity: 0.45;
+      border-color: #cbd5e1;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    @media (max-width: 1150px) {
+      .top-overview-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .stats-grid,
+      .stats-detail-grid {
+        grid-template-columns: 1fr;
+      }
     }
   </style>
 </head>
@@ -99,21 +703,48 @@
             <div class="stat-content">
               <h4>نظرة عامة على العدادات</h4>
               <div class="stats-detail-grid">
-                <div class="stat-item">
-                  <span class="stat-label">إجمالي الصيانة تاريخياً</span>
-                  <span class="stat-value" id="historyTotal" style="color: #f39c12">0</span>
+                <div class="metric-date-box" data-mode="history_db">
+                  <button type="button" class="stat-btn" data-mode="history_db">
+                    <span class="stat-label">إجمالي الصيانة تاريخياً</span>
+                    <span class="stat-value" id="historyTotal" style="color: #d97706">0</span>
+                  </button>
+                  <div class="date-filter-row">
+                    <input type="date" id="date_history_db" class="date-input" data-date-mode="history_db" aria-label="تاريخ الصيانة التاريخي" />
+                    <button type="button" class="date-clear-btn" data-clear-mode="history_db" title="مسح التاريخ">✕</button>
+                  </div>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-label">المستلم من الهندسات</span>
-                  <span class="stat-value" id="totalReceivedFromDistricts" style="color: #3498db">0</span>
+
+                <div class="metric-date-box" data-mode="received_nmaint">
+                  <button type="button" class="stat-btn" data-mode="received_nmaint">
+                    <span class="stat-label">المستلم من الهندسات</span>
+                    <span class="stat-value" id="totalReceivedFromDistricts" style="color: #2563eb">0</span>
+                  </button>
+                  <div class="date-filter-row">
+                    <input type="date" id="date_received_nmaint" class="date-input" data-date-mode="received_nmaint" aria-label="تاريخ المستلم من الهندسات" />
+                    <button type="button" class="date-clear-btn" data-clear-mode="received_nmaint" title="مسح التاريخ">✕</button>
+                  </div>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-label">المجهز للإرسال</span>
-                  <span class="stat-value" id="readyMaint">0</span>
+
+                <div class="metric-date-box" data-mode="under_maint">
+                  <button type="button" class="stat-btn" data-mode="under_maint">
+                    <span class="stat-label">تحت الصيانة</span>
+                    <span class="stat-value" id="readyMaint">0</span>
+                  </button>
+                  <div class="date-filter-row">
+                    <input type="date" id="date_under_maint" class="date-input" data-date-mode="under_maint" aria-label="تاريخ تحت الصيانة" />
+                    <button type="button" class="date-clear-btn" data-clear-mode="under_maint" title="مسح التاريخ">✕</button>
+                  </div>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-label">المستلم من الشركة</span>
-                  <span class="stat-value" id="receivedMaint">0</span>
+
+                <div class="metric-date-box" data-mode="ready_delivery">
+                  <button type="button" class="stat-btn" data-mode="ready_delivery">
+                    <span class="stat-label">جاهز للتسليم للهندسات</span>
+                    <span class="stat-value" id="receivedMaint" style="color: #16a34a">0</span>
+                  </button>
+                  <div class="date-filter-row">
+                    <input type="date" id="date_ready_delivery" class="date-input" data-date-mode="ready_delivery" aria-label="تاريخ جاهز للتسليم" />
+                    <button type="button" class="date-clear-btn" data-clear-mode="ready_delivery" title="مسح التاريخ">✕</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -126,39 +757,51 @@
             <div class="stat-content">
               <h4>تصنيف الصيانة المرسلة إلى الشركة</h4>
               <div class="stats-detail-grid">
-                <div class="stat-item">
-                  <span class="stat-label">صيانة جديدة</span>
-                  <span class="stat-value" id="sentNewCount" style="color: #2ecc71">0</span>
+                <div class="metric-date-box" data-mode="nmaint_new">
+                  <button type="button" class="stat-btn" data-mode="nmaint_new">
+                    <span class="stat-label">صيانة جديدة</span>
+                    <span class="stat-value" id="sentNewCount" style="color: #16a34a">0</span>
+                  </button>
+                  <div class="date-filter-row">
+                    <input type="date" id="date_nmaint_new" class="date-input" data-date-mode="nmaint_new" aria-label="تاريخ صيانة جديدة" />
+                    <button type="button" class="date-clear-btn" data-clear-mode="nmaint_new" title="مسح التاريخ">✕</button>
+                  </div>
                 </div>
-                <div class="stat-item">
-                  <span class="stat-label">صيانة متكررة</span>
-                  <span class="stat-value" id="sentRepeatCount" style="color: #e74c3c">0</span>
+
+                <div class="metric-date-box" data-mode="nmaint_repeat">
+                  <button type="button" class="stat-btn" data-mode="nmaint_repeat">
+                    <span class="stat-label">صيانة متكررة</span>
+                    <span class="stat-value" id="sentRepeatCount" style="color: #dc2626">0</span>
+                  </button>
+                  <div class="date-filter-row">
+                    <input type="date" id="date_nmaint_repeat" class="date-input" data-date-mode="nmaint_repeat" aria-label="تاريخ صيانة متكررة" />
+                    <button type="button" class="date-clear-btn" data-clear-mode="nmaint_repeat" title="مسح التاريخ">✕</button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
-          <div class="stat-card scrap">
-            <div class="stat-icon">
+          <div class="stat-card district-delivery">
+            <div class="stat-icon" style="background: #ccfbf1; color: #0d9488;">
               <ion-icon name="checkmark-done-circle-outline"></ion-icon>
             </div>
             <div class="stat-content">
-              <h4>تصنيف الصيانة المستلمة من الشركة</h4>
-              <div class="stats-detail-grid">
-                <div class="stat-item">
-                  <span class="stat-label">صيانة جديدة</span>
-                  <span class="stat-value" id="recvNewCount" style="color: #2ecc71">0</span>
-                </div>
-                <div class="stat-item">
-                  <span class="stat-label">صيانة متكررة</span>
-                  <span class="stat-value" id="recvRepeatCount" style="color: #e74c3c">0</span>
+              <h4>تسليم الهندسات</h4>
+              <div class="metric-date-box" data-mode="district_delivery">
+                <button type="button" class="stat-btn" data-mode="district_delivery">
+                  <span class="stat-label">إجمالي المسلم للهندسات</span>
+                  <span class="stat-value" id="districtDeliveryTotal" style="color: #0d9488">0</span>
+                </button>
+                <div class="date-filter-row">
+                  <input type="date" id="date_district_delivery" class="date-input" data-date-mode="district_delivery" aria-label="تاريخ تسليم الهندسات" />
+                  <button type="button" class="date-clear-btn" data-clear-mode="district_delivery" title="مسح التاريخ">✕</button>
                 </div>
               </div>
             </div>
           </div>
 
-          <!-- بطاقة التكهين - خارج الضمان (محدثة لجلب البيانات من Takheen) -->
-          <div class="stat-card condemned" style="border-right: 4px solid #e74c3c">
+          <div class="stat-card condemned" data-mode="takheen">
             <div class="stat-icon">
               <ion-icon name="warning-outline"></ion-icon>
             </div>
@@ -174,6 +817,51 @@
               </div>
             </div>
           </div>
+
+          <div class="stat-card scrap">
+            <div class="stat-icon">
+              <ion-icon name="alert-circle-outline"></ion-icon>
+            </div>
+            <div class="stat-content">
+              <h4>نوع العطل</h4>
+              <div class="stat-item">
+                <span class="stat-label">اختر قيمة من عمود (نوع العطل / سبب التكهين)</span>
+                <select id="faultTypeDropdown" class="card-dropdown" aria-label="نوع العطل">
+                  <option value="ALL">الكل</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-card sectors-card">
+            <div class="stat-icon">
+              <ion-icon name="business-outline"></ion-icon>
+            </div>
+            <div class="stat-content">
+              <h4>القطاعات</h4>
+              <div class="stat-item">
+                <span class="stat-label">اختر قيمة من عمود (القطاع)</span>
+                <select id="sectorDropdown" class="card-dropdown" aria-label="القطاع">
+                  <option value="ALL">الكل</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="stat-card handsa-card" style="grid-column: span 2;">
+            <div class="stat-icon">
+              <ion-icon name="location-outline"></ion-icon>
+            </div>
+            <div class="stat-content">
+              <h4>الهندسات</h4>
+              <div class="stat-item">
+                <span class="stat-label">اختر قيمة من عمود (الهندسة)</span>
+                <select id="handsaDropdown" class="card-dropdown" aria-label="الهندسة">
+                  <option value="ALL">الكل</option>
+                </select>
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -181,7 +869,7 @@
         <div class="chart-grid-layout">
           <div class="chart-card">
             <div class="chart-header">
-              <h4>توزيع الصيانة (المرسلة vs المستلمة)</h4>
+              <h4 id="compareChartTitle">مقارنة إجمالي المستلم حسب الحالة</h4>
             </div>
             <div class="chart-wrapper">
               <canvas id="maintCompareChart"></canvas>
@@ -189,7 +877,7 @@
           </div>
           <div class="chart-card">
             <div class="chart-header">
-              <h4>حالة العدادات الحالية</h4>
+              <h4 id="flowChartTitle">حالة العدادات الحالية</h4>
             </div>
             <div class="chart-wrapper">
               <canvas id="maintFlowChart"></canvas>
@@ -197,37 +885,63 @@
           </div>
         </div>
       </section>
-
-      <section class="modern-dropdown-section">
-        <div class="section-header">
-          <h3>
-            <ion-icon name="grid-outline"></ion-icon> روابط نظام الصيانة والتكهين
-          </h3>
-        </div>
-        <div class="dropdown-item active">
-          <button class="dropdown-btn maintenance">
-            <span><ion-icon name="construct-outline"></ion-icon> عمليات وتقارير
-              الصيانة</span>
-            <ion-icon name="chevron-down-outline" class="arrow"></ion-icon>
-          </button>
-          <div class="dropdown-content">
-            <a href="Com_DB.html">قاعدة بيانات الصيانة</a>
-            <a href="Entr_Maint.html">دخول صيانة</a>
-            <a href="Com_Recv.html">العدادات المرسلة للصيانة(الشركة المصنعة)</a>
-            <a href="Com_Maint.html">العدادات المستلمة من للصيانة</a>
-            <a href="Takheen.html">نظام التكهين</a>
-            <a href="Print_Out_TMaint.html">طباعة تقرير مجمع</a>
-            <a href="Print_Out_SMaint.html">طباعة تقرير فحص عداد</a>
-            <a href="Re_Print_Out_TMaint.html">اعادة طباعة تقرير مجمع</a>
-            <a href="Re_Print_Out_SMaint.html">اعادة طباعة تقرير فحص عداد</a>
-            <a href="R_Entr_Maint.html">تقرير دخول الصيانة</a>
-            <a href="R_Com_Recv.html">تقرير العدادات المرسلة للصيانة(الشركة المصنعة)</a>
-            <a href="R_Com_Maint.html">تقرير العدادات المستلمة من للصيانة</a>
-            <a href="R_Reciver_Maint.html">تقرير العدادات المستلمة الى (الهندسات)</a>
-          </div>
-        </div>
-      </section>
     </div>
+
+    <section class="preview-section" id="previewSection">
+      <div class="preview-toolbar">
+        <input
+          type="text"
+          id="previewSearch"
+          class="filter-search"
+          placeholder="🔍 بحث برقم العداد، القطاع، الهندسة، نوع العطل..."
+        />
+        <button type="button" id="exportExcelBtn" class="export-excel-btn">
+          <ion-icon name="download-outline"></ion-icon>
+          <span>تصدير Excel</span>
+        </button>
+      </div>
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>رقم العداد</th>
+              <th>المرحلة / المصدر</th>
+              <th>الحالة / النوع</th>
+              <th>الموضع</th>
+              <th>القطاع</th>
+              <th>الهندسة</th>
+              <th>نوع العداد</th>
+              <th>سنة الصنع</th>
+              <th>نوع العطل / سبب التكهين</th>
+              <th>الرصيد</th>
+              <th>المديونية</th>
+              <th>تاريخ الرفع</th>
+              <th>تاريخ الدخول الصيانة</th>
+              <th>تاريخ التسليم للصيانة</th>
+              <th>تاريخ الاستلام من الصيانة</th>
+              <th>تاريخ التسليم للهندسة</th>
+            </tr>
+          </thead>
+          <tbody id="previewTableBody">
+            <tr>
+              <td colspan="17" style="padding: 24px; color: var(--text-muted); font-weight: 700;">
+                جاري تحميل بيانات المعاينة...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-footer">
+        <span id="previewPageInfo">عرض 0 من 0</span>
+        <div class="pager-btns">
+          <button type="button" id="prevPageBtn" class="pager-btn" disabled>السابق</button>
+          <button type="button" id="nextPageBtn" class="pager-btn" disabled>التالي</button>
+        </div>
+      </div>
+    </section>
   </main>
 
   <script type="module">
@@ -250,144 +964,718 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
+    const THREE_HOURS_MS = 3 * 60 * 60 * 1000;
+
+    const CARD_STAGE_LABELS = {
+      overview: "نظرة عامة على العدادات",
+      companySent: "تصنيف الصيانة المرسلة إلى الشركة",
+      districtDelivery: "تسليم الهندسات",
+      takheen: "خارج الضمان (التكهين)",
+    };
+
+    const FIVE_DATE_FIELDS = [
+      "Uploaddate",
+      "Enter_Maint_Date",
+      "C_Recv_Date",
+      "N_Recv_Date",
+      "NH_Recv_Date",
+    ];
+
     let compareChart = null;
     let flowChart = null;
 
+    let stageDatesByMno = {
+      Uploaddate: {},
+      Enter_Maint_Date: {},
+      C_Recv_Date: {},
+      N_Recv_Date: {},
+      NH_Recv_Date: {},
+    };
+
+    let remByMno = {};
+    let debtByMno = {};
+
+    let buckets = {
+      historyDb: [],
+      nmaint: [],
+      underMaint: [],
+      readyDelivery: [],
+      nmaintNew: [],
+      nmaintRepeat: [],
+      districtDelivery: [],
+      takheen: [],
+      allCombined: [],
+    };
+
+    const modeDateFilters = {
+      history_db: "",
+      received_nmaint: "",
+      under_maint: "",
+      ready_delivery: "",
+      nmaint_new: "",
+      nmaint_repeat: "",
+      district_delivery: "",
+    };
+
+    let activeFilter = { kind: "all", value: "" };
+    let filteredPreviewRows = [];
+    let previewPage = 1;
+    const previewPageSize = 20;
+
     const getVal = (snap) => (snap && snap.exists() ? snap.val() : {});
-    const getCount = (obj) => Object.keys(obj).length;
 
-    // دالة مساعدة لفرز العدادات حسب النوع (جديد/مكرر)
-    function sortByType(dataObj) {
-      let counts = { new: 0, repeat: 0 };
+    function extractRecordObj(raw) {
+      if (!raw || typeof raw !== "object") return {};
+      return raw.otherdata && typeof raw.otherdata === "object"
+        ? { ...raw, ...raw.otherdata }
+        : raw;
+    }
 
-      if (!dataObj) return counts;
+    function hasMeaningfulValue(val) {
+      return val !== undefined && val !== null && String(val).trim() !== "" && String(val).trim() !== "-";
+    }
 
-      Object.values(dataObj).forEach((meter) => {
-        const status = meter.Status || meter.Maint_Type || "";
+    function collectFinancialLookups(objList, nhMaintRecObj) {
+      remByMno = {};
+      debtByMno = {};
 
-        if (status.includes("متكررة")) {
-          counts.repeat++;
-        } else if (status.includes("جديدة") || status.includes("صيانة جديدة")) {
-          counts.new++;
-        } else {
-          counts.new++;
+      if (nhMaintRecObj && typeof nhMaintRecObj === "object") {
+        Object.entries(nhMaintRecObj).forEach(([k, v]) => {
+          const m = extractRecordObj(v);
+          const mno = String(m.MNO || m.m_no || k || "").trim();
+          if (mno && hasMeaningfulValue(m.m_rem)) {
+            remByMno[mno] = m.m_rem;
+          }
+        });
+      }
+
+      objList.forEach((obj) => {
+        if (!obj || typeof obj !== "object") return;
+        Object.entries(obj).forEach(([k, v]) => {
+          const m = extractRecordObj(v);
+          const mno = String(m.MNO || m.m_no || k || "").trim();
+          if (!mno) return;
+
+          if (!hasMeaningfulValue(remByMno[mno]) && hasMeaningfulValue(m.m_rem)) {
+            remByMno[mno] = m.m_rem;
+          }
+
+          if (!hasMeaningfulValue(debtByMno[mno]) && hasMeaningfulValue(m.m_debt)) {
+            debtByMno[mno] = m.m_debt;
+          }
+        });
+      });
+    }
+
+    function registerFiveDatesForRecord(recordObj, fallbackKey = "") {
+      const m = extractRecordObj(recordObj);
+      const mno = String(m.MNO || m.m_no || fallbackKey || "").trim();
+      if (!mno) return;
+
+      FIVE_DATE_FIELDS.forEach((field) => {
+        const value = field === "C_Recv_Date"
+          ? (m.C_Recv_Date || m.C_Recieve_Date)
+          : m[field];
+        const dt = String(value || "").trim();
+        if (dt && dt !== "-") {
+          stageDatesByMno[field][mno] = dt;
         }
       });
+    }
+
+    function collectFiveDatesFromSnapshotObjects(objList) {
+      stageDatesByMno = {
+        Uploaddate: {},
+        Enter_Maint_Date: {},
+        C_Recv_Date: {},
+        N_Recv_Date: {},
+        NH_Recv_Date: {},
+      };
+
+      objList.forEach((obj) => {
+        if (!obj || typeof obj !== "object") return;
+        Object.entries(obj).forEach(([k, v]) => {
+          registerFiveDatesForRecord(v, k);
+        });
+      });
+    }
+
+    function extractIsoDate(val) {
+      if (!val || val === "-") return "";
+      const str = String(val).trim();
+      const isoMatch = str.match(/(\d{4}-\d{2}-\d{2})/);
+      if (isoMatch) return isoMatch[1];
+
+      const slashMatch = str.match(/(\d{1,2})[/-](\d{1,2})[/-](\d{4})/);
+      if (slashMatch) {
+        const day = Number(slashMatch[1]);
+        const month = Number(slashMatch[2]);
+        const yyyy = slashMatch[3];
+        return `${yyyy}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+      }
+
+      const parsed = new Date(str);
+      if (!Number.isNaN(parsed.getTime())) {
+        return parsed.toISOString().slice(0, 10);
+      }
+      return "";
+    }
+
+    function formatDateForDisplay(value) {
+      const isoDate = extractIsoDate(value);
+      if (!isoDate) return String(value || "-").split(/[T\s]/)[0];
+      const [year, month, day] = isoDate.split("-");
+      return `${day}/${month}/${year}`;
+    }
+
+    function getProcessIsoDatesForMode(row, mode) {
+      const fiveDates = [
+        row.Uploaddate,
+        row.Enter_Maint_Date,
+        row.C_Recv_Date,
+        row.N_Recv_Date,
+        row.NH_Recv_Date,
+      ];
+
+      switch (mode) {
+        case "history_db":
+          return new Set(fiveDates.map(extractIsoDate).filter(Boolean));
+        case "received_nmaint":
+        case "nmaint_new":
+        case "nmaint_repeat":
+          return new Set(
+            [row.Uploaddate, row.Enter_Maint_Date].map(extractIsoDate).filter(Boolean)
+          );
+        case "under_maint":
+          return new Set(
+            [row.C_Recv_Date, row.Enter_Maint_Date].map(extractIsoDate).filter(Boolean)
+          );
+        case "ready_delivery":
+          return new Set(
+            [row.N_Recv_Date, row.C_Recv_Date, row.Enter_Maint_Date].map(extractIsoDate).filter(Boolean)
+          );
+        case "district_delivery":
+          return new Set(
+            [row.NH_Recv_Date, row.N_Recv_Date, row.Enter_Maint_Date].map(extractIsoDate).filter(Boolean)
+          );
+        default:
+          return new Set();
+      }
+    }
+
+    function getModeRows(mode) {
+      const sourceMap = {
+        history_db: buckets.historyDb,
+        received_nmaint: buckets.nmaint,
+        under_maint: buckets.underMaint,
+        ready_delivery: buckets.readyDelivery,
+        nmaint_new: buckets.nmaintNew,
+        nmaint_repeat: buckets.nmaintRepeat,
+        district_delivery: buckets.districtDelivery,
+      };
+      const baseRows = sourceMap[mode] || [];
+      const selectedDate = modeDateFilters[mode];
+      if (!selectedDate) return baseRows;
+      return baseRows.filter((r) => getProcessIsoDatesForMode(r, mode).has(selectedDate));
+    }
+
+    function updateModeCounts() {
+      const countMap = {
+        history_db: "historyTotal",
+        received_nmaint: "totalReceivedFromDistricts",
+        under_maint: "readyMaint",
+        ready_delivery: "receivedMaint",
+        nmaint_new: "sentNewCount",
+        nmaint_repeat: "sentRepeatCount",
+        district_delivery: "districtDeliveryTotal",
+      };
+
+      Object.entries(countMap).forEach(([mode, elId]) => {
+        const countEl = document.getElementById(elId);
+        if (countEl) countEl.textContent = getModeRows(mode).length;
+      });
+    }
+
+    function resolveFiveDates(m, mno) {
+      const resolved = {};
+      FIVE_DATE_FIELDS.forEach((field) => {
+        const directValue = field === "C_Recv_Date"
+          ? (m.C_Recv_Date ?? m.C_Recieve_Date)
+          : m[field];
+        const directVal = String(directValue ?? "").trim();
+        const lookupVal = String(stageDatesByMno[field]?.[mno] ?? "").trim();
+        const chosen = (directVal && directVal !== "-") ? directVal : (lookupVal || "-");
+        resolved[field] = formatDateForDisplay(chosen);
+      });
+      return resolved;
+    }
+
+    function normalizeMeter(key, raw, sourceLabel, bucketKey, forceCondemned = false) {
+      const m = extractRecordObj(raw);
+      const mno = String(m.MNO || m.m_no || key || "").trim();
+      if (!mno) return null;
+
+      const statusField = String(m.Status || "").trim();
+      const fallbackStatus = String(m.Maint_Type || m.intake_status || "").trim();
+      const effectiveStatus = statusField || fallbackStatus;
+
+      const isRepeated = effectiveStatus.includes("متكرر");
+      const isCondemned = forceCondemned || effectiveStatus.includes("تكهين");
+
+      const kind = isCondemned ? "condemned" : (isRepeated ? "repeat" : "new");
+      const typeText = isCondemned
+        ? "تكهين"
+        : (statusField || (isRepeated ? "صيانة متكررة" : "صيانة جديدة"));
+
+      const faultIssueCol = String(
+        m.Takheenfor || m.m_term_cov || m.Mremovingfor || "غير محدد"
+      ).trim() || "غير محدد";
+
+      const sectorCol = String(m.Keta3 || "غير محدد").trim() || "غير محدد";
+      const handsaCol = String(m.Handsa || "غير محدد").trim() || "غير محدد";
+
+      const remVal = hasMeaningfulValue(m.m_rem)
+        ? m.m_rem
+        : (hasMeaningfulValue(remByMno[mno]) ? remByMno[mno] : "-");
+
+      const debtVal = hasMeaningfulValue(m.m_debt)
+        ? m.m_debt
+        : (hasMeaningfulValue(debtByMno[mno]) ? debtByMno[mno] : "-");
+
+      const dates = resolveFiveDates(m, mno);
+
+      return {
+        mno,
+        bucketKey,
+        sourceLabel,
+        statusField,
+        kind,
+        typeText,
+        position: m.Position || m.maintenance_stage || "-",
+        keta3: sectorCol,
+        handsa: handsaCol,
+        mtype: m.Mtype || "-",
+        year: m.YEAR || "-",
+        faultIssue: faultIssueCol,
+        remVal,
+        debtVal,
+        Uploaddate: dates.Uploaddate,
+        Enter_Maint_Date: dates.Enter_Maint_Date,
+        C_Recv_Date: dates.C_Recv_Date,
+        N_Recv_Date: dates.N_Recv_Date,
+        NH_Recv_Date: dates.NH_Recv_Date,
+      };
+    }
+
+    function parseObjectToList(obj, sourceLabel, bucketKey, forceCondemned = false) {
+      if (!obj || typeof obj !== "object") return [];
+      return Object.entries(obj)
+        .map(([k, v]) => normalizeMeter(k, v, sourceLabel, bucketKey, forceCondemned))
+        .filter(Boolean);
+    }
+
+    function getActiveBaseRows() {
+      if (Object.prototype.hasOwnProperty.call(modeDateFilters, activeFilter.kind)) {
+        return getModeRows(activeFilter.kind);
+      }
+
+      switch (activeFilter.kind) {
+        case "takheen":
+          return buckets.takheen;
+        case "fault":
+          if (!activeFilter.value || activeFilter.value === "ALL") return buckets.allCombined;
+          return buckets.allCombined.filter((r) => r.faultIssue === activeFilter.value);
+        case "keta3":
+          if (!activeFilter.value || activeFilter.value === "ALL") return buckets.allCombined;
+          return buckets.allCombined.filter((r) => r.keta3 === activeFilter.value);
+        case "handsa":
+          if (!activeFilter.value || activeFilter.value === "ALL") return buckets.allCombined;
+          return buckets.allCombined.filter((r) => r.handsa === activeFilter.value);
+        default:
+          return buckets.allCombined;
+      }
+    }
+
+    function renderPreviewTable() {
+      const tbody = document.getElementById("previewTableBody");
+      const info = document.getElementById("previewPageInfo");
+      const prevBtn = document.getElementById("prevPageBtn");
+      const nextBtn = document.getElementById("nextPageBtn");
+
+      const total = filteredPreviewRows.length;
+      if (total === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="17" style="padding: 24px; color: var(--text-muted); font-weight: 700;">
+              لا توجد سجلات مطابقة للعرض
+            </td>
+          </tr>`;
+        info.textContent = "عرض 0 من 0";
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+      }
+
+      const totalPages = Math.max(1, Math.ceil(total / previewPageSize));
+      if (previewPage > totalPages) previewPage = totalPages;
+
+      const start = (previewPage - 1) * previewPageSize;
+      const end = Math.min(start + previewPageSize, total);
+      const pageItems = filteredPreviewRows.slice(start, end);
+
+      tbody.innerHTML = pageItems.map((row, idx) => {
+        const tagClass =
+          row.kind === "condemned"
+            ? "tag-condemned"
+            : row.kind === "repeat"
+              ? "tag-rep"
+              : "tag-new";
+
+        return `
+          <tr>
+            <td>${start + idx + 1}</td>
+            <td><b>${row.mno}</b></td>
+            <td><span class="tag tag-source">${row.sourceLabel}</span></td>
+            <td><span class="tag ${tagClass}">${row.typeText}</span></td>
+            <td>${row.position}</td>
+            <td>${row.keta3}</td>
+            <td>${row.handsa}</td>
+            <td>${row.mtype}</td>
+            <td>${row.year}</td>
+            <td>${row.faultIssue}</td>
+            <td style="direction:ltr; font-weight:700;">${row.remVal}</td>
+            <td style="direction:ltr; font-weight:700;">${row.debtVal}</td>
+            <td style="direction:ltr;">${row.Uploaddate}</td>
+            <td style="direction:ltr;">${row.Enter_Maint_Date}</td>
+            <td style="direction:ltr;">${row.C_Recv_Date}</td>
+            <td style="direction:ltr;">${row.N_Recv_Date}</td>
+            <td style="direction:ltr;">${row.NH_Recv_Date}</td>
+          </tr>
+        `;
+      }).join("");
+
+      info.textContent = `عرض ${start + 1}–${end} من إجمالي ${total} (صفحة ${previewPage} من ${totalPages})`;
+      prevBtn.disabled = previewPage <= 1;
+      nextBtn.disabled = previewPage >= totalPages;
+    }
+
+    function exportFilteredToExcel() {
+      if (!filteredPreviewRows.length) {
+        Swal.fire({
+          title: "لا توجد بيانات للتصدير",
+          text: "الجدول الحالي فارغ.",
+          icon: "info",
+          confirmButtonText: "حسناً",
+        });
+        return;
+      }
+
+      const excelData = filteredPreviewRows.map((row, i) => ({
+        "م": i + 1,
+        "رقم العداد": row.mno,
+        "المرحلة / المصدر": row.sourceLabel,
+        "الحالة / النوع": row.typeText,
+        "الموضع": row.position,
+        "القطاع": row.keta3,
+        "الهندسة": row.handsa,
+        "نوع العداد": row.mtype,
+        "سنة الصنع": row.year,
+        "نوع العطل / سبب التكهين": row.faultIssue,
+        "الرصيد": row.remVal,
+        "المديونية": row.debtVal,
+        "تاريخ الرفع": row.Uploaddate,
+        "تاريخ الدخول الصيانة": row.Enter_Maint_Date,
+        "تاريخ التسليم للصيانة": row.C_Recv_Date,
+        "تاريخ الاستلام من الصيانة": row.N_Recv_Date,
+        "تاريخ التسليم للهندسة": row.NH_Recv_Date,
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(excelData);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "بيانات الصيانة");
+      XLSX.writeFile(wb, `Maintenance_Preview_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    function applyPreviewFilters() {
+      const base = getActiveBaseRows();
+      const q = String(document.getElementById("previewSearch").value || "").trim().toLowerCase();
+
+      filteredPreviewRows = !q
+        ? [...base]
+        : base.filter((r) =>
+          [
+            r.mno,
+            r.keta3,
+            r.handsa,
+            r.mtype,
+            r.faultIssue,
+            r.sourceLabel,
+            r.typeText,
+            String(r.remVal),
+            String(r.debtVal),
+            r.Uploaddate,
+            r.Enter_Maint_Date,
+            r.C_Recv_Date,
+            r.N_Recv_Date,
+            r.NH_Recv_Date,
+          ]
+            .map((v) => String(v || "").toLowerCase())
+            .join(" ")
+            .includes(q)
+        );
+
+      previewPage = 1;
+      renderPreviewTable();
+      highlightActiveControls();
+    }
+
+    function highlightActiveControls() {
+      document.querySelectorAll(".metric-date-box").forEach((box) => {
+        const mode = box.dataset.mode;
+        box.classList.toggle("active-filter", activeFilter.kind === mode || Boolean(modeDateFilters[mode]));
+      });
+    }
+
+    function populateDropdown(selectId, allRows, fieldGetter, allLabel) {
+      const select = document.getElementById(selectId);
+      const prevVal = select.value;
+      const counts = {};
+
+      allRows.forEach((r) => {
+        const val = fieldGetter(r);
+        counts[val] = (counts[val] || 0) + 1;
+      });
+
+      const options = [`<option value="ALL">${allLabel} (${allRows.length})</option>`];
+      Object.entries(counts)
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([val, cnt]) => {
+          options.push(`<option value="${val}">${val} (${cnt})</option>`);
+        });
+
+      select.innerHTML = options.join("");
+      if (prevVal && [...select.options].some((o) => o.value === prevVal)) {
+        select.value = prevVal;
+      }
+
       return counts;
     }
 
-    // دالة لجلب بيانات التكهين من Archive_Takheen وتحليلها
     async function fetchTakheenData() {
       try {
-        const takheenSnapshot = await get(ref(db, "Archive_Takheen"));
-        let totalCondemned = 0;
-        let condemnedByReason = {
+        const [archTakheenSnap, nTakheenSnap] = await Promise.all([
+          get(ref(db, "Archive_Takheen")),
+          get(ref(db, "Maintainance/NTakheen")),
+        ]);
+
+        const archObj = getVal(archTakheenSnap);
+        const nObj = getVal(nTakheenSnap);
+        const combinedTakheen = { ...archObj, ...nObj };
+
+        const totalCondemned = Object.keys(combinedTakheen).length;
+        const condemnedByReason = {
           عاطل: 0,
           التقادم: 0,
           تلاعب: 0,
           "زيادة قدرة": 0,
-          أخرى: 0
+          أخرى: 0,
         };
 
-        if (takheenSnapshot.exists()) {
-          const takheenData = takheenSnapshot.val();
-          totalCondemned = Object.keys(takheenData).length;
+        Object.values(combinedTakheen).forEach((record) => {
+          const meterData = record && record.otherdata ? record.otherdata : record || {};
+          const reason = meterData.Takheenfor || "";
 
-          // تحليل أسباب التكهين
-          Object.values(takheenData).forEach((record) => {
-            const meterData = record.otherdata || record;
-            const reason = meterData.Takheenfor || "";
+          if (reason.includes("عاطل")) condemnedByReason.عاطل++;
+          else if (reason.includes("التقادم")) condemnedByReason.التقادم++;
+          else if (reason.includes("تلاعب")) condemnedByReason.تلاعب++;
+          else if (reason.includes("زيادة قدرة")) condemnedByReason["زيادة قدرة"]++;
+          else if (reason && String(reason).trim() !== "") condemnedByReason.أخرى++;
+        });
 
-            if (reason.includes("عاطل")) {
-              condemnedByReason.عاطل++;
-            } else if (reason.includes("التقادم")) {
-              condemnedByReason.التقادم++;
-            } else if (reason.includes("تلاعب")) {
-              condemnedByReason.تلاعب++;
-            } else if (reason.includes("زيادة قدرة")) {
-              condemnedByReason["زيادة قدرة"]++;
-            } else if (reason && reason.trim() !== "") {
-              condemnedByReason.أخرى++;
-            }
-          });
-        }
-
-        // تحديث واجهة المستخدم
         document.getElementById("outOfWarranty").textContent = totalCondemned;
-
-        // إنشاء نص تفصيلي لأسباب التكهين
         const detailsText = Object.entries(condemnedByReason)
           .filter(([_, count]) => count > 0)
           .map(([reason, count]) => `${reason}: ${count}`)
           .join(" | ");
-
         document.getElementById("condemnedDetails").innerHTML = detailsText || "لا توجد عدادات مكهنة";
 
-        return { totalCondemned, condemnedByReason };
+        return {
+          archObj,
+          nObj,
+          rows: [
+            ...parseObjectToList(archObj, CARD_STAGE_LABELS.takheen, "takheen", true),
+            ...parseObjectToList(nObj, CARD_STAGE_LABELS.takheen, "takheen", true),
+          ],
+        };
       } catch (error) {
         console.error("خطأ في جلب بيانات التكهين:", error);
         document.getElementById("outOfWarranty").textContent = "خطأ";
         document.getElementById("condemnedDetails").innerHTML = "خطأ في تحميل البيانات";
-        return { totalCondemned: 0, condemnedByReason: {} };
+        return { archObj: {}, nObj: {}, rows: [] };
       }
+    }
+
+    function updateCharts(nmaintRows, sectorCounts, handsaCounts) {
+      const totalNmaint = nmaintRows.length;
+      const newInNmaint = nmaintRows.filter((r) => r.kind !== "repeat").length;
+      const repeatInNmaint = nmaintRows.filter((r) => r.kind === "repeat").length;
+
+      const ctx1 = document.getElementById("maintCompareChart");
+      if (compareChart) compareChart.destroy();
+      compareChart = new Chart(ctx1, {
+        type: "bar",
+        data: {
+          labels: ["إجمالي المستلم من الهندسات", "صيانة جديدة", "صيانة متكررة"],
+          datasets: [
+            {
+              label: "عدد العدادات",
+              data: [totalNmaint, newInNmaint, repeatInNmaint],
+              backgroundColor: ["#065192", "#16a34a", "#dc2626"],
+              borderRadius: 8,
+            },
+          ],
+        },
+        options: {
+          maintainAspectRatio: false,
+          responsive: true,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        },
+      });
+
+      const sectorLabels = Object.keys(sectorCounts);
+      const handsaEntries = Object.entries(handsaCounts).sort((a, b) => b[1] - a[1]).slice(0, 6);
+
+      const useSectors = sectorLabels.length > 0;
+      const flowLabels = useSectors
+        ? sectorLabels
+        : handsaEntries.map(([h]) => h);
+      const flowData = useSectors
+        ? sectorLabels.map((s) => sectorCounts[s])
+        : handsaEntries.map(([_, c]) => c);
+
+      document.getElementById("flowChartTitle").textContent = useSectors
+        ? "توزيع العدادات حسب القطاع"
+        : "توزيع العدادات حسب الهندسة";
+
+      const ctx2 = document.getElementById("maintFlowChart");
+      if (flowChart) flowChart.destroy();
+      flowChart = new Chart(ctx2, {
+        type: "doughnut",
+        data: {
+          labels: flowLabels.length ? flowLabels : ["لا توجد بيانات"],
+          datasets: [
+            {
+              data: flowData.length ? flowData : [1],
+              backgroundColor: [
+                "#065192",
+                "#2563eb",
+                "#7c3aed",
+                "#d97706",
+                "#16a34a",
+                "#dc2626",
+              ],
+            },
+          ],
+        },
+        options: {
+          maintainAspectRatio: false,
+          responsive: true,
+          plugins: { legend: { position: "bottom" } },
+        },
+      });
     }
 
     async function fetchData() {
       try {
-        const paths = [
-          "Archive_Maint_Meters_Data",
-          "Archive_Maint",
-          "db_Repeated",
-          "db_Maintain",
-          "Delta_Meters_Data",
-          "db_Undermaint",
+        const [
+          maintDbSnap,
+          nmaintSnap,
+          underSnap,
+          doneNewSnap,
+          doneRepeatedSnap,
+          nhMaintRecSnap,
+          deltaSnap,
+          takheenResult,
+        ] = await Promise.all([
+          get(ref(db, "Maintainance/NMaint_DB")),
+          get(ref(db, "Maintainance/NMaint")),
+          get(ref(db, "Maintainance/CMaint_Under")),
+          get(ref(db, "Maintainance/NMaint_Done_New")),
+          get(ref(db, "Maintainance/NMaint_Done_Repeated")),
+          get(ref(db, "Maintainance/NMaint_Print")),
+          get(ref(db, "Delta_Meters_Data")),
+          fetchTakheenData(),
+        ]);
+
+        const maintDbObj = getVal(maintDbSnap);
+        const nmaintObj = getVal(nmaintSnap);
+        const underObj = getVal(underSnap);
+        const doneNewObj = getVal(doneNewSnap);
+        const doneRepeatedObj = getVal(doneRepeatedSnap);
+        const nhMaintRecObj = getVal(nhMaintRecSnap);
+        const deltaObj = getVal(deltaSnap);
+        const takheenRows = takheenResult.rows;
+
+        const allObjs = [
+          maintDbObj,
+          nmaintObj,
+          underObj,
+          doneNewObj,
+          doneRepeatedObj,
+          nhMaintRecObj,
+          deltaObj,
+          takheenResult.archObj,
+          takheenResult.nObj,
         ];
 
-        const snapshots = await Promise.all(
-          paths.map((p) => get(ref(db, p))),
-        );
+        collectFiveDatesFromSnapshotObjects(allObjs);
+        collectFinancialLookups(allObjs, nhMaintRecObj);
 
-        const historySnap = getVal(snapshots[0]);
-        const archOutSnap = getVal(snapshots[1]);
-        const repeatedSnap = getVal(snapshots[2]);
-        const maintainSnap = getVal(snapshots[3]);
-        const deltaSnap = getVal(snapshots[4]);
-        const underSnap = getVal(snapshots[5]);
+        const historyDbRows = parseObjectToList(maintDbObj, CARD_STAGE_LABELS.overview, "history_db");
+        const nmaintRows = parseObjectToList(nmaintObj, CARD_STAGE_LABELS.overview, "received_nmaint");
+        const underRows = parseObjectToList(underObj, CARD_STAGE_LABELS.overview, "under_maint");
+        const readyDeliveryRows = [
+          ...parseObjectToList(doneNewObj, CARD_STAGE_LABELS.overview, "ready_delivery"),
+          ...parseObjectToList(doneRepeatedObj, CARD_STAGE_LABELS.overview, "ready_delivery"),
+          ...parseObjectToList(deltaObj, CARD_STAGE_LABELS.overview, "ready_delivery"),
+        ];
+        const districtDeliveryRows = parseObjectToList(nhMaintRecObj, CARD_STAGE_LABELS.districtDelivery, "district_delivery");
 
-        // 1. معالجة "المرسلة" (مجموع الجداول التي تمثل عدادات تحت الإجراء)
-        const maintainCounts = sortByType(maintainSnap);
-        const repeatedCounts = sortByType(repeatedSnap);
-        const underCounts = sortByType(underSnap);
+        const nmaintNewRows = nmaintRows.filter((r) => r.statusField.includes("جديد") || (r.kind !== "repeat" && !r.statusField));
+        const nmaintRepeatRows = nmaintRows.filter((r) => r.statusField.includes("متكرر") || r.kind === "repeat");
 
-        const finalSentNew = maintainCounts.new + repeatedCounts.new + underCounts.new;
-        const finalSentRepeat = maintainCounts.repeat + repeatedCounts.repeat + underCounts.repeat;
+        const taggedCompanyNew = nmaintNewRows.map((r) => ({ ...r, sourceLabel: CARD_STAGE_LABELS.companySent }));
+        const taggedCompanyRepeat = nmaintRepeatRows.map((r) => ({ ...r, sourceLabel: CARD_STAGE_LABELS.companySent }));
 
-        // 2. معالجة "المستلمة" (التي عادت من الشركة في Delta_Meters_Data)
-        const recvCounts = sortByType(deltaSnap);
+        const allCombinedRows = [
+          ...nmaintRows,
+          ...underRows,
+          ...readyDeliveryRows,
+          ...districtDeliveryRows,
+          ...takheenRows,
+        ];
 
-        // تحديث الواجهة - أرقام الصيانة
-        document.getElementById("historyTotal").textContent = getCount(historySnap);
-        document.getElementById("totalReceivedFromDistricts").textContent = getCount(maintainSnap) + getCount(repeatedSnap);
-        document.getElementById("readyMaint").textContent = getCount(underSnap);
-        document.getElementById("receivedMaint").textContent = getCount(deltaSnap);
+        buckets = {
+          historyDb: historyDbRows,
+          nmaint: nmaintRows,
+          underMaint: underRows,
+          readyDelivery: readyDeliveryRows,
+          nmaintNew: taggedCompanyNew,
+          nmaintRepeat: taggedCompanyRepeat,
+          districtDelivery: districtDeliveryRows,
+          takheen: takheenRows,
+          allCombined: allCombinedRows,
+        };
 
-        // تحديث تصنيفات الصيانة المرسلة
-        document.getElementById("sentNewCount").textContent = finalSentNew;
-        document.getElementById("sentRepeatCount").textContent = finalSentRepeat;
+        updateModeCounts();
 
-        // تحديث تصنيفات الصيانة المستلمة
-        document.getElementById("recvNewCount").textContent = recvCounts.new;
-        document.getElementById("recvRepeatCount").textContent = recvCounts.repeat;
+        populateDropdown("faultTypeDropdown", allCombinedRows, (r) => r.faultIssue, "الكل");
+        const sectorCounts = populateDropdown("sectorDropdown", allCombinedRows, (r) => r.keta3, "الكل");
+        const handsaCounts = populateDropdown("handsaDropdown", allCombinedRows, (r) => r.handsa, "الكل");
 
-        // جلب بيانات التكهين من Archive_Takheen
-        await fetchTakheenData();
-
-        updateCharts(
-          finalSentNew,
-          finalSentRepeat,
-          recvCounts.new,
-          recvCounts.repeat,
-        );
+        updateCharts(nmaintRows, sectorCounts, handsaCounts);
+        applyPreviewFilters();
 
         document.getElementById("pageOverlay").style.display = "none";
       } catch (e) {
@@ -397,54 +1685,9 @@
           title: "خطأ في الاتصال",
           text: "حدث خطأ أثناء جلب البيانات. يرجى تحديث الصفحة.",
           icon: "error",
-          confirmButtonText: "حسناً"
+          confirmButtonText: "حسناً",
         });
       }
-    }
-
-    function updateCharts(sNew, sRep, rNew, rRep) {
-      const ctx1 = document.getElementById("maintCompareChart");
-      if (compareChart) compareChart.destroy();
-      compareChart = new Chart(ctx1, {
-        type: "doughnut",
-        data: {
-          labels: [
-            "مرسلة جديدة",
-            "مرسلة مكررة",
-            "مستلمة جديدة",
-            "مستلمة مكررة",
-          ],
-          datasets: [
-            {
-              data: [sNew, sRep, rNew, rRep],
-              backgroundColor: ["#2ecc71", "#e74c3c", "#27ae60", "#c0392b"],
-            },
-          ],
-        },
-        options: { maintainAspectRatio: false, responsive: true },
-      });
-
-      const ctx2 = document.getElementById("maintFlowChart");
-      if (flowChart) flowChart.destroy();
-      flowChart = new Chart(ctx2, {
-        type: "bar",
-        data: {
-          labels: ["إجمالي المرسل", "إجمالي المستلم"],
-          datasets: [
-            {
-              label: "مقارنة الكميات",
-              data: [sNew + sRep, rNew + rRep],
-              backgroundColor: ["#3498db", "#f1c40f"],
-              borderRadius: 8,
-            },
-          ],
-        },
-        options: {
-          maintainAspectRatio: false,
-          responsive: true,
-          scales: { y: { beginAtZero: true, title: { display: true, text: "عدد العدادات" } } },
-        },
-      });
     }
 
     function updateTime() {
@@ -459,22 +1702,87 @@
       updateTime();
       setInterval(updateTime, 1000);
       fetchData();
-      setInterval(fetchData, 60000); // تحديث كل دقيقة
+      setInterval(fetchData, THREE_HOURS_MS);
 
-      // Dropdown functionality
-      document.querySelectorAll(".dropdown-btn").forEach((btn) => {
-        btn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          btn.parentElement.classList.toggle("active");
+      document.querySelectorAll(".stat-btn[data-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.mode;
+          activeFilter = activeFilter.kind === mode ? { kind: "all", value: "" } : { kind: mode, value: "" };
+          applyPreviewFilters();
         });
       });
 
-      // Close dropdown when clicking outside
-      document.addEventListener("click", () => {
-        document.querySelectorAll(".dropdown-item.active").forEach((item) => {
-          item.classList.remove("active");
+      document.querySelectorAll(".stat-card.condemned[data-mode]").forEach((card) => {
+        card.addEventListener("click", () => {
+          const mode = card.dataset.mode;
+          activeFilter = activeFilter.kind === mode ? { kind: "all", value: "" } : { kind: mode, value: "" };
+          applyPreviewFilters();
         });
       });
+
+      document.querySelectorAll(".date-input[data-date-mode]").forEach((input) => {
+        input.addEventListener("change", (e) => {
+          const mode = e.target.dataset.dateMode;
+          modeDateFilters[mode] = e.target.value || "";
+          updateModeCounts();
+          if (modeDateFilters[mode]) {
+            activeFilter = { kind: mode, value: modeDateFilters[mode] };
+          } else if (activeFilter.kind === mode) {
+            activeFilter = { kind: "all", value: "" };
+          }
+          applyPreviewFilters();
+        });
+      });
+
+      document.querySelectorAll(".date-clear-btn[data-clear-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.dataset.clearMode;
+          modeDateFilters[mode] = "";
+          const input = document.querySelector(`.date-input[data-date-mode="${mode}"]`);
+          if (input) input.value = "";
+          updateModeCounts();
+          if (activeFilter.kind === mode) {
+            activeFilter = { kind: "all", value: "" };
+          }
+          applyPreviewFilters();
+        });
+      });
+
+      document.getElementById("faultTypeDropdown").addEventListener("change", (e) => {
+        const val = e.target.value;
+        activeFilter = val === "ALL" ? { kind: "all", value: "" } : { kind: "fault", value: val };
+        applyPreviewFilters();
+      });
+
+      document.getElementById("sectorDropdown").addEventListener("change", (e) => {
+        const val = e.target.value;
+        activeFilter = val === "ALL" ? { kind: "all", value: "" } : { kind: "keta3", value: val };
+        applyPreviewFilters();
+      });
+
+      document.getElementById("handsaDropdown").addEventListener("change", (e) => {
+        const val = e.target.value;
+        activeFilter = val === "ALL" ? { kind: "all", value: "" } : { kind: "handsa", value: val };
+        applyPreviewFilters();
+      });
+
+      document.getElementById("previewSearch").oninput = applyPreviewFilters;
+      document.getElementById("exportExcelBtn").onclick = exportFilteredToExcel;
+
+      document.getElementById("prevPageBtn").onclick = () => {
+        if (previewPage > 1) {
+          previewPage--;
+          renderPreviewTable();
+        }
+      };
+
+      document.getElementById("nextPageBtn").onclick = () => {
+        const maxPage = Math.max(1, Math.ceil(filteredPreviewRows.length / previewPageSize));
+        if (previewPage < maxPage) {
+          previewPage++;
+          renderPreviewTable();
+        }
+      };
     });
   </script>
 </body>

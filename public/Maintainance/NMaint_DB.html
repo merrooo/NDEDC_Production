@@ -1,0 +1,1363 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>قاعدة بيانات صيانة العدادات | NDEDC</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Cairo", sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      margin: 0;
+      background: linear-gradient(135deg, #ebedf0, #ffffff);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 390px 1fr;
+      gap: 20px;
+      width: 100%;
+      max-width: 1700px;
+      padding: 20px;
+    }
+
+    .glass {
+      background: rgba(255, 255, 255, 0.25);
+      backdrop-filter: blur(15px);
+      border-radius: 20px;
+      padding: 20px;
+      height: fit-content;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      position: sticky;
+      top: 20px;
+    }
+
+    .logo {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #065192, #00f2fe);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      color: #fff;
+      font-weight: bold;
+      margin-bottom: 10px;
+    }
+
+    .dashboard-card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 15px;
+      text-align: center;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+      margin: 15px 0;
+      border-bottom: 4px solid #4caf50;
+    }
+
+    .dashboard-card span {
+      font-size: 28px;
+      font-weight: bold;
+      color: #065192;
+    }
+
+    input[type="text"],
+    input[type="date"] {
+      width: 100%;
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      background-color: bisque !important;
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    #searchInput {
+      background: linear-gradient(135deg, #ffffff, #ecea7b) !important;
+      border: 2px solid #4facfe;
+      height: 50px;
+      font-weight: bold;
+    }
+
+    .table-wrapper {
+      background: linear-gradient(135deg, #065192, #00f2fe);
+      border-radius: 15px;
+      padding: 10px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+      height: 82vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .table-container {
+      overflow: auto;
+      background: #fff;
+      border-radius: 10px;
+      height: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1650px;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #065192;
+      color: #fff;
+    }
+
+    thead th {
+      padding: 12px;
+      font-size: 13px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 10px;
+      text-align: center;
+      border-bottom: 1px solid #eee;
+      font-size: 13px;
+      color: #333;
+      vertical-align: middle;
+    }
+
+    tbody tr:nth-child(even) {
+      background-color: #f8f9fa;
+    }
+
+    tbody tr:hover {
+      background-color: #eef3ff;
+    }
+
+    tbody tr.selected-row {
+      background-color: #dbeafe !important;
+    }
+
+    button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 8px;
+      border: none;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 10px;
+      transition: 0.3s;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .secondary { background: #7498a1; }
+    .warning { background: #f39c12; }
+    .update-upload-btn { background: linear-gradient(135deg, #10b981, #059669); }
+    .danger { background: linear-gradient(135deg, #e74c3c, #c0392b); }
+
+    .row-action-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .row-checkbox,
+    #selectAllPage {
+      width: 17px;
+      height: 17px;
+      accent-color: #065192;
+      cursor: pointer;
+    }
+
+    .btn-row-del {
+      width: auto;
+      margin: 0;
+      padding: 4px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 1px solid #fca5a5;
+    }
+
+    .btn-row-del:hover {
+      background: #dc2626;
+      color: #fff;
+    }
+
+    .pagination-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-top: 15px;
+      background: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+    }
+
+    .page-numbers {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .page-btn {
+      width: auto;
+      min-width: 36px;
+      height: 36px;
+      padding: 0 10px;
+      margin: 0;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      background: #f1f5f9;
+      color: #065192;
+      border: 1px solid #cbd5e1;
+    }
+
+    .page-btn:hover:not(:disabled) {
+      background: #e0f2fe;
+    }
+
+    .page-btn.active {
+      background: #065192;
+      color: #fff;
+      border-color: #065192;
+    }
+
+    .page-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .page-ellipsis {
+      padding: 0 4px;
+      color: #64748b;
+      font-weight: bold;
+    }
+
+    @media (max-width: 1100px) {
+      .app { grid-template-columns: 1fr; }
+      .glass { position: relative; top: 0; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+    <div class="left-side">
+      <div class="glass">
+        <div class="logo">ND</div>
+        <h2 style="font-size: 18px; color: #065192">قاعدة بيانات الصيانة</h2>
+        <p style="font-size: 12px; color: #666; margin-bottom: 12px">
+          شركة شمال الدلتا لتوزيع الكهرباء
+        </p>
+
+        <div class="dashboard-card">
+          <p style="font-size: 13px; color: #666">إجمالي الوحدات</p>
+          <span id="counterText">0</span>
+        </div>
+
+        <button class="warning" onclick="document.getElementById('excelInput').click()">📥 رفع عدادت للصيانة</button>
+        <input type="file" id="excelInput" style="display: none" accept=".xlsx, .xls" />
+        <button class="update-upload-btn" onclick="document.getElementById('excelUpdateInput').click()">✅ رفع عدادت تمت صيانتها</button>
+        <input type="file" id="excelUpdateInput" style="display: none" accept=".xlsx, .xls" />
+        <button class="secondary" onclick="exportToExcel()">📊 تصدير البيانات الحالية</button>
+        <button id="deleteSelectedBtn" class="danger" style="display: none; background: #d97706;" onclick="deleteSelectedRows()">
+          🗑️ حذف المحدد (<span id="selectedCount">0</span>)
+        </button>
+        <button class="danger" onclick="deleteAllData()">🗑️ حذف جميع البيانات</button>
+
+        <div style="margin-top: 20px; border-top: 2px solid #eee; padding-top: 15px;">
+          <label style="font-size: 13px; font-weight: bold; color: #444">بحث برقم العداد / الهندسة / القطاع:</label>
+          <input type="text" id="searchInput" placeholder="اكتب رقم العداد أو الهندسة..." oninput="handleSearch(this.value)" />
+        </div>
+        <div style="margin-top: 15px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+          <div>
+            <label style="font-size: 11px; font-weight: bold;">من تاريخ:</label>
+            <input type="date" id="dateFrom" onchange="applyFilters()" style="height: 35px; font-size: 11px;">
+          </div>
+          <div>
+            <label style="font-size: 11px; font-weight: bold;">إلى تاريخ:</label>
+            <input type="date" id="dateTo" onchange="applyFilters()" style="height: 35px; font-size: 11px;">
+          </div>
+        </div>
+        <button class="secondary" style="background: #e74c3c; font-size: 11px; padding: 5px;"
+          onclick="clearDateFilters()">❌ مسح فلاتر التاريخ</button>
+      </div>
+    </div>
+
+    <div class="right-side">
+      <div class="table-wrapper">
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 110px;">
+                  <div class="row-action-cell">
+                    <input type="checkbox" id="selectAllPage" title="تحديد الكل في الصفحة" onchange="toggleSelectPage(this.checked)" />
+                    <span>تحديد / حذف</span>
+                  </div>
+                </th>
+                <th>رقم العداد</th>
+                <th>تاريخ الصيانة</th>
+                <th>الهندسة</th>
+                <th>القطاع</th>
+                <th>الاتصال</th>
+                <th>الحالة</th>
+                <th>غطاء الروزاتة</th>
+                <th>غطاء العداد</th>
+                <th>المديونية</th>
+                <th>أقصى حمل (A)</th>
+                <th>المتبقي بالجنيه</th>
+                <th>الاستهلاك الحالي</th>
+                <th>الاستهلاك الكلي</th>
+                <th>ملاحظات</th>
+                <th>ملاحظات عامة</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody">
+              <tr>
+                <td colspan="16" style="padding: 50px; color: #999">بانتظار جلب البيانات...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="pagination-bar">
+        <span id="pageInfo" style="font-weight: bold; color: #065192; font-size: 13px;">صفحة 1 من 1</span>
+        <div id="paginationControls" class="page-numbers"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+    import {
+      getDatabase, ref, get, update, remove, child,
+    } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAnKRhT5xJTBvsQKpW7e9w-hGSbAQJWTSo",
+      authDomain: "production1-ae85.firebaseapp.com",
+      projectId: "production1-ae85",
+      databaseURL: "https://production1-ae85-default-rtdb.firebaseio.com",
+      storageBucket: "production1-ae85.firebasestorage.app",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const DEFAULT_DB_PATH = "Maintainance/NMaint_DB";
+    const CHUNK_SIZE = 500;
+    const rowsPerPage = 25;
+    const DONE_NOTE = "تمت الصيانة";
+
+    // كلمة المرور = "123"
+    const PASSWORD_HASH = "MTIz";
+
+    let activePath = DEFAULT_DB_PATH;
+    let allData = [];
+    let filteredData = [];
+    let currentPage = 1;
+    let selectedKeys = new Set();
+    let rootKeysCache = [];
+    let subRootsCache = [];
+
+    const safeKey = (s) => String(s ?? "").trim().replace(/[.#$/\[\]]/g, "_");
+
+    const EXCEL_ERRORS = new Set(["#n/a", "n/a", "#ref!", "#value!", "#name?", "#div/0!", "#null!", "#num!"]);
+
+    function normalizePath(raw) {
+      const cleaned = String(raw ?? "")
+        .trim()
+        .replace(/^\/+|\/+$/g, "")
+        .replace(/\/+/g, "/");
+      return cleaned || DEFAULT_DB_PATH;
+    }
+
+    function getActivePath() {
+      activePath = normalizePath(activePath);
+      return activePath;
+    }
+
+    function cleanCellValue(val, fallback = "") {
+      if (val === null || val === undefined) return fallback;
+      const str = String(val).trim();
+      if (!str || EXCEL_ERRORS.has(str.toLowerCase())) return fallback;
+      return str;
+    }
+
+    function flattenRecordSource(rawItem) {
+      if (!rawItem || typeof rawItem !== "object") return {};
+      const nestedOther = rawItem.otherdata && typeof rawItem.otherdata === "object"
+        ? rawItem.otherdata
+        : {};
+      return {
+        ...nestedOther,
+        ...rawItem,
+      };
+    }
+
+    function pickField(item, keys, fallback = "") {
+      const merged = flattenRecordSource(item);
+      for (const k of keys) {
+        if (merged && Object.prototype.hasOwnProperty.call(merged, k)) {
+          const cleaned = cleanCellValue(merged[k], "");
+          if (cleaned !== "") return cleaned;
+        }
+      }
+      return fallback;
+    }
+
+    function normalizeDbRecord(dbKey, rawItem) {
+      if (!rawItem || typeof rawItem !== "object") return null;
+      const merged = flattenRecordSource(rawItem);
+      return {
+        ...merged,
+        _dbKey: String(dbKey),
+        m_no: pickField(merged, ["m_no", "MNO", "رقم العداد", "رقم عداد"], String(dbKey)),
+        Timestamp: pickField(merged, ["Timestamp", "Enter_Maint_Date", "تاريخ الصيانة", "تاريخ صيانة", "التاريخ", "Uploaddate"], ""),
+        Handsa: pickField(merged, ["Handsa", "الهندسة", "هندسة"], ""),
+        Keta3: pickField(merged, ["Keta3", "القطاع", "قطاع"], ""),
+        Connection: pickField(merged, ["Connection", "الاتصال", "نوع التوصيل"], ""),
+        Status: pickField(merged, ["Status", "الحالة", "intake_status"], ""),
+        m_rosas: pickField(merged, ["m_rosas", "غطاء الروزاتة", "غطاء الروزاته"], ""),
+        m_cover: pickField(merged, ["m_cover", "غطاء العداد", "غطاء عداد"], ""),
+        m_reverse: pickField(merged, ["m_reverse", "الرجوع عكس", "رجوع عكسي"], ""),
+        m_debt: pickField(merged, ["m_debt", "المديونية", "مديونية"], "0"),
+        m_max_amp: pickField(merged, ["m_max_amp", "MPower", "اقصي حمل أمبير", "أقصى حمل (A)"], "0"),
+        m_rem_money: pickField(merged, ["m_rem_money", "المتبقي بالجنية", "المتبقي بالجنيه"], "0"),
+        m_curr_cons: pickField(merged, ["m_curr_cons", "الاستهلاك الحالي"], "0"),
+        m_total_cons: pickField(merged, ["m_total_cons", "الاستهلاك الكلي"], "0"),
+        m_notes: pickField(merged, ["m_notes", "Notes", "ملاحظات", "ملاحظه"], ""),
+        general_notes: pickField(merged, ["general_notes", "ملاحظات عامة", "ملاحظات عامه"], ""),
+      };
+    }
+
+    function extractRecordsFromSnapshot(val) {
+      const list = [];
+      if (Array.isArray(val)) {
+        val.forEach((item, idx) => {
+          const rec = normalizeDbRecord(idx, item);
+          if (rec) list.push(rec);
+        });
+      } else if (val && typeof val === "object") {
+        for (const [dbKey, item] of Object.entries(val)) {
+          const rec = normalizeDbRecord(dbKey, item);
+          if (rec) list.push(rec);
+        }
+      }
+      return list;
+    }
+
+    /* ============ قراءة الجذور والمسارات الفرعية من قاعدة البيانات ============ */
+    window.loadRootsList = async function (showToast = false) {
+      try {
+        const snap = await get(ref(db));
+        const val = snap.val();
+        rootKeysCache = val && typeof val === "object" ? Object.keys(val) : [];
+        await populateSubRootsForPath(getActivePath());
+
+        if (showToast) {
+          Swal.fire({
+            icon: "success",
+            title: "تم تحديث الجذور",
+            text: `تم العثور على ${rootKeysCache.length} جذر رئيسي`,
+            timer: 1300,
+            showConfirmButton: false,
+          });
+        }
+      } catch (err) {
+        if (showToast) {
+          Swal.fire("خطأ", "فشل قراءة جذور قاعدة البيانات: " + err.message, "error");
+        }
+      }
+    };
+
+    async function populateSubRootsForPath(pathStr) {
+      try {
+        const snap = await get(child(ref(db), pathStr));
+        const val = snap.val();
+        subRootsCache = val && typeof val === "object" ? Object.keys(val).slice(0, 200) : [];
+      } catch {
+        subRootsCache = [];
+      }
+      return subRootsCache;
+    }
+
+    window.onRootChange = async function (rootName) {
+      if (!rootName) return;
+      activePath = normalizePath(rootName);
+      await populateSubRootsForPath(activePath);
+      await refreshData();
+    };
+
+    window.onSubRootChange = async function (subName) {
+      if (!subName) return;
+      activePath = normalizePath(`${getActivePath()}/${subName}`);
+      await populateSubRootsForPath(activePath);
+      await refreshData();
+    };
+
+    window.stepUpPath = async function () {
+      const parts = getActivePath().split("/").filter(Boolean);
+      if (parts.length <= 1) return;
+      parts.pop();
+      activePath = parts.join("/");
+      await populateSubRootsForPath(activePath);
+      await refreshData();
+    };
+
+    function formatUnpaddedYMD(year, month, day) {
+      return `${Number(year)}-${Number(month)}-${Number(day)}`;
+    }
+
+    function getCurrentDateYMD() {
+      const now = new Date();
+      return formatUnpaddedYMD(now.getFullYear(), now.getMonth() + 1, now.getDate());
+    }
+
+    function excelDateToYMD(val) {
+      if (val === null || val === undefined || val === "") return "";
+      if (typeof val === "string" && EXCEL_ERRORS.has(val.trim().toLowerCase())) return "";
+
+      if (val instanceof Date) {
+        if (isNaN(val.getTime())) return "";
+        return formatUnpaddedYMD(val.getUTCFullYear(), val.getUTCMonth() + 1, val.getUTCDate());
+      }
+
+      if (typeof val === "number" && Number.isFinite(val)) {
+        const excelEpoch = Date.UTC(1899, 11, 30);
+        const ms = excelEpoch + val * 86400000;
+        const dt = new Date(ms);
+        if (isNaN(dt.getTime())) return "";
+        return formatUnpaddedYMD(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+      }
+
+      const s = String(val).trim();
+      if (!s) return "";
+
+      if (/^\d+(\.\d+)?$/.test(s)) {
+        const num = Number(s);
+        if (num > 1000) {
+          const excelEpoch = Date.UTC(1899, 11, 30);
+          const dt = new Date(excelEpoch + num * 86400000);
+          if (!isNaN(dt.getTime())) {
+            return formatUnpaddedYMD(dt.getUTCFullYear(), dt.getUTCMonth() + 1, dt.getUTCDate());
+          }
+        }
+      }
+
+      let m = s.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})/);
+      if (m) {
+        let [, dd, mm, yyyy] = m;
+        if (yyyy.length === 2) yyyy = "20" + yyyy;
+        return formatUnpaddedYMD(yyyy, mm, dd);
+      }
+
+      m = s.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})/);
+      if (m) {
+        return formatUnpaddedYMD(m[1], m[2], m[3]);
+      }
+
+      return "";
+    }
+
+    function formatDisplayDate(rawDate) {
+      const cleaned = cleanCellValue(rawDate, "");
+      if (!cleaned) return "-";
+      const datePart = cleaned.split("T")[0].split(" ")[0];
+      const converted = excelDateToYMD(datePart);
+      return converted || datePart;
+    }
+
+    function mergeMaintenanceNote(existingNote, excelNote) {
+      const parts = [];
+      const pushUnique = (txt) => {
+        const clean = cleanCellValue(txt, "");
+        if (!clean || clean === "-") return;
+        if (!parts.includes(clean)) parts.push(clean);
+      };
+      pushUnique(existingNote);
+      pushUnique(excelNote);
+      if (!parts.some((p) => p.includes(DONE_NOTE) || p.includes("تمت الصيانه") || p.includes("تم الصيانة"))) {
+        parts.push(DONE_NOTE);
+      }
+      return parts.join(" - ");
+    }
+
+    function updateSelectionBar() {
+      const btn = document.getElementById("deleteSelectedBtn");
+      const countEl = document.getElementById("selectedCount");
+      if (countEl) countEl.textContent = selectedKeys.size;
+      if (btn) btn.style.display = selectedKeys.size > 0 ? "flex" : "none";
+
+      const pageCheckboxes = [...document.querySelectorAll(".row-checkbox")];
+      const selectAll = document.getElementById("selectAllPage");
+      if (selectAll) {
+        const checkedOnPage = pageCheckboxes.filter((cb) => cb.checked).length;
+        selectAll.checked = pageCheckboxes.length > 0 && checkedOnPage === pageCheckboxes.length;
+        selectAll.indeterminate = checkedOnPage > 0 && checkedOnPage < pageCheckboxes.length;
+      }
+    }
+
+    /* ============ 1) جلب البيانات ============ */
+    window.refreshData = async function () {
+      const currentPath = getActivePath();
+      Swal.fire({
+        title: "جاري الاتصال ...",
+        text: currentPath,
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+      try {
+        const snapshot = await get(ref(db, currentPath));
+        selectedKeys.clear();
+        if (snapshot.exists()) {
+          allData = extractRecordsFromSnapshot(snapshot.val());
+          filteredData = [...allData];
+          currentPage = 1;
+          renderTable();
+          await populateSubRootsForPath(currentPath);
+          Swal.close();
+        } else {
+          allData = [];
+          filteredData = [];
+          currentPage = 1;
+          renderTable();
+          Swal.fire("تنبيه", "لا توجد بيانات مسجلة حالياً", "info");
+        }
+      } catch (err) {
+        Swal.fire("خطأ", "فشل جلب البيانات: " + err.message, "error");
+      }
+    };
+
+    /* ============ 2) عرض الجدول وترقيم الصفحات ============ */
+    function renderPagination(totalPages) {
+      const container = document.getElementById("paginationControls");
+      if (!container) return;
+
+      if (totalPages <= 1) {
+        container.innerHTML = `<button class="page-btn active" disabled>1</button>`;
+        return;
+      }
+
+      const pages = [];
+      const delta = 2;
+
+      for (let i = 1; i <= totalPages; i++) {
+        if (
+          i === 1 ||
+          i === totalPages ||
+          (i >= currentPage - delta && i <= currentPage + delta)
+        ) {
+          pages.push(i);
+        } else if (pages[pages.length - 1] !== "...") {
+          pages.push("...");
+        }
+      }
+
+      let html = `<button class="page-btn" onclick="goToPage(${currentPage - 1})" ${currentPage === 1 ? "disabled" : ""}>السابق</button>`;
+
+      for (const p of pages) {
+        if (p === "...") {
+          html += `<span class="page-ellipsis">...</span>`;
+        } else {
+          html += `<button class="page-btn ${p === currentPage ? "active" : ""}" onclick="goToPage(${p})">${p}</button>`;
+        }
+      }
+
+      html += `<button class="page-btn" onclick="goToPage(${currentPage + 1})" ${currentPage === totalPages ? "disabled" : ""}>التالي</button>`;
+      container.innerHTML = html;
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      const totalPages = Math.ceil(filteredData.length / rowsPerPage) || 1;
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * rowsPerPage;
+      const pageData = filteredData.slice(start, start + rowsPerPage);
+
+      if (pageData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="16" style="padding:40px">لا توجد سجلات مطابقة</td></tr>';
+      } else {
+        const esc = (v) =>
+          String(v ?? "").replace(/[&<>"]/g, (c) =>
+            ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+        const rows = new Array(pageData.length);
+        for (let i = 0; i < pageData.length; i++) {
+          const item = pageData[i];
+          const meterNo = cleanCellValue(item.m_no, "");
+          const dbKey = item._dbKey || safeKey(meterNo);
+          const isChecked = selectedKeys.has(dbKey);
+          const displayDate = formatDisplayDate(item.Timestamp);
+
+          rows[i] = `<tr class="${isChecked ? "selected-row" : ""}" data-key="${esc(dbKey)}">
+            <td>
+              <div class="row-action-cell">
+                <input
+                  type="checkbox"
+                  class="row-checkbox"
+                  ${isChecked ? "checked" : ""}
+                  onchange="toggleRowSelect('${esc(dbKey)}', this.checked, this)"
+                  title="تحديد الصف"
+                />
+                <button
+                  type="button"
+                  class="btn-row-del"
+                  onclick="deleteSingleRow('${esc(dbKey)}', '${esc(meterNo)}')"
+                  title="حذف هذا العداد"
+                >🗑️</button>
+              </div>
+            </td>
+            <td style="font-weight:bold; color:#065192">${esc(meterNo || "-")}</td>
+            <td>${esc(displayDate)}</td>
+            <td>${esc(cleanCellValue(item.Handsa, "-"))}</td>
+            <td>${esc(cleanCellValue(item.Keta3, "-"))}</td>
+            <td>${esc(cleanCellValue(item.Connection, "-"))}</td>
+            <td>${esc(cleanCellValue(item.Status, "-"))}</td>
+            <td>${esc(cleanCellValue(item.m_rosas, "-"))}</td>
+            <td>${esc(cleanCellValue(item.m_cover, "-"))}</td>
+            <td>${esc(cleanCellValue(item.m_debt, "0"))}</td>
+            <td>${esc(cleanCellValue(item.m_max_amp, "0"))}</td>
+            <td>${esc(cleanCellValue(item.m_rem_money, "0"))}</td>
+            <td>${esc(cleanCellValue(item.m_curr_cons, "0"))}</td>
+            <td>${esc(cleanCellValue(item.m_total_cons, "0"))}</td>
+            <td style="color:#666">${esc(cleanCellValue(item.m_notes, "-"))}</td>
+            <td style="color:#666">${esc(cleanCellValue(item.general_notes, "-"))}</td>
+          </tr>`;
+        }
+        tbody.innerHTML = rows.join("");
+      }
+
+      document.getElementById("counterText").innerText = filteredData.length;
+      document.getElementById("pageInfo").innerText =
+        `صفحة ${currentPage} من ${totalPages} (إجمالي ${filteredData.length})`;
+
+      renderPagination(totalPages);
+      updateSelectionBar();
+    }
+
+    /* ============ 3) التحديد والحذف الفردي والجماعي ============ */
+    window.toggleRowSelect = (dbKey, checked, checkboxEl) => {
+      if (checked) {
+        selectedKeys.add(dbKey);
+      } else {
+        selectedKeys.delete(dbKey);
+      }
+      const tr = checkboxEl?.closest("tr");
+      if (tr) tr.classList.toggle("selected-row", checked);
+      updateSelectionBar();
+    };
+
+    window.toggleSelectPage = (checked) => {
+      const start = (currentPage - 1) * rowsPerPage;
+      const pageData = filteredData.slice(start, start + rowsPerPage);
+      for (const item of pageData) {
+        const dbKey = item._dbKey || safeKey(item.m_no);
+        if (checked) selectedKeys.add(dbKey);
+        else selectedKeys.delete(dbKey);
+      }
+      renderTable();
+    };
+
+    window.deleteSingleRow = async (dbKey, meterNo) => {
+      const currentPath = getActivePath();
+      const res = await Swal.fire({
+        icon: "warning",
+        title: "تأكيد حذف السجل",
+        html: `هل تريد حذف العداد رقم <b>${meterNo || dbKey}</b> نهائياً؟`,
+        showCancelButton: true,
+        confirmButtonText: "نعم، احذف",
+        cancelButtonText: "إلغاء",
+        confirmButtonColor: "#dc2626",
+        reverseButtons: true,
+      });
+
+      if (!res.isConfirmed) return;
+
+      try {
+        await remove(ref(db, `${currentPath}/${dbKey}`));
+        selectedKeys.delete(dbKey);
+        allData = allData.filter((it) => (it._dbKey || safeKey(it.m_no)) !== dbKey);
+        filteredData = filteredData.filter((it) => (it._dbKey || safeKey(it.m_no)) !== dbKey);
+        renderTable();
+        Swal.fire({ icon: "success", title: "تم الحذف", timer: 1200, showConfirmButton: false });
+      } catch (err) {
+        Swal.fire("خطأ", "فشل حذف السجل: " + err.message, "error");
+      }
+    };
+
+    window.deleteSelectedRows = async () => {
+      const currentPath = getActivePath();
+      const count = selectedKeys.size;
+      if (count === 0) return;
+
+      const res = await Swal.fire({
+        icon: "warning",
+        title: "حذف السجلات المحددة",
+        html: `سيتم حذف <b>${count}</b> عداد محدد من قاعدة البيانات نهائياً.`,
+        showCancelButton: true,
+        confirmButtonText: "نعم، احذف المحدد",
+        cancelButtonText: "إلغاء",
+        confirmButtonColor: "#dc2626",
+        reverseButtons: true,
+      });
+
+      if (!res.isConfirmed) return;
+
+      Swal.fire({
+        title: "جاري حذف المحدد...",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      try {
+        const keysArr = [...selectedKeys];
+        for (let i = 0; i < keysArr.length; i += CHUNK_SIZE) {
+          const patch = {};
+          const slice = keysArr.slice(i, i + CHUNK_SIZE);
+          for (const k of slice) patch[k] = null;
+          await update(ref(db, currentPath), patch);
+        }
+
+        const removedSet = new Set(keysArr);
+        allData = allData.filter((it) => !removedSet.has(it._dbKey || safeKey(it.m_no)));
+        filteredData = filteredData.filter((it) => !removedSet.has(it._dbKey || safeKey(it.m_no)));
+        selectedKeys.clear();
+        renderTable();
+        Swal.fire("تم الحذف", `تم حذف ${count} سجل بنجاح`, "success");
+      } catch (err) {
+        Swal.fire("خطأ", "فشل حذف السجلات المحددة: " + err.message, "error");
+      }
+    };
+
+    /* ============ 4) الفلترة ============ */
+    window.applyFilters = () => {
+      const searchVal = document.getElementById("searchInput").value.trim().toLowerCase();
+      const dateFrom = document.getElementById("dateFrom")?.value;
+      const dateTo = document.getElementById("dateTo")?.value;
+
+      filteredData = allData.filter((item) => {
+        const meterVal = cleanCellValue(item.m_no, "").toLowerCase();
+        const handsaVal = cleanCellValue(item.Handsa, "").toLowerCase();
+        const keta3Val = cleanCellValue(item.Keta3, "").toLowerCase();
+        const matchesSearch =
+          !searchVal ||
+          meterVal.includes(searchVal) ||
+          handsaVal.includes(searchVal) ||
+          keta3Val.includes(searchVal);
+
+        let matchesDate = true;
+        if (dateFrom || dateTo) {
+          const formatted = formatDisplayDate(item.Timestamp);
+          if (formatted === "-") {
+            matchesDate = false;
+          } else {
+            const parts = formatted.split("-");
+            const isoComparable = parts.length === 3
+              ? `${parts[0]}-${parts[1].padStart(2, "0")}-${parts[2].padStart(2, "0")}`
+              : formatted;
+            if (dateFrom && isoComparable < dateFrom) matchesDate = false;
+            if (dateTo && isoComparable > dateTo) matchesDate = false;
+          }
+        }
+
+        return matchesSearch && matchesDate;
+      });
+
+      currentPage = 1;
+      renderTable();
+    };
+
+    window.handleSearch = () => window.applyFilters();
+
+    window.clearDateFilters = () => {
+      const f = document.getElementById("dateFrom");
+      const t = document.getElementById("dateTo");
+      if (f) f.value = "";
+      if (t) t.value = "";
+      window.applyFilters();
+    };
+
+    /* ============ 5) التنقل ============ */
+    window.goToPage = (pageNum) => {
+      const totalPages = Math.ceil(filteredData.length / rowsPerPage) || 1;
+      if (pageNum >= 1 && pageNum <= totalPages && pageNum !== currentPage) {
+        currentPage = pageNum;
+        renderTable();
+      }
+    };
+
+    window.changePage = (dir) => {
+      window.goToPage(currentPage + dir);
+    };
+
+    /* ============ 6) التصدير ============ */
+    window.exportToExcel = () => {
+      if (filteredData.length === 0) {
+        Swal.fire("تنبيه", "لا توجد بيانات للتصدير", "info");
+        return;
+      }
+      const rows = filteredData.map((it) => ({
+        "رقم العداد": cleanCellValue(it.m_no, ""),
+        "تاريخ الصيانة": formatDisplayDate(it.Timestamp) === "-" ? "" : formatDisplayDate(it.Timestamp),
+        "الهندسة": cleanCellValue(it.Handsa, ""),
+        "القطاع": cleanCellValue(it.Keta3, ""),
+        "الاتصال": cleanCellValue(it.Connection, ""),
+        "الحالة": cleanCellValue(it.Status, ""),
+        "غطاء الروزاتة": cleanCellValue(it.m_rosas, ""),
+        "غطاء العداد": cleanCellValue(it.m_cover, ""),
+        "المديونية": cleanCellValue(it.m_debt, "0"),
+        "أقصى حمل (A)": cleanCellValue(it.m_max_amp, "0"),
+        "المتبقي بالجنيه": cleanCellValue(it.m_rem_money, "0"),
+        "الاستهلاك الحالي": cleanCellValue(it.m_curr_cons, "0"),
+        "الاستهلاك الكلي": cleanCellValue(it.m_total_cons, "0"),
+        "ملاحظات": cleanCellValue(it.m_notes, ""),
+        "ملاحظات عامة": cleanCellValue(it.general_notes, ""),
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Archive");
+      XLSX.writeFile(wb, "NDEDC_Meters_Archive.xlsx");
+    };
+
+    /* ============ 7) الاستيراد ============ */
+    const normalize = (s) =>
+      String(s).trim()
+        .replace(/ة/g, "ه")
+        .replace(/[أإآ]/g, "ا")
+        .replace(/\s+/g, " ");
+
+    function parseRowToRecord(row, pick) {
+      const merged = flattenRecordSource(row);
+      const rawId = cleanCellValue(pick(["رقم العداد", "رقم عداد", "meter_number", "m_no", "MNO"]), "");
+      const m_id = safeKey(rawId);
+      if (!m_id) return null;
+
+      const rawDate = pick([
+        "تاريخ الصيانة",
+        "تاريخ صيانة",
+        "تاريخ الصيانه",
+        "التاريخ",
+        "تاريخ",
+        "Enter_Maint_Date",
+        "Timestamp",
+      ]);
+      const dateValue = excelDateToYMD(rawDate);
+
+      return {
+        m_id,
+        record: {
+          ...merged,
+          "رقم العداد": rawId,
+          "تاريخ الصيانة": dateValue,
+          "غطاء الروزاتة": cleanCellValue(pick(["غطاء الروزاتة", "غطاء الروزاته", "الروزاتة", "m_rosas"]), ""),
+          "غطاء العداد": cleanCellValue(pick(["غطاء العداد", "غطاء عداد", "m_cover"]), ""),
+          "الرجوع عكس": cleanCellValue(pick(["الرجوع عكس", "رجوع عكسي", "m_reverse"]), ""),
+          "المديونية": cleanCellValue(pick(["المديونية", "مديونية", "m_debt"]), "0"),
+          "اقصي حمل أمبير": cleanCellValue(pick(["اقصي حمل أمبير", "الامبير", "أقصى حمل (A)", "m_max_amp", "MPower"]), "0"),
+          "المتبقي بالجنية": cleanCellValue(pick(["المتبقي بالجنية", "المتبقي بالجنيه", "المتبقي", "m_rem_money"]), "0"),
+          "الاستهلاك الحالي": cleanCellValue(pick(["الاستهلاك الحالي", "استهلاك حالي", "m_curr_cons"]), "0"),
+          "الاستهلاك الكلي": cleanCellValue(pick(["الاستهلاك الكلي", "استهلاك كلي", "m_total_cons"]), "0"),
+          "ملاحظات": cleanCellValue(pick(["ملاحظات", "ملاحظه", "m_notes", "Notes"]), ""),
+          "ملاحظات عامة": cleanCellValue(
+            pick([
+              "ملاحظات عامة",
+              "ملاحظه عامه",
+              "ملاحظات عامه",
+              "general_notes",
+              "general notes",
+            ]),
+            ""
+          ),
+          m_no: rawId,
+          Timestamp: dateValue,
+          m_rosas: cleanCellValue(pick(["غطاء الروزاتة", "غطاء الروزاته", "الروزاتة", "m_rosas"]), ""),
+          m_cover: cleanCellValue(pick(["غطاء العداد", "غطاء عداد", "m_cover"]), ""),
+          m_reverse: cleanCellValue(pick(["الرجوع عكس", "رجوع عكسي", "m_reverse"]), ""),
+          m_debt: cleanCellValue(pick(["المديونية", "مديونية", "m_debt"]), "0"),
+          m_max_amp: cleanCellValue(pick(["اقصي حمل أمبير", "الامبير", "أقصى حمل (A)", "m_max_amp", "MPower"]), "0"),
+          m_rem_money: cleanCellValue(pick(["المتبقي بالجنية", "المتبقي بالجنيه", "المتبقي", "m_rem_money"]), "0"),
+          m_curr_cons: cleanCellValue(pick(["الاستهلاك الحالي", "استهلاك حالي", "m_curr_cons"]), "0"),
+          m_total_cons: cleanCellValue(pick(["الاستهلاك الكلي", "استهلاك كلي", "m_total_cons"]), "0"),
+          m_notes: cleanCellValue(pick(["ملاحظات", "ملاحظه", "m_notes", "Notes"]), ""),
+          general_notes: cleanCellValue(
+            pick([
+              "ملاحظات عامة",
+              "ملاحظه عامه",
+              "ملاحظات عامه",
+              "general_notes",
+              "general notes",
+            ]),
+            ""
+          ),
+        },
+      };
+    }
+
+    document.getElementById("excelInput").addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const currentPath = getActivePath();
+
+      const reader = new FileReader();
+
+      reader.onload = async (evt) => {
+        try {
+          const workbook = XLSX.read(new Uint8Array(evt.target.result), {
+            type: "array",
+            cellDates: true,
+          });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: true });
+
+          if (rows.length === 0) {
+            Swal.fire("تنبيه", "الملف فارغ!", "warning");
+            e.target.value = "";
+            return;
+          }
+
+          const updates = {};
+          let skipped = 0;
+          let missingDate = 0;
+
+          for (let r = 0; r < rows.length; r++) {
+            const row = rows[r];
+            const map = Object.create(null);
+            for (const k in row) map[normalize(k)] = row[k];
+
+            const pick = (aliases) => {
+              for (let a = 0; a < aliases.length; a++) {
+                const v = map[normalize(aliases[a])];
+                if (v !== undefined && v !== "" && v !== null) return v;
+              }
+              return "";
+            };
+
+            const parsed = parseRowToRecord(row, pick);
+            if (!parsed) {
+              skipped++;
+              continue;
+            }
+            if (!parsed.record.Timestamp) missingDate++;
+            updates[parsed.m_id] = parsed.record;
+          }
+
+          const keys = Object.keys(updates);
+          const total = keys.length;
+
+          if (total === 0) {
+            Swal.fire("تنبيه", "لم يتم العثور على عمود (رقم العداد) في الملف", "warning");
+            e.target.value = "";
+            return;
+          }
+
+          Swal.fire({
+            title: "جاري رفع البيانات...",
+            html: `
+              <div style="font-size:14px">تم رفع <b>0</b> من ${total}</div>
+              <div style="margin-top:12px;background:#e9eef3;border-radius:8px;height:14px;overflow:hidden">
+                <div id="swalBar" style="height:100%;width:0%;background:linear-gradient(90deg,#4facfe,#00f2fe);transition:width .15s"></div>
+              </div>
+              <div style="margin-top:10px;font-size:12px;color:#888">الرجاء عدم إغلاق الصفحة</div>`,
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+          });
+
+          const bar = document.getElementById("swalBar");
+          const counterEl = Swal.getHtmlContainer().querySelector("b");
+
+          const t0 = performance.now();
+          let done = 0;
+
+          for (let i = 0; i < total; i += CHUNK_SIZE) {
+            const chunk = {};
+            const end = Math.min(i + CHUNK_SIZE, total);
+            for (let j = i; j < end; j++) chunk[keys[j]] = updates[keys[j]];
+            await update(ref(db, currentPath), chunk);
+            done = end;
+            counterEl.textContent = done;
+            bar.style.width = ((done / total) * 100).toFixed(1) + "%";
+          }
+
+          const secs = ((performance.now() - t0) / 1000).toFixed(1);
+
+          await Swal.fire({
+            icon: "success",
+            title: "تم الاستيراد بنجاح",
+            html: `تم رفع <b>${total}</b> عداد في <b>${secs}</b> ثانية
+              ${skipped ? `<br><small>تم تجاهل ${skipped} صف بدون رقم عداد</small>` : ""}
+              ${missingDate ? `<br><small style="color:#b8860b">${missingDate} صف بدون تاريخ صيانة (تم تركه فارغاً)</small>` : ""}`,
+          });
+
+          await refreshData();
+        } catch (error) {
+          Swal.fire("خطأ", "حدث خطأ في القراءة أو الرفع: " + error.message, "error");
+        }
+        e.target.value = "";
+      };
+
+      reader.onerror = () => {
+        Swal.fire("خطأ", "فشل قراءة الملف", "error");
+        e.target.value = "";
+      };
+
+      reader.readAsArrayBuffer(file);
+    });
+
+    /* ============ 7B) رفع عدادت تمت صيانتها (تاريخ اليوم + تمت الصيانة) ============ */
+    document.getElementById("excelUpdateInput").addEventListener("change", function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const currentPath = getActivePath();
+
+      const reader = new FileReader();
+
+      reader.onload = async (evt) => {
+        try {
+          if (allData.length === 0) {
+            const snap = await get(ref(db, currentPath));
+            if (snap.exists()) {
+              allData = extractRecordsFromSnapshot(snap.val());
+            }
+          }
+
+          const existingByMeter = new Map();
+          for (const item of allData) {
+            const mKey = safeKey(item.m_no);
+            if (mKey && !existingByMeter.has(mKey)) existingByMeter.set(mKey, item);
+          }
+
+          const workbook = XLSX.read(new Uint8Array(evt.target.result), {
+            type: "array",
+            cellDates: true,
+          });
+          const sheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: true });
+
+          if (rows.length === 0) {
+            Swal.fire("تنبيه", "الملف فارغ!", "warning");
+            e.target.value = "";
+            return;
+          }
+
+          const currentDate = getCurrentDateYMD();
+          const updates = {};
+          let skipped = 0;
+          let updatedExisting = 0;
+          let addedNew = 0;
+          let nextIndex = allData.length;
+
+          for (let r = 0; r < rows.length; r++) {
+            const row = rows[r];
+            const map = Object.create(null);
+            for (const k in row) map[normalize(k)] = row[k];
+
+            const pick = (aliases) => {
+              for (let a = 0; a < aliases.length; a++) {
+                const v = map[normalize(aliases[a])];
+                if (v !== undefined && v !== "" && v !== null) return v;
+              }
+              return "";
+            };
+
+            const parsed = parseRowToRecord(row, pick);
+            if (!parsed) {
+              skipped++;
+              continue;
+            }
+
+            const existing = existingByMeter.get(parsed.m_id);
+
+            if (existing) {
+              updatedExisting++;
+              const targetId = existing._dbKey;
+              const mergedNote = mergeMaintenanceNote(
+                updates[targetId]?.general_notes ?? existing.general_notes,
+                parsed.record.general_notes
+              );
+              updates[targetId] = {
+                ...existing,
+                ...parsed.record,
+                m_no: parsed.record.m_no || existing.m_no,
+                Timestamp: currentDate,
+                general_notes: mergedNote,
+                "رقم العداد": parsed.record.m_no || existing.m_no,
+                "تاريخ الصيانة": currentDate,
+                "ملاحظات عامة": mergedNote,
+              };
+            } else {
+              addedNew++;
+              const ts = parsed.record.Timestamp || currentDate;
+              const newId = String(nextIndex++);
+              updates[newId] = {
+                ...parsed.record,
+                Timestamp: ts,
+                "تاريخ الصيانة": ts,
+              };
+            }
+          }
+
+          const keys = Object.keys(updates);
+          const total = keys.length;
+
+          if (total === 0) {
+            Swal.fire("تنبيه", "لم يتم العثور على عمود (رقم العداد) في الملف", "warning");
+            e.target.value = "";
+            return;
+          }
+
+          Swal.fire({
+            title: "جاري رفع وتحديث البيانات...",
+            html: `
+              <div style="font-size:14px">تم معالجة <b>0</b> من ${total}</div>
+              <div style="margin-top:12px;background:#e9eef3;border-radius:8px;height:14px;overflow:hidden">
+                <div id="swalUpdBar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#059669);transition:width .15s"></div>
+              </div>
+              <div style="margin-top:10px;font-size:12px;color:#888">الرجاء عدم إغلاق الصفحة</div>`,
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            showConfirmButton: false,
+          });
+
+          const bar = document.getElementById("swalUpdBar");
+          const counterEl = Swal.getHtmlContainer().querySelector("b");
+          let done = 0;
+
+          for (let i = 0; i < total; i += CHUNK_SIZE) {
+            const chunk = {};
+            const end = Math.min(i + CHUNK_SIZE, total);
+            for (let j = i; j < end; j++) chunk[keys[j]] = updates[keys[j]];
+            await update(ref(db, currentPath), chunk);
+            done = end;
+            counterEl.textContent = done;
+            bar.style.width = ((done / total) * 100).toFixed(1) + "%";
+          }
+
+          await Swal.fire({
+            icon: "success",
+            title: "تم الرفع والتحديث بنجاح",
+            html: `تم تحديث <b>${updatedExisting}</b> عداد موجود بتاريخ اليوم (<b>${currentDate}</b>) وملاحظة (<b>${DONE_NOTE}</b>)
+              <br>وتم إضافة <b>${addedNew}</b> عداد جديد
+              ${skipped ? `<br><small>تم تجاهل ${skipped} صف بدون رقم عداد</small>` : ""}`,
+          });
+
+          await refreshData();
+        } catch (error) {
+          Swal.fire("خطأ", "حدث خطأ في القراءة أو التحديث: " + error.message, "error");
+        }
+        e.target.value = "";
+      };
+
+      reader.onerror = () => {
+        Swal.fire("خطأ", "فشل قراءة الملف", "error");
+        e.target.value = "";
+      };
+
+      reader.readAsArrayBuffer(file);
+    });
+
+    /* ============ 8) حذف جميع البيانات (كلمة المرور = 123) ============ */
+    window.deleteAllData = async function () {
+      const currentPath = getActivePath();
+      const { value: password } = await Swal.fire({
+        title: "منطقة خطر",
+        html: `لحذف بيانات المسار <b>${currentPath}</b> نهائياً، أدخل كلمة المرور:`,
+        input: "password",
+        inputPlaceholder: "كلمة المرور",
+        inputAttributes: { autocapitalize: "off", autocorrect: "off" },
+        showCancelButton: true,
+        confirmButtonText: "متابعة",
+        cancelButtonText: "إلغاء",
+        confirmButtonColor: "#e74c3c",
+        cancelButtonColor: "#7498a1",
+        reverseButtons: true,
+      });
+
+      if (!password) return;
+
+      let ok = false;
+      try {
+        ok = btoa(password) === PASSWORD_HASH;
+      } catch {
+        ok = false;
+      }
+
+      if (!ok) {
+        Swal.fire("رفض", "كلمة المرور غير صحيحة", "error");
+        return;
+      }
+
+      const confirm = await Swal.fire({
+        icon: "warning",
+        title: "تأكيد الحذف النهائي",
+        html: `سيتم حذف <b>كل</b> السجلات في <b>${currentPath}</b>.<br>لا يمكن التراجع عن هذه العملية!`,
+        showCancelButton: true,
+        confirmButtonText: "نعم، احذف الكل",
+        cancelButtonText: "تراجع",
+        confirmButtonColor: "#c0392b",
+        cancelButtonColor: "#7498a1",
+        reverseButtons: true,
+      });
+
+      if (!confirm.isConfirmed) return;
+
+      Swal.fire({
+        title: "جاري الحذف...",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      try {
+        await remove(ref(db, currentPath));
+        allData = [];
+        filteredData = [];
+        selectedKeys.clear();
+        currentPage = 1;
+        renderTable();
+        await populateSubRootsForPath(currentPath);
+        Swal.fire("تم الحذف", "تم حذف جميع البيانات بنجاح", "success");
+      } catch (err) {
+        Swal.fire("خطأ", "فشل الحذف: " + err.message, "error");
+      }
+    };
+
+    window.onload = async () => {
+      await loadRootsList(false);
+      await refreshData();
+    };
+  </script>
+</body>
+</html>

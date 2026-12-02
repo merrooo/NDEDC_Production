@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل دخول عدادات – الصيانة | نظام إدارة متكامل</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script type="module" src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"></script>
+  <style>
+    :root {
+      --primary: #065192;
+      --primary-dark: #043b6b;
+      --primary-soft: #eff6ff;
+      --accent-green: #16a34a;
+      --accent-amber: #d97706;
+      --accent-red: #dc2626;
+      --bg: #e9eff6;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dbe3ee;
+      --text: #0f172a;
+      --muted: #64748b;
+      --radius-lg: 20px;
+      --radius-md: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 8px 24px rgba(6, 81, 146, 0.08);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Cairo", sans-serif;
+    }
+
+    [data-authority-hidden="true"] {
+      display: none !important;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 18px;
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1640px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(360px, 1.15fr);
+      gap: 20px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+    }
+
+    .table-panel {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .table-toolbar {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--surface);
+    }
+
+    .toolbar-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .count-pill {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .toolbar-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-input,
+    .page-size-select {
+      height: 38px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .search-input {
+      width: 230px;
+      padding: 0 12px;
+    }
+
+    .page-size-select {
+      padding: 0 10px;
+      cursor: pointer;
+    }
+
+    .search-input:focus,
+    .page-size-select:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(6, 81, 146, 0.1);
+    }
+
+    .table-container {
+      overflow: auto;
+      max-height: 62vh;
+      width: 100%;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12px;
+      min-width: 1120px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--primary);
+      color: #ffffff;
+      padding: 11px 8px;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      border-left: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    thead th:last-child {
+      border-left: none;
+    }
+
+    tbody td {
+      padding: 9px 8px;
+      border-bottom: 1px solid #eef2f7;
+      border-left: 1px solid #f4f7fb;
+      text-align: center;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    tbody td:nth-child(2) {
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #fcfdff;
+    }
+
+    tbody tr:hover td {
+      background: #f0f7ff;
+    }
+
+    tbody tr.selected-row td {
+      background: #dbeafe !important;
+      font-weight: 700;
+    }
+
+    .status-badge {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .status-new {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-repeated {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .pagination-bar {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-alt);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pagination-info {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .pagination-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .page-btn {
+      min-width: 34px;
+      height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: 0.15s;
+    }
+
+    .page-btn:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .page-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .page-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .form-panel {
+      padding: 22px;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 14px;
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--primary);
+    }
+
+    .logo {
+      background: linear-gradient(135deg, var(--primary), #0284c7);
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .org-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .title-main {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+
+    .form-subtitle {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .info-badge {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 14px;
+      line-height: 1.6;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-group.full-width {
+      grid-column: span 2;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .form-group label ion-icon {
+      color: var(--primary);
+      font-size: 15px;
+    }
+
+    .form-grid input,
+    .form-grid select,
+    .form-grid textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+      transition: 0.2s;
+    }
+
+    .form-grid input,
+    .form-grid select {
+      height: 38px;
+    }
+
+    .form-grid input:focus,
+    .form-grid select:focus,
+    .form-grid textarea:focus {
+      border-color: var(--primary);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px rgba(6, 81, 146, 0.1);
+    }
+
+    .form-grid textarea {
+      resize: vertical;
+      min-height: 64px;
+    }
+
+    input[readonly] {
+      background-color: #e2e8f0 !important;
+      color: #475569;
+    }
+
+    .hint-text {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      height: 40px;
+      padding: 0 14px;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.2s;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(0.97);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-warning {
+      background: #f59e0b;
+      color: #0f172a;
+    }
+
+    .btn-secondary {
+      background: #64748b;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: var(--accent-red);
+      color: #ffffff;
+    }
+
+    .btn-export {
+      background: var(--accent-green);
+      color: #ffffff;
+      height: 38px;
+    }
+
+    .swal2-popup.takheen-swal {
+      width: min(92vw, 520px) !important;
+      padding: 28px !important;
+      border: 1px solid #e2e8f0;
+      border-radius: 24px !important;
+      box-shadow: 0 24px 80px rgba(15, 23, 42, 0.22);
+    }
+
+    .swal2-title.takheen-swal-title {
+      padding: 0;
+      color: #0f172a;
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .swal2-html-container.takheen-swal-content {
+      margin: 0 !important;
+      overflow: visible !important;
+    }
+
+    .takheen-entry {
+      text-align: right;
+    }
+
+    .takheen-entry-intro {
+      margin: 10px 0 22px;
+      color: #64748b;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.8;
+    }
+
+    .takheen-entry-fields {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .takheen-entry-field {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 14px;
+      border: 1px solid #e2e8f0;
+      border-radius: 16px;
+      background: #f8fafc;
+      text-align: right;
+    }
+
+    .takheen-entry-field label {
+      color: #334155;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .takheen-entry-input {
+      width: 100%;
+      height: 48px;
+      margin: 0 !important;
+      padding: 0 13px !important;
+      border: 1.5px solid #cbd5e1 !important;
+      border-radius: 11px !important;
+      background: #ffffff !important;
+      color: #0f172a !important;
+      direction: ltr;
+      font-size: 17px !important;
+      font-weight: 700;
+      text-align: left;
+      box-shadow: none !important;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .takheen-entry-input:focus {
+      border-color: #2563eb !important;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12) !important;
+      outline: none;
+    }
+
+    .takheen-entry-input:disabled {
+      border-color: #dbe3ee !important;
+      background: #e9eff6 !important;
+      color: #64748b !important;
+      cursor: not-allowed;
+    }
+
+    .swal2-actions.takheen-swal-actions {
+      gap: 10px;
+      width: 100%;
+      margin: 24px 0 0;
+    }
+
+    .takheen-swal-confirm,
+    .takheen-swal-cancel {
+      min-width: 130px;
+      min-height: 44px;
+      margin: 0 !important;
+      padding: 0 18px !important;
+      border: 0 !important;
+      border-radius: 12px !important;
+      font-family: "Cairo", sans-serif !important;
+      font-size: 13px !important;
+      font-weight: 800 !important;
+      transition: transform 0.18s, filter 0.18s;
+    }
+
+    .takheen-swal-confirm {
+      background: linear-gradient(135deg, #0b63b6, #084782) !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 14px rgba(8, 71, 130, 0.2);
+    }
+
+    .takheen-swal-cancel {
+      background: #f1f5f9 !important;
+      color: #475569 !important;
+    }
+
+    .takheen-swal-confirm:hover,
+    .takheen-swal-cancel:hover {
+      filter: brightness(0.96);
+      transform: translateY(-1px);
+    }
+
+    .swal2-validation-message.takheen-swal-validation {
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 1150px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .table-container {
+        max-height: 52vh;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 10px;
+      }
+
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-group.full-width {
+        grid-column: span 1;
+      }
+
+      .search-input {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .swal2-popup.takheen-swal {
+        padding: 22px !important;
+      }
+
+      .takheen-entry-fields {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+
+      .takheen-swal-confirm,
+      .takheen-swal-cancel {
+        min-width: 0;
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <section class="card table-panel" id="maintenanceRecords">
+      <div class="table-toolbar">
+        <div class="toolbar-title">
+          <ion-icon name="list-outline" style="font-size: 22px;"></ion-icon>
+          <span>سجلات العدادات الواردة للصيانة</span>
+          <span class="count-pill" id="rowCountValue">0</span>
+        </div>
+
+        <div class="toolbar-actions">
+          <input id="searchInput" class="search-input" placeholder="🔍 بحث برقم العداد أو القطاع..." />
+          <select id="pageSizeSelect" class="page-size-select" aria-label="عدد الصفوف في الصفحة">
+            <option value="10">10 / صفحة</option>
+            <option value="20" selected>20 / صفحة</option>
+            <option value="50">50 / صفحة</option>
+            <option value="100">100 / صفحة</option>
+          </select>
+          <button id="rollbackOpenBtn" class="btn btn-danger" type="button">التراجع عن خطوة</button>
+          <button id="exportBtn" class="btn btn-export">
+            <ion-icon name="download-outline"></ion-icon> تصدير Excel
+          </button>
+        </div>
+      </div>
+
+      <div class="table-container" id="maintenanceTable">
+        <table id="dataTable">
+          <thead>
+            <tr>
+              <th>م</th>
+              <th>رقم العداد</th>
+              <th>سنة الصنع</th>
+              <th>القدرة</th>
+              <th>نوع العداد</th>
+              <th>نوع التوصيل</th>
+              <th>القطاع</th>
+              <th>الهندسة</th>
+              <th>سبب الرفع</th>
+              <th>تاريخ الرفع</th>
+              <th>تقرير الهندسة</th>
+              <th>تاريخ دخول الصيانة</th>
+              <th>ملاحظات</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody">
+            <tr>
+              <td colspan="14">جاري تحميل البيانات...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="pagination-bar">
+        <div class="pagination-info" id="paginationInfo">عرض 0 من 0</div>
+        <div class="pagination-controls" id="paginationControls"></div>
+      </div>
+    </section>
+
+    <aside class="card form-panel" id="maintenanceFormCard">
+      <div class="header-top">
+        <div class="logo"><ion-icon name="construct-outline"></ion-icon></div>
+        <div class="org-sub">
+          وزارة الكهرباء والطاقة المتجددة<br />
+          شركة شمال الدلتا لتوزيع الكهرباء
+        </div>
+      </div>
+
+      <h1 class="title-main">الإدارة العامة لأنظمة العدادات الحديثة</h1>
+      <h2 class="form-subtitle">تسجيل صيانة عداد</h2>
+
+      <div class="info-badge" id="archiveInfoCard">
+        ✅ العدادات التي مضى على صنعها <strong id="archiveAgeLabel">10 سنوات فأكثر</strong> تُرسل مباشرة إلى أرشيف التكهين
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="mno"><ion-icon name="barcode-outline"></ion-icon> رقم العداد *</label>
+          <input id="mno" placeholder="أدخل رقم العداد" />
+          <small id="meterDatabaseHint" class="hint-text" aria-live="polite"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="year"><ion-icon name="calendar-outline"></ion-icon> سنة الصنع *</label>
+          <input id="year" placeholder="مثال: 2023" />
+        </div>
+
+        <div class="form-group">
+          <label for="mpower"><ion-icon name="flash-outline"></ion-icon> قوة العداد</label>
+          <input id="mpower" placeholder="مثال: 10 أمبير" />
+        </div>
+
+        <div class="form-group">
+          <label for="mtype"><ion-icon name="grid-outline"></ion-icon> نوع العداد</label>
+          <select id="mtype">
+            <option value="">▾ اختر نوع العداد</option>
+            <option>جلوبال-مسبق</option>
+            <option>سويدى-مسبق</option>
+            <option>المصرية-مسبق</option>
+            <option>اسكرا-مسبق</option>
+            <option>جيزة باور-مسبق</option>
+            <option>رقمى</option>
+            <option>عدادات-ذكية</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="mconn"><ion-icon name="swap-horizontal-outline"></ion-icon> نوع التوصيل</label>
+          <select id="mconn">
+            <option value="">▾ اختر نوع التوصيل</option>
+            <option>أحادى</option>
+            <option>ثلاثى-مباشر</option>
+            <option>ثلاثى-غير مباشر</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="keta3"><ion-icon name="business-outline"></ion-icon> القطاع</label>
+          <select id="keta3">
+            <option value="">▾ اختر القطاع</option>
+            <option>دمياط</option>
+            <option>شمال-الدقهلية</option>
+            <option>جنوب-الدقهلية</option>
+            <option>كفر الشيخ</option>
+          </select>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="handsa"><ion-icon name="location-outline"></ion-icon> الهندسة</label>
+          <select id="handsa">
+            <option value="">▾ اختر الهندسة</option>
+            <option>هندسة شمال دمياط</option>
+            <option>هندسة جنوب دمياط</option>
+            <option>هندسة كفر سعد</option>
+            <option>هندسة المنصورة</option>
+            <option>هندسة دكرنس</option>
+            <option>هندسة طلخا</option>
+            <option>هندسة مدينة كفر الشيخ</option>
+            <option>هندسة دسوق</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="removingfor"><ion-icon name="alert-circle-outline"></ion-icon> سبب الرفع</label>
+          <select id="removingfor">
+            <option value="">▾ اختر سبب الرفع</option>
+            <option>الفحص</option>
+            <option>الصيانة</option>
+            <option>الهدم والبناء</option>
+            <option>تصفية مشترك</option>
+            <option>زيادة قدرة</option>
+            <option>احلال رباعي</option>
+            <option>تنازل</option>
+            <option>خطة احلال</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="uploaddate"><ion-icon name="calendar-outline"></ion-icon> تاريخ الرفع</label>
+          <input type="date" id="uploaddate" />
+        </div>
+
+        <div class="form-group full-width">
+          <label for="mremovingfor"><ion-icon name="document-text-outline"></ion-icon> تقرير فحص الهندسة</label>
+          <select id="mremovingfor">
+            <option value="">▾ اختر تقرير الهندسة</option>
+            <option>عطل بالبطارية - ارسال للشركة الموردة</option>
+            <option>العداد لا يعمل - ارسال للشركة الموردة</option>
+            <option>تلف بجسم العداد - ارسال للشركة الموردة</option>
+            <option>العداد لا يقبل الشحن - ارسال للشركة الموردة</option>
+            <option>الشاشة عاطلة - ارسال للشركة الموردة</option>
+          </select>
+        </div>
+
+        <div class="form-group full-width">
+          <label for="notes"><ion-icon name="create-outline"></ion-icon> ملاحظات</label>
+          <textarea id="notes" placeholder="أدخل أي ملاحظات إضافية..."></textarea>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button id="saveBtn" class="btn btn-primary"><ion-icon name="save-outline"></ion-icon> حفظ</button>
+        <button id="editBtn" class="btn btn-warning"><ion-icon name="create-outline"></ion-icon> تعديل</button>
+        <button id="clearBtn" class="btn btn-secondary"><ion-icon name="refresh-outline"></ion-icon> تفريغ</button>
+        <button id="deleteBtn" class="btn btn-danger"><ion-icon name="trash-outline"></ion-icon> حذف</button>
+      </div>
+    </aside>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getDatabase, ref, set, get, update, remove, push, runTransaction } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAnKRhT5xJTBvsQKpW7e9w-hGSbAQJWTSo",
+      authDomain: "production1-ae85.firebaseapp.com",
+      projectId: "production1-ae85",
+      storageBucket: "production1-ae85.firebasestorage.app",
+      messagingSenderId: "490438031865",
+      appId: "1:490438031865:web:a4a69335989f30cd13a528"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let activeUndo = null;
+    const ROLLBACK_HISTORY_PATH = "Maintainance/rollbackHistory";
+    const ROLLBACK_PAGE = "NEntr_Maint";
+
+    function normalizeUndoValue(value) {
+      if (Array.isArray(value)) return value.map(normalizeUndoValue);
+      if (value && typeof value === "object") {
+        return Object.keys(value).sort().reduce((normalized, key) => {
+          normalized[key] = normalizeUndoValue(value[key]);
+          return normalized;
+        }, {});
+      }
+      return value;
+    }
+
+    function sameUndoState(left, right) {
+      return left.exists === right.exists &&
+        (!left.exists || JSON.stringify(normalizeUndoValue(left.value)) === JSON.stringify(normalizeUndoValue(right.value)));
+    }
+
+    async function readUndoState(path) {
+      const snapshot = await get(ref(db, path));
+      return { exists: snapshot.exists(), value: snapshot.exists() ? snapshot.val() : null };
+    }
+
+    const ROLLBACK_SOURCE_PAGES = {
+      NEntr_Maint: {
+        label: "تسجيل دخول عدادات الصيانة",
+        roots: ["Maintainance/NMaint", "Maintainance/NMaint_DB", "Maintainance/NTakheen"]
+      },
+      Com_Recv: {
+        label: "استلام العدادات من الشركة",
+        roots: ["Maintainance/NMaint", "Maintainance/CMaint_Under", "Maintainance/NTakheen"]
+      },
+      NRecv_Maint: {
+        label: "استلام ونقل العدادات من الصيانة",
+        roots: [
+          "Maintainance/CMaint_Under",
+          "Maintainance/NMaint_Done_New",
+          "Maintainance/NMaint_Done_Repeated",
+          "Maintainance/NTakheen"
+        ]
+      }
+    };
+
+    let rollbackInProgress = false;
+
+    function rollbackMeterKey(meterNo) {
+      return encodeURIComponent(String(meterNo).trim()).replace(/\./g, "%2E");
+    }
+
+    function isAllowedRollbackPath(page, path, meterNo) {
+      if (typeof path !== "string" || !Object.prototype.hasOwnProperty.call(ROLLBACK_SOURCE_PAGES, page)) {
+        return false;
+      }
+      const pageConfig = ROLLBACK_SOURCE_PAGES[page];
+      if (pageConfig.roots.some(root =>
+        path.startsWith(`${root}/`) && !path.slice(root.length + 1).includes("/")
+      )) return true;
+      if (page !== "NRecv_Maint") return false;
+
+      const authorityListPaths = [
+        "Maintainance/NAuthority/allowedRepeatedMeterNumbers",
+        "Maintainance/NAuthority/repeatedMeters",
+        "Maintainance/NAuthority/meters"
+      ];
+      return authorityListPaths.some(root => path === root) ||
+        path === `Maintainance/NAuthority/${meterNo}`;
+    }
+
+    function isMoveDestinationChange(page, change, changes) {
+      const moveRoots = {
+        Com_Recv: {
+          sources: ["Maintainance/NMaint", "Maintainance/CMaint_Under", "Maintainance/NTakheen"],
+          destinations: ["Maintainance/CMaint_Under", "Maintainance/NTakheen"]
+        },
+        NRecv_Maint: {
+          sources: ["Maintainance/CMaint_Under"],
+          destinations: [
+            "Maintainance/NMaint_Done_New",
+            "Maintainance/NMaint_Done_Repeated",
+            "Maintainance/NTakheen"
+          ]
+        }
+      }[page];
+      if (!moveRoots || !change.expected || !change.expected.exists) return false;
+
+      const targetRoot = change.expected.value && change.expected.value.current_root;
+      if (
+        typeof targetRoot !== "string" ||
+        !moveRoots.destinations.includes(targetRoot) ||
+        !change.path.startsWith(`${targetRoot}/`)
+      ) return false;
+
+      const targetKey = change.path.slice(targetRoot.length + 1);
+      if (!targetKey || targetKey.includes("/")) return false;
+      return changes.some(candidate =>
+        candidate.expected &&
+        candidate.expected.exists === false &&
+        moveRoots.sources.some(root =>
+          candidate.path.startsWith(`${root}/`) &&
+          !candidate.path.slice(root.length + 1).includes("/")
+        )
+      );
+    }
+
+    async function findLatestRollback(page, meterNo) {
+      const historyPath = `${ROLLBACK_HISTORY_PATH}/${page}/${rollbackMeterKey(meterNo)}`;
+      const snapshot = await get(ref(db, historyPath));
+      const history = snapshot.exists() ? snapshot.val() : null;
+      const entries = history && typeof history === "object"
+        ? Object.entries(history).filter(([, operation]) =>
+          operation &&
+          operation.status === "available" &&
+          operation.page === page &&
+          String(operation.meterNo) === meterNo &&
+          Array.isArray(operation.changes) &&
+          operation.changes.length > 0
+        )
+        : [];
+      entries.sort((left, right) =>
+        Number(right[1].createdAt) - Number(left[1].createdAt) || right[0].localeCompare(left[0])
+      );
+      return entries.length ? { operationId: entries[0][0], operation: entries[0][1] } : null;
+    }
+
+    async function rollbackOperation(page, meterNo, operationId, operation) {
+      const operationPath = `${ROLLBACK_HISTORY_PATH}/${page}/${rollbackMeterKey(meterNo)}/${operationId}`;
+      const operationRef = ref(db, operationPath);
+      const initialChanges = Array.isArray(operation.changes) ? operation.changes : [];
+      if (!initialChanges.length || initialChanges.some(change =>
+        !change ||
+        !isAllowedRollbackPath(page, change.path, meterNo) ||
+        !change.before ||
+        typeof change.before.exists !== "boolean" ||
+        !change.expected ||
+        typeof change.expected.exists !== "boolean"
+      )) {
+        throw new Error("بيانات التراجع غير صالحة أو تحتوي على مسار غير مسموح.");
+      }
+
+      const deletesExistingDestination = initialChanges.some(change =>
+        isMoveDestinationChange(page, change, initialChanges) && change.before.exists
+      );
+      const warning = deletesExistingDestination
+        ? "سيُحذف أيضاً سجل موجود مسبقاً في صفحة الوجهة."
+        : "";
+      const confirmation = await Swal.fire({
+        title: `التراجع عن ${operation.label || "العملية"} للعداد ${meterNo}؟`,
+        text: `${ROLLBACK_SOURCE_PAGES[page].label}. ${warning}`,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "تراجع",
+        cancelButtonText: "إلغاء"
+      });
+      if (!confirmation.isConfirmed) return false;
+
+      let restoredCount = 0;
+      try {
+        const operationSnapshot = await get(operationRef);
+        const currentOperation = operationSnapshot.exists() ? operationSnapshot.val() : null;
+        if (!currentOperation) throw new Error("سجل التراجع غير صالح.");
+        if (currentOperation.status !== "available") throw new Error("هذه العملية لم تعد متاحة للتراجع.");
+        if (
+          currentOperation.page !== page ||
+          String(currentOperation.meterNo) !== meterNo ||
+          !Array.isArray(currentOperation.changes) ||
+          currentOperation.changes.length !== initialChanges.length
+        ) {
+          throw new Error("سجل التراجع غير صالح أو تغير منذ البحث.");
+        }
+
+        for (const change of currentOperation.changes) {
+          if (
+            !change ||
+            !isAllowedRollbackPath(page, change.path, meterNo) ||
+            !change.before ||
+            typeof change.before.exists !== "boolean" ||
+            !change.expected ||
+            typeof change.expected.exists !== "boolean"
+          ) throw new Error("سجل التراجع يحتوي على مسار بيانات غير مسموح.");
+
+          const current = await readUndoState(change.path);
+          if (!sameUndoState(current, change.expected)) {
+            throw new Error("تغيرت بيانات العداد بعد العملية؛ لم يتم التراجع لتجنب استبدال تحديث أحدث.");
+          }
+        }
+
+        for (const change of [...currentOperation.changes].reverse()) {
+          let stateChanged = false;
+          const transaction = await runTransaction(ref(db, change.path), current => {
+            const currentState = {
+              exists: current !== null && current !== undefined,
+              value: current == null ? null : current
+            };
+            if (!sameUndoState(currentState, change.expected)) return;
+            stateChanged = true;
+            const before = isMoveDestinationChange(page, change, currentOperation.changes)
+              ? { exists: false, value: null }
+              : change.before;
+            return before.exists ? before.value : null;
+          }, { applyLocally: false });
+          if (!transaction.committed || !stateChanged) {
+            throw new Error("تغيرت البيانات أثناء التراجع؛ أوقفت العملية لحماية التحديثات الأحدث.");
+          }
+          restoredCount++;
+        }
+
+        await update(operationRef, { status: "rolledBack", rolledBackAt: Date.now() });
+        return true;
+      } catch (error) {
+        console.error("تعذر التراجع عن العملية:", error);
+        if (restoredCount === initialChanges.length && initialChanges.length > 0) {
+          try {
+            await update(operationRef, { status: "rolledBack", rolledBackAt: Date.now() });
+          } catch (statusError) {
+            console.error("تعذر تحديث حالة سجل التراجع:", statusError);
+          }
+          throw new Error("تمت استعادة البيانات لكن تعذر تحديث حالة سجل التراجع: " + error.message);
+        }
+        if (restoredCount > 0) {
+          try {
+            await update(operationRef, {
+              status: "partial",
+              rollbackError: error.message,
+              rollbackFailedAt: Date.now()
+            });
+          } catch (statusError) {
+            console.error("تعذر تحديث حالة سجل التراجع:", statusError);
+          }
+          throw new Error(`توقف التراجع بعد استعادة ${restoredCount} من ${initialChanges.length} سجلات.`);
+        }
+        throw error;
+      }
+    }
+
+    async function openRollbackDialog() {
+      if (rollbackInProgress) return;
+      const result = await Swal.fire({
+        title: "التراجع عن خطوة لعداد",
+        html: `
+          <label for="rollbackSourcePageInput" style="display:block;text-align:right;margin-bottom:6px;">الصفحة التي نُفذت منها العملية</label>
+          <select id="rollbackSourcePageInput" class="swal2-select" style="width:100%;margin:0 0 14px;">
+            <option value="NEntr_Maint">تسجيل دخول عدادات الصيانة</option>
+            <option value="Com_Recv">استلام العدادات من الشركة</option>
+            <option value="NRecv_Maint">استلام ونقل العدادات من الصيانة</option>
+          </select>
+          <label for="rollbackMeterNumberInput" style="display:block;text-align:right;margin-bottom:6px;">رقم العداد</label>
+          <input id="rollbackMeterNumberInput" class="swal2-input" inputmode="numeric" placeholder="أدخل رقم العداد" style="width:100%;margin:0;">
+        `,
+        focusConfirm: false,
+        showCancelButton: true,
+        confirmButtonText: "بحث",
+        cancelButtonText: "إلغاء",
+        preConfirm: () => {
+          const page = document.getElementById("rollbackSourcePageInput").value;
+          const meterNo = document.getElementById("rollbackMeterNumberInput").value.trim();
+          if (!Object.prototype.hasOwnProperty.call(ROLLBACK_SOURCE_PAGES, page)) {
+            Swal.showValidationMessage("اختر صفحة صالحة.");
+            return false;
+          }
+          if (!/^\d+$/.test(meterNo)) {
+            Swal.showValidationMessage("أدخل رقم عداد صحيحاً يتكون من أرقام فقط.");
+            return false;
+          }
+          return { page, meterNo };
+        }
+      });
+      if (!result.isConfirmed || !result.value) return;
+
+      const { page, meterNo } = result.value;
+      try {
+        const latest = await findLatestRollback(page, meterNo);
+        if (!latest) {
+          await Swal.fire("لا توجد عملية", "لا توجد عملية جديدة قابلة للتراجع لهذا العداد في الصفحة المحددة.", "info");
+          return;
+        }
+
+        rollbackInProgress = true;
+        const rolledBack = await rollbackOperation(page, meterNo, latest.operationId, latest.operation);
+        if (rolledBack) {
+          await Swal.fire("تم التراجع", "تمت استعادة البيانات السابقة للعملية بنجاح.", "success");
+        }
+      } catch (error) {
+        console.error("تعذر البحث أو التراجع عن العملية:", error);
+        await Swal.fire("تعذر التراجع", error.message, "error");
+      } finally {
+        rollbackInProgress = false;
+      }
+    }
+
+    async function trackUndoPath(path) {
+      if (!activeUndo) throw new Error("لا توجد عملية قابلة للتسجيل للتراجع عنها");
+      if (!activeUndo.changes.has(path)) {
+        activeUndo.changes.set(path, {
+          before: await readUndoState(path),
+          expected: null
+        });
+      }
+      return activeUndo.changes.get(path);
+    }
+
+    async function setWithUndo(path, value) {
+      const change = await trackUndoPath(path);
+      change.expected = value == null ? { exists: false, value: null } : { exists: true, value };
+      await set(ref(db, path), value);
+    }
+
+    async function removeWithUndo(path) {
+      const change = await trackUndoPath(path);
+      change.expected = { exists: false, value: null };
+      await remove(ref(db, path));
+    }
+
+    async function updateWithUndo(path, value) {
+      const change = await trackUndoPath(path);
+      const nextValue = change.before.exists &&
+        change.before.value &&
+        typeof change.before.value === "object" &&
+        !Array.isArray(change.before.value)
+        ? { ...change.before.value }
+        : {};
+      Object.entries(value).forEach(([key, next]) => {
+        if (next === null) delete nextValue[key];
+        else nextValue[key] = next;
+      });
+      change.expected = Object.keys(nextValue).length
+        ? { exists: true, value: nextValue }
+        : { exists: false, value: null };
+      await update(ref(db, path), value);
+    }
+
+    async function saveRollbackHistory(label, meterNo, changes) {
+      const cleanMeterNo = String(meterNo || "").trim();
+      if (!cleanMeterNo) throw new Error("لم يُحدد رقم العداد لسجل التراجع");
+      const meterKey = encodeURIComponent(cleanMeterNo).replace(/\./g, "%2E");
+      const operationRef = push(ref(db, `${ROLLBACK_HISTORY_PATH}/${ROLLBACK_PAGE}/${meterKey}`));
+      await set(operationRef, {
+        page: ROLLBACK_PAGE,
+        meterNo: cleanMeterNo,
+        label,
+        createdAt: Date.now(),
+        status: "available",
+        changes: [...changes.entries()].map(([path, change]) => ({
+          path,
+          before: change.before,
+          expected: change.expected
+        }))
+      });
+    }
+
+    async function runUndoableOperation(label, action, meterNo) {
+      if (activeUndo) throw new Error("توجد عملية أخرى قيد التنفيذ");
+      const operation = { label, changes: new Map() };
+      activeUndo = operation;
+      let result;
+      let failure;
+      try {
+        result = await action();
+      } catch (error) {
+        failure = error;
+      }
+      activeUndo = null;
+
+      for (const [path, change] of operation.changes) {
+        if (!change.expected) {
+          change.unsafe = true;
+          continue;
+        }
+        try {
+          const current = await readUndoState(path);
+          if (!sameUndoState(current, change.expected)) change.unsafe = true;
+        } catch (error) {
+          change.unsafe = true;
+          console.error("تعذر تجهيز التراجع عن العملية:", error);
+        }
+      }
+      if (operation.changes.size) {
+        const rollbackSafe = [...operation.changes.values()].every(change => change.expected && !change.unsafe);
+        if (!rollbackSafe) {
+          await Swal.fire("تنبيه", "تم تنفيذ العملية، لكن تعذر حفظ تراجع آمن لها في صفحة الإدارة بسبب تغير البيانات.", "warning");
+        } else {
+          try {
+            await saveRollbackHistory(label, meterNo, operation.changes);
+          } catch (error) {
+            console.error("تعذر حفظ سجل التراجع المركزي:", error);
+            await Swal.fire("تنبيه", "تم تنفيذ العملية، لكن تعذر حفظ سجل التراجع في صفحة الإدارة.", "warning");
+          }
+        }
+      }
+      if (failure) throw failure;
+      return result;
+    }
+
+    const MAINTAIN_ROOT = "Maintainance/NMaint";
+    const NMaint_DB_ROOT = "Maintainance/NMaint_DB";
+    const ARCHIVE_TAKHEEN_ROOT = "Maintainance/NTakheen";
+    const SETTINGS_PATH = "Maintainance/NAuthority";
+    const DEFAULT_AGE_THRESHOLD = 10;
+    const REPEATED_STATUS_LABEL = "صيانة متكررة";
+
+    let archiveAgeThreshold = DEFAULT_AGE_THRESHOLD;
+    let transferDuplicatesToRepeated = false;
+    let authoritySetsRepeatedStatus = false;
+    let allowedRepeatedMeterNumbers = new Set();
+
+    let allRecords = [];
+    let filteredRecords = [];
+    let currentPage = 1;
+    let pageSize = 20;
+
+    let currentEditingKey = null;
+    let currentEditingPath = null;
+    let currentEditingStatus = "صيانة جديدة";
+    let currentEditingPosition = "";
+    let currentEditingMaintenanceDate = "";
+    let meterHintTimer = null;
+    let meterHintRequest = 0;
+
+    const el = (id) => document.getElementById(id);
+    const today = new Date().toISOString().split("T")[0];
+    el("uploaddate").value = today;
+
+    function applyEntrySettings() {
+      el("archiveAgeLabel").textContent = `${archiveAgeThreshold} سنوات فأكثر`;
+    }
+
+    function normalizeSavedMeterNumbers(value) {
+      if (value == null) return [];
+      let values;
+      if (Array.isArray(value)) {
+        values = value;
+      } else if (typeof value === "object") {
+        const keys = Object.keys(value);
+        if (keys.some((key) => !/^\d+$/.test(key))) {
+          throw new Error("قائمة أرقام العدادات المسموح بتكرارها غير صالحة");
+        }
+        values = keys.sort((a, b) => Number(a) - Number(b)).map((key) => value[key]);
+      } else {
+        throw new Error("قائمة أرقام العدادات المسموح بتكرارها غير صالحة");
+      }
+
+      if (values.some((v) => (typeof v !== "string" && typeof v !== "number") || !/^\d+$/.test(String(v).trim()))) {
+        throw new Error("قائمة أرقام العدادات المسموح بتكرارها غير صالحة");
+      }
+      return [...new Set(values.map((v) => String(v).trim()))];
+    }
+
+    function parseAuthorityRepeatedFlag(savedSettings) {
+      if (!savedSettings || typeof savedSettings !== "object") return false;
+      const candidateFlags = [
+        savedSettings.markExistingMaintDbAsRepeated,
+        savedSettings.setRepeatedStatusForMaintDb,
+        savedSettings.forceRepeatedStatus,
+        savedSettings.allowRepeatedStatus
+      ];
+      return candidateFlags.some((flag) => flag === true);
+    }
+
+    function applyPageVisibilityRules(rules) {
+      if (rules == null) return;
+      if (!Array.isArray(rules)) {
+        throw new Error("قواعد إخفاء الصفحات المحفوظة غير صالحة");
+      }
+
+      const currentPageName = window.location.pathname.replace(/\\/g, "/").split("/").pop().toLowerCase();
+      const pageName = (val) => val.replace(/\\/g, "/").split("/").pop().toLowerCase();
+
+      for (const rule of rules) {
+        if (!rule || typeof rule.page !== "string") {
+          throw new Error("توجد قاعدة إخفاء بدون اسم صفحة صالح");
+        }
+        if (pageName(rule.page) !== currentPageName) continue;
+
+        const hiddenCards = rule.hiddenCards || [];
+        const hiddenDropdowns = rule.hiddenDropdowns || [];
+        if (
+          !Array.isArray(hiddenCards) ||
+          !Array.isArray(hiddenDropdowns) ||
+          hiddenCards.some((id) => typeof id !== "string") ||
+          hiddenDropdowns.some((id) => typeof id !== "string")
+        ) {
+          throw new Error(`قاعدة الإخفاء الخاصة بصفحة ${rule.page} غير صالحة`);
+        }
+
+        for (const id of hiddenCards) {
+          const target = el(id);
+          if (target) target.setAttribute("data-authority-hidden", "true");
+        }
+        for (const id of hiddenDropdowns) {
+          const target = el(id);
+          if (!target) continue;
+          const field = target.closest(".form-group") || target;
+          field.setAttribute("data-authority-hidden", "true");
+        }
+      }
+    }
+
+    async function loadEntrySettings() {
+      const snapshot = await get(ref(db, SETTINGS_PATH));
+      const savedSettings = snapshot.exists() ? snapshot.val() : {};
+      applyPageVisibilityRules(savedSettings.pageVisibilityRules);
+
+      if (savedSettings.transferDuplicatesToRepeated != null && typeof savedSettings.transferDuplicatesToRepeated !== "boolean") {
+        throw new Error("إعداد تحويل العدادات المكررة غير صالح");
+      }
+      transferDuplicatesToRepeated = savedSettings.transferDuplicatesToRepeated === true;
+      authoritySetsRepeatedStatus = parseAuthorityRepeatedFlag(savedSettings);
+      allowedRepeatedMeterNumbers = new Set(normalizeSavedMeterNumbers(savedSettings.allowedRepeatedMeterNumbers));
+
+      const savedOptions = savedSettings.ageThresholdOptions;
+      let threshold = DEFAULT_AGE_THRESHOLD;
+      if (savedOptions != null) {
+        if (!Array.isArray(savedOptions) || savedOptions.length === 0) {
+          throw new Error("قائمة الأعمار المحفوظة غير صالحة");
+        }
+        const options = savedOptions.map(Number);
+        if (options.some((age) => !Number.isInteger(age) || age < 1 || age > 100)) {
+          throw new Error("قائمة الأعمار المحفوظة تحتوي على قيمة غير صالحة");
+        }
+        threshold = savedSettings.archiveAgeThreshold == null ? options[0] : Number(savedSettings.archiveAgeThreshold);
+        if (!options.includes(threshold)) {
+          throw new Error("حد عمر التكهين غير موجود في قائمة الأعمار");
+        }
+      }
+      if (!Number.isInteger(threshold) || threshold < 1 || threshold > 100) {
+        throw new Error("قيمة عمر التكهين المحفوظة غير صالحة");
+      }
+      archiveAgeThreshold = threshold;
+      applyEntrySettings();
+    }
+
+    function determineTargetAndStatus(yearVal) {
+      const currentYear = new Date().getFullYear();
+      const parsedYear = parseInt(yearVal, 10);
+      const mYear = Number.isNaN(parsedYear) ? 0 : parsedYear;
+      const age = currentYear - mYear;
+
+      if (age >= archiveAgeThreshold) {
+        return {
+          targetRoot: ARCHIVE_TAKHEEN_ROOT,
+          status: "تم التكهين (قديم)",
+          position: "تكهين",
+          takheenfor: "التكهين",
+          takheendate: today,
+          message: `تم نقل العداد إلى التكهين (عمره ${age} سنة)`
+        };
+      }
+
+      return {
+        targetRoot: MAINTAIN_ROOT,
+        status: "صيانة جديدة",
+        position: "جاهز للأرسال للشركة الموردة",
+        takheenfor: "",
+        takheendate: "",
+        message: `تم تسجيل العداد في الصيانة كجاهز للأرسال للشركة الموردة (عمر العداد ${age} سنة)`
+      };
+    }
+
+    function buildMeterPayload(rawRecord, fallbackMno, fallbackKey, previousRoot = "") {
+      const base = rawRecord && typeof rawRecord === "object" ? rawRecord : {};
+      const mno = String(base.MNO || base.m_no || fallbackMno || fallbackKey || "").trim();
+      const yearVal = base.YEAR ?? base.year ?? el("year").value.trim();
+      const routing = determineTargetAndStatus(yearVal);
+
+      const payload = {
+        ...base,
+        MNO: mno,
+        m_no: mno,
+        YEAR: parseInt(yearVal, 10) || 0,
+        MPower: base.MPower ?? el("mpower").value,
+        Mtype: base.Mtype ?? el("mtype").value,
+        Connection: base.Connection ?? el("mconn").value,
+        Keta3: base.Keta3 ?? el("keta3").value,
+        Handsa: base.Handsa ?? el("handsa").value,
+        Removingfor: base.Removingfor ?? el("removingfor").value,
+        Mremovingfor: base.Mremovingfor ?? el("mremovingfor").value,
+        Uploaddate: base.Uploaddate || el("uploaddate").value || today,
+        Enter_Maint_Date: base.Enter_Maint_Date || today,
+        Notes: base.Notes ?? el("notes").value,
+        Status: routing.status,
+        Position: routing.position,
+        previous_root: previousRoot || base.previous_root || "",
+        current_root: routing.targetRoot,
+        Takheenfor: routing.takheenfor,
+        Takheendate: routing.takheendate
+      };
+
+      return { mno, routing, payload };
+    }
+
+    async function promptTakheenMetrics() {
+      const result = await Swal.fire({
+        title: "بيانات التكهين",
+        html: `
+          <div class="takheen-entry" dir="rtl">
+            <p class="takheen-entry-intro">أدخل الرصيد أو المديونية. عند إدخال قيمة غير صفرية، يُعطّل الحقل الآخر ويُحفظ بصفر. الصفر مقبول.</p>
+            <div class="takheen-entry-fields">
+              <div class="takheen-entry-field">
+                <label for="takheenBalance">الرصيد</label>
+                <input id="takheenBalance" type="number" step="any" inputmode="decimal" placeholder="مثال: 0" class="takheen-entry-input" autocomplete="off">
+              </div>
+              <div class="takheen-entry-field">
+                <label for="takheenDebt">المديونية</label>
+                <input id="takheenDebt" type="number" step="any" inputmode="decimal" placeholder="مثال: 125.50" class="takheen-entry-input" autocomplete="off">
+              </div>
+            </div>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: "متابعة التكهين",
+        cancelButtonText: "إلغاء",
+        buttonsStyling: false,
+        customClass: {
+          popup: "takheen-swal",
+          title: "takheen-swal-title",
+          htmlContainer: "takheen-swal-content",
+          actions: "takheen-swal-actions",
+          confirmButton: "takheen-swal-confirm",
+          cancelButton: "takheen-swal-cancel",
+          validationMessage: "takheen-swal-validation"
+        },
+        focusConfirm: false,
+        allowOutsideClick: false,
+        didOpen: () => {
+          const balanceInput = document.getElementById("takheenBalance");
+          const debtInput = document.getElementById("takheenDebt");
+          const updateOtherInput = (activeInput, otherInput) => {
+            const hasNonZeroValue = activeInput.value.trim() !== "" && Number(activeInput.value) !== 0;
+            otherInput.disabled = hasNonZeroValue;
+            if (hasNonZeroValue) otherInput.value = "0";
+          };
+
+          balanceInput.addEventListener("input", () => updateOtherInput(balanceInput, debtInput));
+          debtInput.addEventListener("input", () => updateOtherInput(debtInput, balanceInput));
+          balanceInput.focus();
+        },
+        preConfirm: () => {
+          const balanceInput = document.getElementById("takheenBalance");
+          const debtInput = document.getElementById("takheenDebt");
+          const balanceText = balanceInput.value.trim();
+          const debtText = debtInput.value.trim();
+
+          if (!balanceText || !debtText) {
+            Swal.showValidationMessage("يرجى إدخال الرصيد والمديونية");
+            return false;
+          }
+
+          const balance = Number(balanceText);
+          const debt = Number(debtText);
+          if (!Number.isFinite(balance) || !Number.isFinite(debt)) {
+            Swal.showValidationMessage("يرجى إدخال قيم رقمية صحيحة");
+            return false;
+          }
+
+          if (balance !== 0 && debt !== 0) {
+            Swal.showValidationMessage("يمكن إدخال قيمة غير صفرية في حقل واحد فقط");
+            return false;
+          }
+
+          return { m_rem: balance, m_debt: debt };
+        }
+      });
+
+      return result.isConfirmed ? result.value : null;
+    }
+
+    async function hasMeterNumber(rootPath, meterNumber) {
+      const snapshot = await get(ref(db, rootPath));
+      if (!snapshot.exists()) return false;
+
+      const expected = String(meterNumber).trim();
+      return Object.entries(snapshot.val()).some(([key, value]) => {
+        const record = value && value.otherdata ? value.otherdata : value;
+        const stored = record && typeof record === "object" ? (record.MNO || record.m_no || key) : key;
+        return String(stored).trim() === expected;
+      });
+    }
+
+    function isFoundInAuthority(meterNumber) {
+      return authoritySetsRepeatedStatus || allowedRepeatedMeterNumbers.has(String(meterNumber).trim());
+    }
+
+    async function saveMaintDbRecord(recordMno, basePayload, activeRoot, isRepeatedStatus) {
+      const statusForMaintDb = isRepeatedStatus ? REPEATED_STATUS_LABEL : (basePayload.Status || "صيانة جديدة");
+      const maintDbRecord = {
+        ...basePayload,
+        Status: statusForMaintDb,
+        intake_status: statusForMaintDb,
+        current_root: activeRoot
+      };
+      await setWithUndo(`${NMaint_DB_ROOT}/${recordMno}`, { otherdata: maintDbRecord });
+    }
+
+    async function updateMeterDatabaseHint(meterNumber, requestId) {
+      try {
+        const existsInMaintDb = await hasMeterNumber(NMaint_DB_ROOT, meterNumber);
+        if (requestId !== meterHintRequest) return;
+
+        const inAuthority = isFoundInAuthority(meterNumber);
+
+        if (existsInMaintDb) {
+          el("meterDatabaseHint").textContent = inAuthority
+            ? `العداد مسجل مسبقًا ومعتمد للتسجيل المتكرر؛ سيتم تحديث حالته إلى «${REPEATED_STATUS_LABEL}».`
+            : "العداد مسجل مسبقًا وغير معتمد للتسجيل المتكرر؛ لن يتم تسجيله.";
+        } else {
+          el("meterDatabaseHint").textContent = inAuthority
+            ? "العداد غير مسجل مسبقًا ومعتمد للتسجيل المتكرر؛ لن تتم إضافته."
+            : "العداد غير مسجل مسبقًا وغير معتمد للتسجيل المتكرر؛ سيتم تسجيله.";
+        }
+      } catch (error) {
+        console.error("تعذر التحقق من رقم العداد:", error);
+        if (requestId === meterHintRequest) {
+          el("meterDatabaseHint").textContent = "تعذر التحقق من رقم العداد؛ أعد المحاولة قبل الحفظ.";
+        }
+      }
+    }
+
+    async function saveData() {
+      const mno = el("mno").value.trim();
+      const yearVal = el("year").value.trim();
+      if (!mno) return Swal.fire("تنبيه", "رقم العداد مطلوب", "warning");
+      if (!yearVal) return Swal.fire("تنبيه", "سنة الصنع مطلوبة", "warning");
+
+      Swal.fire({ title: "جاري التحقق والحفظ...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+
+      try {
+        await loadEntrySettings();
+
+        // Step 1: Check NMaint_DB first
+        const existsInMaintDb = await hasMeterNumber(NMaint_DB_ROOT, mno);
+        // Step 2: Check Authority
+        const inAuthority = isFoundInAuthority(mno);
+
+        const currentFormData = {
+          MNO: mno,
+          m_no: mno,
+          YEAR: parseInt(yearVal, 10) || 0,
+          MPower: el("mpower").value,
+          Mtype: el("mtype").value,
+          Connection: el("mconn").value,
+          Keta3: el("keta3").value,
+          Handsa: el("handsa").value,
+          Removingfor: el("removingfor").value,
+          Mremovingfor: el("mremovingfor").value,
+          Uploaddate: el("uploaddate").value,
+          Enter_Maint_Date: today,
+          Notes: el("notes").value
+        };
+
+        if (existsInMaintDb) {
+          if (!inAuthority) {
+            await Swal.fire(
+              "لن يتم التسجيل",
+              `العداد ${mno} مسجل مسبقًا وغير معتمد للتسجيل المتكرر؛ لن يتم تسجيله.`,
+              "warning"
+            );
+            return;
+          }
+
+          const { mno: recordMno, routing, payload } = buildMeterPayload(
+            currentFormData,
+            mno,
+            mno,
+            NMaint_DB_ROOT
+          );
+
+          const repeatedPayload = {
+            ...payload,
+            Status: REPEATED_STATUS_LABEL,
+            Position: REPEATED_STATUS_LABEL,
+            previous_root: NMaint_DB_ROOT,
+            current_root: routing.targetRoot
+          };
+          let takheenMetrics = null;
+          if (routing.targetRoot === ARCHIVE_TAKHEEN_ROOT) {
+            Swal.close();
+            takheenMetrics = await promptTakheenMetrics();
+            if (!takheenMetrics) return;
+            Swal.fire({ title: "جاري الحفظ...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+          }
+
+          await runUndoableOperation("تسجيل عداد مكرر", async () => {
+            await saveMaintDbRecord(recordMno, repeatedPayload, routing.targetRoot, true);
+            if (routing.targetRoot === MAINTAIN_ROOT) {
+              await setWithUndo(`${MAINTAIN_ROOT}/${recordMno}`, {
+                otherdata: {
+                  ...repeatedPayload,
+                  current_root: MAINTAIN_ROOT
+                }
+              });
+            } else {
+              await setWithUndo(`${routing.targetRoot}/${recordMno}`, {
+                otherdata: { ...repeatedPayload, ...takheenMetrics }
+              });
+              await removeMeterFromMaintainRoot(recordMno);
+            }
+          }, recordMno);
+
+          Swal.fire(
+            "تم التسجيل - صيانة متكررة",
+            `العداد ${recordMno} مسجل مسبقًا ومعتمد للتسجيل المتكرر؛ تم تحديث حالته إلى «${REPEATED_STATUS_LABEL}».`,
+            "success"
+          );
+        } else {
+          // Meter does NOT exist in NMaint_DB: if in Authority -> do not add; if NOT in Authority -> add to NMaint and NMaint_DB
+          if (inAuthority) {
+            await Swal.fire(
+              "لن يتم الإضافة",
+              `العداد ${mno} غير مسجل مسبقًا ومعتمد للتسجيل المتكرر؛ لن تتم إضافته.`,
+              "warning"
+            );
+            return;
+          }
+
+          const { mno: recordMno, routing, payload } = buildMeterPayload(
+            currentFormData,
+            mno,
+            mno,
+            ""
+          );
+
+          const activeRootForNew = routing.targetRoot === ARCHIVE_TAKHEEN_ROOT
+            ? ARCHIVE_TAKHEEN_ROOT
+            : MAINTAIN_ROOT;
+
+          const newEntryPayload = {
+            ...payload,
+            current_root: activeRootForNew
+          };
+          let takheenMetrics = null;
+          if (activeRootForNew === ARCHIVE_TAKHEEN_ROOT) {
+            Swal.close();
+            takheenMetrics = await promptTakheenMetrics();
+            if (!takheenMetrics) return;
+            Swal.fire({ title: "جاري الحفظ...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+          }
+
+          await runUndoableOperation("إضافة عداد", async () => {
+            await saveMaintDbRecord(recordMno, newEntryPayload, activeRootForNew, false);
+            if (activeRootForNew === MAINTAIN_ROOT) {
+              await setWithUndo(`${MAINTAIN_ROOT}/${recordMno}`, { otherdata: newEntryPayload });
+            } else {
+              await setWithUndo(`${activeRootForNew}/${recordMno}`, {
+                otherdata: { ...newEntryPayload, ...takheenMetrics }
+              });
+              await removeMeterFromMaintainRoot(recordMno);
+            }
+          }, recordMno);
+
+          Swal.fire(
+            "تمت الإضافة",
+            `تم تسجيل العداد ${recordMno} بنجاح.`,
+            "success"
+          );
+        }
+
+        await loadAllData(el("searchInput").value.trim());
+        clearForm();
+      } catch (e) {
+        console.error("تعذر حفظ سجل الصيانة:", e);
+        Swal.fire("خطأ", "تعذر إكمال الحفظ. يرجى المحاولة مرة أخرى.", "error");
+      }
+    }
+
+    function renderPagination() {
+      const totalItems = filteredRecords.length;
+      const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const startIdx = totalItems === 0 ? 0 : (currentPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, totalItems);
+
+      el("paginationInfo").textContent =
+        totalItems === 0
+          ? "عرض 0 من 0"
+          : `عرض ${startIdx + 1}–${endIdx} من إجمالي ${totalItems} (صفحة ${currentPage} من ${totalPages})`;
+
+      const controls = el("paginationControls");
+      if (totalItems <= pageSize) {
+        controls.innerHTML = "";
+        return;
+      }
+
+      const buttons = [];
+      buttons.push(`<button type="button" class="page-btn" data-page="${currentPage - 1}" ${currentPage === 1 ? "disabled" : ""}>السابق</button>`);
+
+      const windowSize = 2;
+      const startPage = Math.max(1, currentPage - windowSize);
+      const endPage = Math.min(totalPages, currentPage + windowSize);
+
+      if (startPage > 1) {
+        buttons.push(`<button type="button" class="page-btn" data-page="1">1</button>`);
+        if (startPage > 2) buttons.push(`<span class="pagination-info">...</span>`);
+      }
+
+      for (let p = startPage; p <= endPage; p++) {
+        buttons.push(`<button type="button" class="page-btn ${p === currentPage ? "active" : ""}" data-page="${p}">${p}</button>`);
+      }
+
+      if (endPage < totalPages) {
+        if (endPage < totalPages - 1) buttons.push(`<span class="pagination-info">...</span>`);
+        buttons.push(`<button type="button" class="page-btn" data-page="${totalPages}">${totalPages}</button>`);
+      }
+
+      buttons.push(`<button type="button" class="page-btn" data-page="${currentPage + 1}" ${currentPage === totalPages ? "disabled" : ""}>التالي</button>`);
+      controls.innerHTML = buttons.join("");
+
+      controls.querySelectorAll(".page-btn[data-page]").forEach((btn) => {
+        btn.onclick = () => {
+          const nextP = Number(btn.dataset.page);
+          if (nextP >= 1 && nextP <= totalPages && nextP !== currentPage) {
+            currentPage = nextP;
+            renderTablePage();
+            el("maintenanceTable").scrollTo({ top: 0, behavior: "smooth" });
+          }
+        };
+      });
+    }
+
+    function renderTablePage() {
+      const tbody = el("tableBody");
+      el("rowCountValue").textContent = filteredRecords.length;
+
+      if (filteredRecords.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="14">📭 لا توجد بيانات حالياً</td></tr>`;
+        renderPagination();
+        return;
+      }
+
+      const startIdx = (currentPage - 1) * pageSize;
+      const pageItems = filteredRecords.slice(startIdx, startIdx + pageSize);
+
+      tbody.innerHTML = pageItems
+        .map((rec, idx) => {
+          const serial = startIdx + idx + 1;
+          const isRepeated = rec.Status === REPEATED_STATUS_LABEL;
+          const statusClass = isRepeated ? "status-repeated" : "status-new";
+          const statusText = rec.Status || "صيانة جديدة";
+          const isSelected = currentEditingKey === rec._key && currentEditingPath === rec._root;
+
+          return `
+            <tr data-key="${rec._key}" data-root="${rec._root}" class="${isSelected ? "selected-row" : ""}">
+              <td>${serial}</td>
+              <td>${rec.MNO || ""}</td>
+              <td>${rec.YEAR || ""}</td>
+              <td>${rec.MPower || ""}</td>
+              <td>${rec.Mtype || ""}</td>
+              <td>${rec.Connection || ""}</td>
+              <td>${rec.Keta3 || ""}</td>
+              <td>${rec.Handsa || ""}</td>
+              <td>${rec.Removingfor || ""}</td>
+              <td>${rec.Uploaddate || ""}</td>
+              <td>${rec.Mremovingfor || ""}</td>
+              <td>${rec.Enter_Maint_Date || ""}</td>
+              <td>${rec.Notes || ""}</td>
+              <td><span class="status-badge ${statusClass}">${statusText}</span></td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      tbody.querySelectorAll("tr").forEach((row, idx) => {
+        const rec = pageItems[idx];
+        row.addEventListener("click", () => {
+          tbody.querySelectorAll("tr").forEach((r) => r.classList.remove("selected-row"));
+          row.classList.add("selected-row");
+          fillForm(rec, rec._key, rec._root);
+        });
+      });
+
+      renderPagination();
+    }
+
+    function applySearch(searchText = "") {
+      const query = String(searchText).trim().toLowerCase();
+      filteredRecords = !query
+        ? [...allRecords]
+        : allRecords.filter((rec) =>
+          [rec.MNO, rec.Keta3, rec.Handsa, rec.Mtype, rec.Status].some((val) =>
+            String(val || "").toLowerCase().includes(query)
+          )
+        );
+      currentPage = 1;
+      renderTablePage();
+    }
+
+    async function loadAllData(searchText = "") {
+      const tbody = el("tableBody");
+      tbody.innerHTML = `<tr><td colspan="14">⏳ جاري التحميل...</td></tr>`;
+
+      try {
+        const snapshot = await get(ref(db, MAINTAIN_ROOT));
+        const loaded = [];
+
+        if (snapshot.exists()) {
+          for (const [key, value] of Object.entries(snapshot.val())) {
+            const recordData = value && value.otherdata ? value.otherdata : value;
+            loaded.push({
+              ...recordData,
+              _key: key,
+              _root: MAINTAIN_ROOT,
+              MNO: recordData.MNO || recordData.m_no || key || ""
+            });
+          }
+        }
+
+        loaded.sort((a, b) =>
+          String(a.MNO || a.m_no || "").localeCompare(
+            String(b.MNO || b.m_no || ""),
+            "ar",
+            { numeric: true }
+          )
+        );
+        allRecords = loaded;
+        applySearch(searchText);
+      } catch (error) {
+        console.error("خطأ في التحميل:", error);
+        tbody.innerHTML = `<tr><td colspan="14" style="color:var(--accent-red);">⚠️ خطأ في تحميل البيانات</td></tr>`;
+      }
+    }
+
+    function fillForm(record, key, rootPath) {
+      currentEditingKey = key;
+      currentEditingPath = rootPath;
+      currentEditingStatus = record.Status || "صيانة جديدة";
+      currentEditingPosition = record.Position || "جاهز للأرسال للشركة الموردة";
+      currentEditingMaintenanceDate = record.Enter_Maint_Date || "";
+
+      clearTimeout(meterHintTimer);
+      meterHintRequest++;
+
+      el("mno").value = record.MNO || "";
+      el("mno").readOnly = true;
+      el("meterDatabaseHint").textContent = record.Status === REPEATED_STATUS_LABEL
+        ? `هذا السجل محفوظ كـ «${REPEATED_STATUS_LABEL}».`
+        : "هذا السجل محفوظ كصيانة جديدة.";
+      el("year").value = record.YEAR || "";
+      el("mpower").value = record.MPower || "";
+      el("mtype").value = record.Mtype || "";
+      el("mconn").value = record.Connection || "";
+      el("keta3").value = record.Keta3 || "";
+      el("handsa").value = record.Handsa || "";
+      el("removingfor").value = record.Removingfor || "";
+      el("mremovingfor").value = record.Mremovingfor || "";
+      el("uploaddate").value = record.Uploaddate || today;
+      el("notes").value = record.Notes || "";
+    }
+
+    async function editData() {
+      if (!currentEditingKey || !currentEditingPath) {
+        return Swal.fire("تنبيه", "اختر سجلاً من الجدول أولاً", "warning");
+      }
+
+      try {
+        await loadEntrySettings();
+        const mno = el("mno").value.trim();
+        const existsInMaintDb = await hasMeterNumber(NMaint_DB_ROOT, mno);
+        const markRepeated = existsInMaintDb && isFoundInAuthority(mno);
+
+        const nextStatus = markRepeated ? REPEATED_STATUS_LABEL : currentEditingStatus;
+        const nextPosition = markRepeated
+          ? REPEATED_STATUS_LABEL
+          : (currentEditingPosition || "جاهز للأرسال للشركة الموردة");
+
+        const updatedData = {
+          MNO: mno,
+          m_no: mno,
+          YEAR: parseInt(el("year").value.trim(), 10) || 0,
+          MPower: el("mpower").value,
+          Mtype: el("mtype").value,
+          Connection: el("mconn").value,
+          Keta3: el("keta3").value,
+          Handsa: el("handsa").value,
+          Removingfor: el("removingfor").value,
+          Mremovingfor: el("mremovingfor").value,
+          Uploaddate: el("uploaddate").value,
+          Enter_Maint_Date: currentEditingMaintenanceDate,
+          Notes: el("notes").value,
+          Status: nextStatus,
+          Position: nextPosition,
+          previous_root: currentEditingPath,
+          current_root: currentEditingPath,
+        };
+
+        await runUndoableOperation("تعديل سجل", async () => {
+          await updateWithUndo(`${currentEditingPath}/${currentEditingKey}`, { otherdata: updatedData });
+          if (markRepeated) {
+            await setWithUndo(`${NMaint_DB_ROOT}/${mno}`, {
+              otherdata: {
+                ...updatedData,
+                previous_root: NMaint_DB_ROOT,
+                current_root: MAINTAIN_ROOT
+              }
+            });
+            await setWithUndo(`${MAINTAIN_ROOT}/${mno}`, {
+              otherdata: {
+                ...updatedData,
+                previous_root: NMaint_DB_ROOT,
+                current_root: MAINTAIN_ROOT
+              }
+            });
+          }
+        }, mno);
+        Swal.fire(
+          "تم",
+          markRepeated
+            ? `تم التعديل وتحديث الحالة إلى «${REPEATED_STATUS_LABEL}».`
+            : "تم التعديل بنجاح",
+          "success"
+        );
+        await loadAllData(el("searchInput").value.trim());
+        clearForm();
+      } catch (e) {
+        console.error("تعذر تعديل سجل الصيانة:", e);
+        Swal.fire("خطأ", "تعذر إكمال التعديل. يرجى المحاولة مرة أخرى.", "error");
+      }
+    }
+
+    async function deleteData() {
+      if (!currentEditingKey || !currentEditingPath) {
+        return Swal.fire("تنبيه", "اختر سجلاً للحذف", "warning");
+      }
+      const result = await Swal.fire({
+        title: "تأكيد الحذف",
+        text: "هل أنت متأكد من حذف هذا السجل؟",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "نعم، احذف",
+        cancelButtonText: "إلغاء"
+      });
+
+      if (result.isConfirmed) {
+        try {
+          await runUndoableOperation("حذف سجل", () =>
+            removeWithUndo(`${currentEditingPath}/${currentEditingKey}`),
+          el("mno").value.trim());
+          Swal.fire("تم الحذف", "", "success");
+          await loadAllData(el("searchInput").value.trim());
+          clearForm();
+        } catch (error) {
+          console.error("تعذر حذف سجل الصيانة:", error);
+          Swal.fire("خطأ", "تعذر إكمال الحذف. يرجى المحاولة مرة أخرى.", "error");
+        }
+      }
+    }
+
+    function clearForm() {
+      currentEditingKey = null;
+      currentEditingPath = null;
+      currentEditingStatus = "صيانة جديدة";
+      currentEditingPosition = "";
+      currentEditingMaintenanceDate = "";
+
+      clearTimeout(meterHintTimer);
+      meterHintRequest++;
+
+      el("mno").value = "";
+      el("mno").readOnly = false;
+      el("meterDatabaseHint").textContent = "";
+      el("year").value = "";
+      el("mpower").value = "";
+      el("mtype").value = "";
+      el("mconn").value = "";
+      el("keta3").value = "";
+      el("handsa").value = "";
+      el("removingfor").value = "";
+      el("mremovingfor").value = "";
+      el("uploaddate").value = today;
+      el("notes").value = "";
+
+      document.querySelectorAll("#tableBody tr").forEach((r) => r.classList.remove("selected-row"));
+    }
+
+    function exportToExcel() {
+      if (filteredRecords.length === 0) {
+        return Swal.fire("تنبيه", "لا توجد بيانات للتصدير", "info");
+      }
+
+      if (typeof XLSX === "undefined") {
+        return Swal.fire("خطأ", "مكتبة تصدير Excel غير متوفرة حالياً", "error");
+      }
+
+      const exportRows = filteredRecords.map((rec, index) => ({
+        "م": index + 1,
+        "رقم العداد": rec.MNO || "",
+        "سنة الصنع": rec.YEAR || "",
+        "القدرة": rec.MPower || "",
+        "نوع العداد": rec.Mtype || "",
+        "نوع التوصيل": rec.Connection || "",
+        "القطاع": rec.Keta3 || "",
+        "الهندسة": rec.Handsa || "",
+        "سبب الرفع": rec.Removingfor || "",
+        "تاريخ الرفع": rec.Uploaddate || "",
+        "تقرير الهندسة": rec.Mremovingfor || "",
+        "تاريخ دخول الصيانة": rec.Enter_Maint_Date || "",
+        "ملاحظات": rec.Notes || "",
+        "الحالة": rec.Status || "صيانة جديدة",
+        "الموضع": rec.Position || ""
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(exportRows);
+      worksheet["!cols"] = Object.keys(exportRows[0]).map((key) => {
+        const maxLen = Math.max(
+          key.length,
+          ...exportRows.map((row) => String(row[key] ?? "").length)
+        );
+        return { wch: Math.min(Math.max(maxLen + 4, 12), 40) };
+      });
+
+      const workbook = XLSX.utils.book_new();
+      workbook.Workbook = { Views: [{ RTL: true }] };
+      XLSX.utils.book_append_sheet(workbook, worksheet, "صيانة العدادات");
+
+      XLSX.writeFile(workbook, "صيانة_عدادات.xlsx");
+      Swal.fire("تم التصدير", "تم حفظ ملف Excel (.xlsx) بنجاح", "success");
+    }
+
+    el("saveBtn").onclick = saveData;
+    el("editBtn").onclick = editData;
+    el("clearBtn").onclick = clearForm;
+    el("deleteBtn").onclick = deleteData;
+    el("exportBtn").onclick = exportToExcel;
+    el("rollbackOpenBtn").addEventListener("click", openRollbackDialog);
+
+    el("pageSizeSelect").onchange = (e) => {
+      pageSize = Number(e.target.value) || 20;
+      currentPage = 1;
+      renderTablePage();
+    };
+
+    el("mno").addEventListener("input", () => {
+      clearTimeout(meterHintTimer);
+      const requestId = ++meterHintRequest;
+      const meterNumber = el("mno").value.trim();
+      if (!meterNumber) {
+        el("meterDatabaseHint").textContent = "";
+        return;
+      }
+      el("meterDatabaseHint").textContent = "جارٍ التحقق من رقم العداد...";
+      meterHintTimer = setTimeout(() => updateMeterDatabaseHint(meterNumber, requestId), 350);
+    });
+
+    el("searchInput").oninput = (e) => applySearch(e.target.value);
+
+    window.addEventListener("DOMContentLoaded", async () => {
+      try {
+        await loadEntrySettings();
+      } catch (error) {
+        console.error("تعذر تحميل إعدادات الصيانة:", error);
+        await Swal.fire("تعذر تحميل الإعدادات", "تعذر تحميل إعدادات الصفحة. يرجى إعادة المحاولة.", "error");
+        applyEntrySettings();
+      }
+      await loadAllData();
+    });
+
+    async function removeMeterFromMaintainRoot(meterNumber) {
+      const expected = String(meterNumber).trim();
+      if (!expected) return;
+
+      const directPath = `${MAINTAIN_ROOT}/${expected}`;
+      const directSnapshot = await get(ref(db, directPath));
+      if (directSnapshot.exists()) {
+        await removeWithUndo(directPath);
+      }
+
+      const rootSnapshot = await get(ref(db, MAINTAIN_ROOT));
+      if (!rootSnapshot.exists()) return;
+
+      for (const [key, value] of Object.entries(rootSnapshot.val())) {
+        const record = value && value.otherdata ? value.otherdata : value;
+        const stored = record && typeof record === "object"
+          ? (record.MNO || record.m_no || key)
+          : key;
+        if (String(stored).trim() === expected) {
+          await removeWithUndo(`${MAINTAIN_ROOT}/${key}`);
+        }
+      }
+    }
+  </script>
+</body>
+
+</html>

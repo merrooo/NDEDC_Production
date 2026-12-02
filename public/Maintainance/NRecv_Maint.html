@@ -1,0 +1,983 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>استلام ونقل العدادات من الصيانة</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary-blue: #065192;
+      --primary-green: #27ae60;
+      --bg: #065192;
+      --card-bg: #ffffff;
+      --border: #e2e8f0;
+      --text-main: #1e293b;
+      --muted: #64748b;
+      --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Cairo", sans-serif;
+      background-color: var(--bg);
+      margin: 0;
+      padding: 18px;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      color: var(--text-main);
+      overflow: hidden;
+    }
+
+    .container-fluid {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header-card {
+      background: var(--card-bg);
+      padding: 14px 22px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      border: 1px solid var(--border);
+    }
+
+    .count-badge {
+      background: #eff6ff;
+      color: var(--primary-blue);
+      border: 1px solid #bfdbfe;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .search-input {
+      flex: 2;
+      min-width: 240px;
+      height: 42px;
+      padding: 0 15px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      background: #f8fafc;
+      transition: 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary-blue);
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(6, 81, 146, 0.1);
+    }
+
+    .btn-save {
+      height: 42px;
+      background: var(--primary-blue);
+      color: #fff;
+      border: none;
+      padding: 0 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-family: inherit;
+      font-size: 13px;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+
+    .btn-save:hover {
+      background: #054073;
+    }
+
+    .btn-transfer-all {
+      height: 42px;
+      background: var(--primary-green);
+      color: #fff;
+      border: none;
+      padding: 0 20px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-family: inherit;
+      font-size: 13px;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+
+    .btn-transfer-all:hover:not(:disabled) {
+      background: #219150;
+      transform: translateY(-1px);
+    }
+
+    .btn-transfer-all:disabled {
+      background: #cbd5e1;
+      cursor: not-allowed;
+    }
+
+    .action-control {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      justify-content: center;
+      min-width: 210px;
+    }
+
+    .action-select {
+      height: 36px;
+      padding: 0 8px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      background: #f8fafc;
+      color: var(--text-main);
+      cursor: pointer;
+      outline: none;
+    }
+
+    .action-select:focus {
+      border-color: var(--primary-blue);
+      background: #fff;
+    }
+
+    .btn-transfer {
+      height: 36px;
+      background: var(--primary-green);
+      color: #fff;
+      border: none;
+      padding: 0 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 700;
+      font-family: inherit;
+      font-size: 12px;
+      white-space: nowrap;
+      transition: 0.2s;
+    }
+
+    .btn-transfer:hover {
+      background: #219150;
+    }
+
+    .table-container {
+      flex: 1;
+      background: var(--card-bg);
+      border-radius: 12px;
+      overflow: auto;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      min-width: 3000px;
+    }
+
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: #f8fafc;
+    }
+
+    th {
+      padding: 13px 8px;
+      color: var(--primary-blue);
+      font-weight: 800;
+      border-bottom: 2px solid var(--border);
+      text-align: center;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    th.metric-col {
+      width: 96px;
+    }
+
+    th.notes-col {
+      min-width: 300px;
+    }
+
+    th:first-child,
+    td:first-child {
+      position: sticky;
+      right: 0;
+      z-index: 20;
+      border-left: 2px solid var(--border);
+      box-shadow: -2px 0 5px rgba(0, 0, 0, 0.05);
+    }
+
+    thead th:first-child {
+      z-index: 35;
+      background: #f8fafc;
+    }
+
+    td:first-child {
+      background: #ffffff;
+      font-weight: 800;
+    }
+
+    td {
+      padding: 9px 7px;
+      border-bottom: 1px solid #f1f5f9;
+      text-align: center;
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    td.metric-cell {
+      direction: ltr;
+      max-width: 96px;
+    }
+
+    td.notes-cell {
+      min-width: 300px;
+      text-align: right;
+    }
+
+    tr:hover td,
+    tr:hover td:first-child {
+      background-color: #f8fbff;
+    }
+
+    .source-badge {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-weight: 700;
+      display: inline-block;
+    }
+
+    .source-badge.new {
+      background: #e0f2fe;
+      color: #0369a1;
+    }
+
+    .source-badge.repeated {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .table-container::-webkit-scrollbar {
+      width: 16px;
+      height: 12px;
+    }
+
+    .table-container::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+
+    .table-container::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+      min-height: 64px;
+    }
+
+    .table-container::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      get,
+      set,
+      remove,
+      push,
+    } from "https://www.gstatic.com/firebasejs/12.6.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAnKRhT5xJTBvsQKpW7e9w-hGSbAQJWTSo",
+      authDomain: "production1-ae85.firebaseapp.com",
+      projectId: "production1-ae85",
+      storageBucket: "production1-ae85.firebasestorage.app",
+      messagingSenderId: "490438031865",
+      appId: "1:490438031865:web:a4a69335989f30cd13a528",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    let activeUndo = null;
+    const ROLLBACK_HISTORY_PATH = "Maintainance/rollbackHistory";
+    const ROLLBACK_PAGE = "NRecv_Maint";
+
+    function normalizeUndoValue(value) {
+      if (Array.isArray(value)) return value.map(normalizeUndoValue);
+      if (value && typeof value === "object") {
+        return Object.keys(value).sort().reduce((normalized, key) => {
+          normalized[key] = normalizeUndoValue(value[key]);
+          return normalized;
+        }, {});
+      }
+      return value;
+    }
+
+    function sameUndoState(left, right) {
+      return left.exists === right.exists &&
+        (!left.exists || JSON.stringify(normalizeUndoValue(left.value)) === JSON.stringify(normalizeUndoValue(right.value)));
+    }
+
+    async function readUndoState(path) {
+      const snapshot = await get(ref(db, path));
+      return { exists: snapshot.exists(), value: snapshot.exists() ? snapshot.val() : null };
+    }
+
+    async function trackUndoPath(path) {
+      if (!activeUndo) throw new Error("لا توجد عملية قابلة للتسجيل للتراجع عنها");
+      if (!activeUndo.changes.has(path)) {
+        activeUndo.changes.set(path, {
+          before: await readUndoState(path),
+          expected: null
+        });
+      }
+      return activeUndo.changes.get(path);
+    }
+
+    async function setWithUndo(path, value) {
+      const change = await trackUndoPath(path);
+      change.expected = value == null ? { exists: false, value: null } : { exists: true, value };
+      await set(ref(db, path), value);
+    }
+
+    async function removeWithUndo(path) {
+      const change = await trackUndoPath(path);
+      change.expected = { exists: false, value: null };
+      await remove(ref(db, path));
+    }
+
+    async function saveRollbackHistory(label, meterNo, changes) {
+      const cleanMeterNo = String(meterNo || "").trim();
+      if (!cleanMeterNo) throw new Error("لم يُحدد رقم العداد لسجل التراجع");
+      const meterKey = encodeURIComponent(cleanMeterNo).replace(/\./g, "%2E");
+      const operationRef = push(ref(db, `${ROLLBACK_HISTORY_PATH}/${ROLLBACK_PAGE}/${meterKey}`));
+      await set(operationRef, {
+        page: ROLLBACK_PAGE,
+        meterNo: cleanMeterNo,
+        label,
+        createdAt: Date.now(),
+        status: "available",
+        changes: [...changes.entries()].map(([path, change]) => ({
+          path,
+          before: change.before,
+          expected: change.expected
+        }))
+      });
+    }
+
+    async function runUndoableOperation(label, action, meterNo) {
+      if (activeUndo) throw new Error("توجد عملية أخرى قيد التنفيذ");
+      const operation = { label, changes: new Map() };
+      activeUndo = operation;
+      let result;
+      let failure;
+      try {
+        result = await action();
+      } catch (error) {
+        failure = error;
+      }
+      activeUndo = null;
+
+      for (const [path, change] of operation.changes) {
+        if (!change.expected) {
+          change.unsafe = true;
+          continue;
+        }
+        try {
+          const current = await readUndoState(path);
+          if (!sameUndoState(current, change.expected)) change.unsafe = true;
+        } catch (error) {
+          change.unsafe = true;
+          console.error("تعذر تجهيز التراجع عن العملية:", error);
+        }
+      }
+      if (operation.changes.size) {
+        const rollbackSafe = [...operation.changes.values()].every(change => change.expected && !change.unsafe);
+        if (!rollbackSafe) {
+          await Swal.fire("تنبيه", "تم تنفيذ العملية، لكن تعذر حفظ تراجع آمن لها في صفحة الإدارة بسبب تغير البيانات.", "warning");
+        } else {
+          try {
+            await saveRollbackHistory(label, meterNo, operation.changes);
+          } catch (error) {
+            console.error("تعذر حفظ سجل التراجع المركزي:", error);
+            await Swal.fire("تنبيه", "تم تنفيذ العملية، لكن تعذر حفظ سجل التراجع في صفحة الإدارة.", "warning");
+          }
+        }
+      }
+      if (failure) throw failure;
+      return result;
+    }
+
+    const PATHS = {
+      SOURCE: "Maintainance/CMaint_Under",
+      DONE_NEW: "Maintainance/NMaint_Done_New",
+      DONE_REPEATED: "Maintainance/NMaint_Done_Repeated",
+      TAKHEEN: "Maintainance/NTakheen",
+      AUTHORITY: "Maintainance/NAuthority",
+    };
+
+    const AUTHORITY_LIST_KEYS = [
+      "allowedRepeatedMeterNumbers",
+      "repeatedMeters",
+      "meters",
+    ];
+
+    let allData = [];
+    let filteredData = [];
+
+    function formatDate(value) {
+      if (value instanceof Date && !Number.isNaN(value.getTime())) {
+        const day = String(value.getDate()).padStart(2, "0");
+        const month = String(value.getMonth() + 1).padStart(2, "0");
+        return `${day}/${month}/${value.getFullYear()}`;
+      }
+
+      const text = String(value || "").trim();
+      if (!text || text === "-") return text;
+
+      let match = text.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|[T\s])/);
+      if (match) {
+        const [, year, month, day] = match;
+        const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+        if (
+          date.getUTCFullYear() === Number(year) &&
+          date.getUTCMonth() === Number(month) - 1 &&
+          date.getUTCDate() === Number(day)
+        ) {
+          return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
+        }
+        return text;
+      }
+
+      match = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})(?:$|[T\s])/);
+      if (match) {
+        const [, day, month, year] = match;
+        const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+        if (
+          date.getUTCFullYear() === Number(year) &&
+          date.getUTCMonth() === Number(month) - 1 &&
+          date.getUTCDate() === Number(day)
+        ) {
+          return `${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}/${year}`;
+        }
+        return text;
+      }
+
+      const date = new Date(text);
+      if (Number.isNaN(date.getTime())) return text;
+      return `${String(date.getUTCDate()).padStart(2, "0")}/${String(date.getUTCMonth() + 1).padStart(2, "0")}/${date.getUTCFullYear()}`;
+    }
+
+    function updateCounter(count) {
+      const badge = document.getElementById("countBadge");
+      if (badge) badge.textContent = `عدد العدادات: ${count}`;
+
+      const bulkBtn = document.getElementById("btnTransferAll");
+      if (bulkBtn) bulkBtn.disabled = count === 0;
+    }
+
+    function normalizeSource(val, childKey) {
+      const raw = String(
+        val.original_source || val.intake_status || val.Status || ""
+      ).trim();
+      if (
+        raw === "صيانة_متكررة" ||
+        raw === "صيانة متكررة" ||
+        raw.includes("متكرر")
+      ) {
+        return "صيانة_متكررة";
+      }
+      if (raw === "صيانة_جديدة" || raw === "صيانة جديدة") return "صيانة_جديدة";
+      if (String(childKey || "").includes("متكرر")) return "صيانة_متكررة";
+      return "صيانة_جديدة";
+    }
+
+    function getDoneTargetPath(record) {
+      return record.original_source === "صيانة_متكررة"
+        ? PATHS.DONE_REPEATED
+        : PATHS.DONE_NEW;
+    }
+
+    function mapRecord(childKey, rawVal) {
+      if (!rawVal || typeof rawVal !== "object") return null;
+      const inner =
+        rawVal.otherdata && typeof rawVal.otherdata === "object"
+          ? rawVal.otherdata
+          : rawVal;
+      const val = { ...rawVal, ...inner };
+
+      const mno = String(val.m_no || val.MNO || childKey || "").trim();
+      if (!mno) return null;
+
+      return {
+        ...rawVal,
+        ...inner,
+        source_key: childKey,
+        source_path: PATHS.SOURCE,
+        m_no: mno,
+        m_total: val.m_total ?? "-",
+        m_curr: val.m_curr ?? "-",
+        m_rem: val.m_rem ?? "-",
+        m_max: val.m_max ?? "-",
+        m_debt: val.m_debt ?? "-",
+        m_term_cov: val.m_term_cov ?? "-",
+        m_notes: val.m_notes ?? "-",
+        YEAR: val.YEAR ?? "-",
+        MPower: val.MPower ?? "-",
+        Mtype: val.Mtype ?? "-",
+        Connection: val.Connection ?? "-",
+        Keta3: val.Keta3 ?? "-",
+        Handsa: val.Handsa ?? "-",
+        Removingfor: val.Removingfor ?? "-",
+        Uploaddate: formatDate(val.Uploaddate) || "-",
+        Mremovingfor: val.Mremovingfor ?? "-",
+        Enter_Maint_Date: formatDate(val.Enter_Maint_Date) || "-",
+        C_Recv_Date: formatDate(val.C_Recv_Date) || "-",
+        N_Recv_Date: formatDate(val.N_Recv_Date) || "-",
+        Notes: val.Notes ?? "-",
+        original_source: normalizeSource(val, childKey),
+      };
+    }
+
+    function buildPayload(record, mode, targetRoot, previousRoot, operationDate) {
+      const isTakheen = mode === "takheen";
+      const statusLabel = isTakheen ? "تم التكهين" : "تمت الصيانة";
+      const positionLabel = isTakheen
+        ? "تكهين"
+        : record.original_source === "صيانة_متكررة"
+          ? "صيانة متكررة - منتهية"
+          : "صيانة جديدة - منتهية";
+
+      // الاحتفاظ بالتواريخ الثلاثة السابقة فقط + إضافة تاريخ العملية الحالي باسم N_Recv_Date (إجمالي 4 تواريخ)
+      const uploadDate = formatDate(record.Uploaddate);
+      const enterMaintDate = formatDate(record.Enter_Maint_Date);
+      const C_Recv_Date = formatDate(record.C_Recv_Date);
+      const nRecvDate = operationDate;
+
+      const payload = { ...record };
+      delete payload.source_key;
+      delete payload.source_path;
+      delete payload.transferred_at;
+      delete payload.Timestamp;
+      delete payload.Takheendate;
+      delete payload.Delivery_Date;
+      delete payload.Done_Maint_Date;
+      delete payload.Recv_Maint_Date;
+      if (payload.otherdata) delete payload.otherdata;
+
+      payload.m_no = record.m_no;
+      payload.MNO = record.m_no;
+      payload.Uploaddate = uploadDate;
+      payload.Enter_Maint_Date = enterMaintDate;
+      payload.C_Recv_Date = C_Recv_Date;
+      payload.N_Recv_Date = nRecvDate;
+      payload.Status = statusLabel;
+      payload.Position = positionLabel;
+      payload.previous_root = previousRoot;
+      payload.current_root = targetRoot;
+
+      if (isTakheen) {
+        payload.action_status = "يتم تكهينه";
+      } else {
+        payload.maint_status = "تمت الصيانة";
+      }
+
+      return payload;
+    }
+
+    async function removeMeterFromAuthority(mno) {
+      const targetMno = String(mno || "").trim();
+      if (!targetMno) return false;
+
+      const authRef = ref(db, PATHS.AUTHORITY);
+      const snap = await get(authRef);
+      if (!snap.exists()) return false;
+
+      const authVal = snap.val();
+      if (!authVal || typeof authVal !== "object") return false;
+
+      let changed = false;
+
+      for (const key of AUTHORITY_LIST_KEYS) {
+        const listVal = authVal[key];
+        if (!listVal) continue;
+
+        if (Array.isArray(listVal)) {
+          const filtered = listVal.filter(
+            (item) => item != null && String(item).trim() !== targetMno
+          );
+          if (filtered.length !== listVal.length) {
+            await setWithUndo(`${PATHS.AUTHORITY}/${key}`, filtered);
+            changed = true;
+          }
+        } else if (typeof listVal === "object") {
+          const entries = Object.entries(listVal);
+          const remaining = entries
+            .filter(([propKey, item]) => {
+              if (item != null && typeof item === "object") {
+                const meterVal = String(item.MNO || item.m_no || item.meter || "").trim();
+                return meterVal !== targetMno;
+              }
+              return String(item ?? "").trim() !== targetMno && String(propKey).trim() !== targetMno;
+            })
+            .map(([, item]) => item);
+
+          if (remaining.length !== entries.length) {
+            if (remaining.length === 0) {
+              await removeWithUndo(`${PATHS.AUTHORITY}/${key}`);
+            } else {
+              const reindexed = {};
+              remaining.forEach((val, i) => {
+                reindexed[String(i)] = val;
+              });
+              await setWithUndo(`${PATHS.AUTHORITY}/${key}`, reindexed);
+            }
+            changed = true;
+          }
+        }
+      }
+
+      if (Object.prototype.hasOwnProperty.call(authVal, targetMno)) {
+        await removeWithUndo(`${PATHS.AUTHORITY}/${targetMno}`);
+        changed = true;
+      }
+
+      return changed;
+    }
+
+    async function moveSingleRecord(record, mode = "done") {
+      const targetRoot = mode === "takheen" ? PATHS.TAKHEEN : getDoneTargetPath(record);
+      const previousRoot = record.source_path || PATHS.SOURCE;
+      const sourceKey = record.source_key || record.m_no;
+      const operationDate = formatDate(new Date());
+      const payload = buildPayload(record, mode, targetRoot, previousRoot, operationDate);
+
+      await setWithUndo(`${targetRoot}/${record.m_no}`, payload);
+      await removeMeterFromAuthority(record.m_no);
+
+      if (`${previousRoot}/${sourceKey}` !== `${targetRoot}/${record.m_no}`) {
+        await removeWithUndo(`${previousRoot}/${sourceKey}`);
+      }
+
+      return targetRoot;
+    }
+
+    async function loadData() {
+      Swal.fire({
+        title: "جاري تحميل البيانات...",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      try {
+        const snapshot = await get(ref(db, PATHS.SOURCE));
+
+        if (snapshot.exists()) {
+          const tempArray = [];
+          snapshot.forEach((child) => {
+            const mapped = mapRecord(child.key, child.val());
+            if (mapped) tempArray.push(mapped);
+          });
+          allData = tempArray;
+          applyFilters();
+          Swal.close();
+        } else {
+          allData = [];
+          applyFilters();
+          Swal.close();
+          Swal.fire("تنبيه", "لا توجد عدادات بانتظار الاستلام حاليًا.", "info");
+        }
+      } catch (e) {
+        console.error("[NR_Com_Maint] خطأ في جلب البيانات:", e);
+        Swal.fire("خطأ", "تعذر تحميل البيانات. يرجى المحاولة مرة أخرى.", "error");
+      }
+    }
+
+    window.executeRowAction = async (mno, idx) => {
+      const record = allData.find((d) => d.m_no === mno);
+      if (!record) return;
+
+      const mode = document.getElementById(`action-select-${idx}`)?.value || "done";
+      const isTakheen = mode === "takheen";
+      const sourceLabel =
+        record.original_source === "صيانة_متكررة" ? "صيانة متكررة" : "صيانة جديدة";
+
+      const confirmRes = await Swal.fire({
+        title: isTakheen ? `تكهين العداد ${mno}؟` : `نقل العداد ${mno}؟`,
+        html: `الإجراء: <b>${isTakheen ? "تكهين العداد" : "استلام العداد"}</b><br>فئة السجل: <b>${sourceLabel}</b>`,
+        icon: isTakheen ? "warning" : "question",
+        showCancelButton: true,
+        confirmButtonText: isTakheen ? "نعم، يتم تكهينه" : "نعم، نقل",
+        cancelButtonText: "إلغاء",
+      });
+
+      if (!confirmRes.isConfirmed) return;
+
+      Swal.fire({
+        title: isTakheen ? "جارٍ تكهين العداد..." : "جارٍ استلام العداد...",
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      try {
+        await runUndoableOperation(
+          isTakheen ? "تكهين سجل" : "استلام سجل",
+          () => moveSingleRecord(record, mode),
+          record.m_no
+        );
+        allData = allData.filter((d) => d.m_no !== mno);
+        applyFilters();
+        Swal.fire(
+          "تم بنجاح",
+          isTakheen
+            ? `تم تكهين العداد ${mno} بنجاح.`
+            : `تم استلام العداد ${mno} بعد الصيانة بنجاح.`,
+          "success"
+        );
+      } catch (e) {
+        console.error("[NR_Com_Maint] خطأ أثناء النقل:", e);
+        Swal.fire("خطأ", "تعذر إكمال العملية. يرجى المحاولة مرة أخرى.", "error");
+      }
+    };
+
+    window.transferAllRecords = async () => {
+      if (!filteredData.length) return;
+
+      const newCount = filteredData.filter(
+        (d) => d.original_source !== "صيانة_متكررة"
+      ).length;
+      const repeatedCount = filteredData.filter(
+        (d) => d.original_source === "صيانة_متكررة"
+      ).length;
+
+      const confirmRes = await Swal.fire({
+        title: `نقل (${filteredData.length}) عداد دفعة واحدة؟`,
+        html: `
+          <div style="text-align:right; line-height:1.9; font-size:14px;">
+            • صيانة جديدة: <b>${newCount}</b><br>
+            • صيانة متكررة: <b>${repeatedCount}</b>
+          </div>
+        `,
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "نعم، نقل الكل",
+        cancelButtonText: "إلغاء",
+      });
+
+      if (!confirmRes.isConfirmed) return;
+
+      Swal.fire({
+        title: "جاري نقل العدادات...",
+        html: `تم نقل <b>0</b> من <b>${filteredData.length}</b>`,
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading(),
+      });
+
+      const batch = [...filteredData];
+      const movedNos = new Set();
+      const failedNos = [];
+
+      for (let i = 0; i < batch.length; i++) {
+        const rec = batch[i];
+        try {
+          await runUndoableOperation("نقل جماعي", () => moveSingleRecord(rec, "done"), rec.m_no);
+          movedNos.add(rec.m_no);
+        } catch (err) {
+          console.error(`[NR_Com_Maint] فشل نقل العداد ${rec.m_no}:`, err);
+          failedNos.push(rec.m_no);
+        }
+
+        const htmlContainer = Swal.getHtmlContainer();
+        if (htmlContainer) {
+          htmlContainer.innerHTML = `تم نقل <b>${movedNos.size}</b> من <b>${batch.length}</b>`;
+        }
+      }
+
+      allData = allData.filter((d) => !movedNos.has(d.m_no));
+      applyFilters();
+
+      if (failedNos.length === 0) {
+        Swal.fire(
+          "تم النقل بنجاح",
+          `تم نقل جميع العدادات (${movedNos.size}) بنجاح.`,
+          "success"
+        );
+      } else {
+        Swal.fire(
+          "تم النقل جزئياً",
+          `تم نقل ${movedNos.size} عداد، وتعذر نقل (${failedNos.length}): ${failedNos.join(", ")}`,
+          "warning"
+        );
+      }
+    };
+
+    window.renderTable = (data) => {
+      filteredData = data;
+      updateCounter(data.length);
+      const tbody = document.getElementById("mainTbody");
+
+      if (!data.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="22" class="empty-state">لا توجد بيانات مطابقة للعرض</td>
+          </tr>`;
+        return;
+      }
+
+      tbody.innerHTML = data
+        .map((item, idx) => {
+          const isRepeated = item.original_source === "صيانة_متكررة";
+          const sourceLabel = isRepeated ? "صيانة متكررة" : "صيانة جديدة";
+          const badgeClass = isRepeated ? "repeated" : "new";
+
+          return `
+            <tr>
+              <td><b>${item.m_no}</b></td>
+              <td class="metric-cell">${item.m_total}</td>
+              <td class="metric-cell">${item.m_curr}</td>
+              <td class="metric-cell" style="color: #2563eb; font-weight: bold; background: #eff6ff;">${item.m_rem}</td>
+              <td class="metric-cell">${item.m_max}</td>
+              <td class="metric-cell">${item.m_debt}</td>
+              <td>${item.m_term_cov}</td>
+              <td class="notes-cell">${item.m_notes}</td>
+              <td>${item.YEAR}</td>
+              <td>${item.MPower}</td>
+              <td>${item.Mtype}</td>
+              <td>${item.Connection}</td>
+              <td>${item.Keta3}</td>
+              <td>${item.Handsa}</td>
+              <td>${item.Removingfor}</td>
+              <td>${item.Uploaddate}</td>
+              <td>${item.Mremovingfor}</td>
+              <td>${item.Enter_Maint_Date}</td>
+              <td>${item.Notes}</td>
+              <td><span class="source-badge ${badgeClass}">${sourceLabel}</span></td>
+              <td><span style="color:#16a34a; font-weight:700;">مستلم من الصيانة</span></td>
+              <td>
+                <div class="action-control">
+                  <select id="action-select-${idx}" class="action-select">
+                    <option value="done">نقل للأستلام</option>
+                    <option value="takheen">يتم تكهينه</option>
+                  </select>
+                  <button class="btn-transfer" onclick="executeRowAction('${item.m_no}', ${idx})">
+                    نقل
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        })
+        .join("");
+    };
+
+    window.applyFilters = () => {
+      const searchVal = String(document.getElementById("searchInput")?.value || "")
+        .trim()
+        .toLowerCase();
+
+      const filtered = allData.filter(
+        (item) =>
+          !searchVal ||
+          [item.m_no, item.Keta3, item.Handsa, item.m_term_cov, item.original_source].some((v) =>
+            String(v || "").toLowerCase().includes(searchVal)
+          )
+      );
+
+      renderTable(filtered);
+    };
+
+    window.onload = loadData;
+  </script>
+</head>
+
+<body>
+  <div class="container-fluid">
+    <div class="header-card">
+      <h2 style="margin: 0; color: var(--primary-blue); font-size: 18px; white-space: nowrap;">
+         العدادات المستلمة من الصيانة
+      </h2>
+
+      <span id="countBadge" class="count-badge">عدد العدادات: 0</span>
+
+      <input
+        type="text"
+        id="searchInput"
+        class="search-input"
+        oninput="applyFilters()"
+        placeholder="🔍 ابحث برقم العداد أو القطاع أو الهندسة أو نوع العطل..."
+      />
+
+      <div style="display: flex; gap: 10px; align-items: center;">
+        <button id="btnTransferAll" class="btn-transfer-all" onclick="transferAllRecords()" disabled>
+          استلام الكل⚡
+        </button>
+        <button class="btn-save" onclick="location.reload()">
+          تحديث 🔄
+        </button>
+      </div>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>رقم العداد</th>
+            <th class="metric-col">الاستهلاك الكلي</th>
+            <th class="metric-col">الاستهلاك الحالي</th>
+            <th class="metric-col">الرصيد بالعداد</th>
+            <th class="metric-col">أقصى حمل (KW)</th>
+            <th class="metric-col">المديونية</th>
+            <th>نوع العطل</th>
+            <th class="notes-col">ملاحظات الصيانة</th>
+            <th>سنة الصنع</th>
+            <th>القدرة</th>
+            <th>نوع العداد</th>
+            <th>نوع التوصيل</th>
+            <th>القطاع</th>
+            <th>الهندسة</th>
+            <th>سبب الرفع</th>
+            <th>تاريخ الرفع</th>
+            <th>تقرير الهندسة</th>
+            <th>تاريخ الدخول</th>
+            <th>ملاحظات الدخول</th>
+            <th>موقف الصيانة</th>
+            <th>الحالة</th>
+            <th>الإجراء</th>
+          </tr>
+        </thead>
+        <tbody id="mainTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</body>
+
+</html>

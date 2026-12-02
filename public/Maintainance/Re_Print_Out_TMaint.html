@@ -1,468 +1,892 @@
 <!doctype html>
-<html lang="ar">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>نظام صيانة العدادات</title>
-    <link
-      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<html lang="ar" dir="rtl">
 
-    <style>
-      * {
-        box-sizing: border-box;
-        font-family: "Cairo", sans-serif;
-        margin: 0;
-        padding: 0;
-      }
-      body {
-        background: #f4f7f9;
-        padding: 20px;
-        direction: rtl;
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>نظام صيانة العدادات - اعادة طباعة تقرير مجمع</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    :root {
+      --primary-blue: #065192;
+      --primary-blue-dark: #043b6b;
+      --primary-green: #16a34a;
+      --primary-green-dark: #15803d;
+      --teal: #0f766e;
+      --bg: #065192;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: "Cairo", sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      padding: 18px;
+      direction: rtl;
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    #capture-area {
+      max-width: 1600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    #pdf-report-header {
+      display: none;
+      border-bottom: 2px solid var(--primary-blue);
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      background: #fff;
+    }
+
+    .pdf-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .pdf-title {
+      font-size: 14pt;
+      font-weight: 800;
+      color: var(--primary-blue);
+    }
+
+    .pdf-info-text {
+      font-size: 10pt;
+      color: #333;
+      line-height: 1.6;
+    }
+
+    .top-bar {
+      background: var(--card);
+      padding: 14px 22px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .top-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .page-title {
+      color: var(--primary-blue);
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .count-badge {
+      background: #eff6ff;
+      color: var(--primary-blue);
+      border: 1px solid #bfdbfe;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .selected-badge {
+      background: #ecfdf5;
+      color: var(--primary-green-dark);
+      border: 1px solid #bbf7d0;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .top-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    #printtDate {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      height: 34px;
+      width: auto;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .panel-card {
+      background: var(--card);
+      padding: 16px 20px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .search-filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      align-items: center;
+    }
+
+    select,
+    input[type="text"] {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background-color: #f8fafc;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+      transition: 0.2s;
+    }
+
+    select:focus,
+    input[type="text"]:focus {
+      border-color: var(--primary-blue);
+      background-color: #fff;
+      box-shadow: 0 0 0 3px rgba(6, 81, 146, 0.1);
+    }
+
+    input[type="text"]:disabled {
+      background-color: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .receiver-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      padding: 12px 14px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .receiver-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .receiver-toggle input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--primary-blue);
+      cursor: pointer;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      padding: 10px 18px;
+      height: 42px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      font-size: 13px;
+      cursor: pointer;
+      color: #fff;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(0.96);
+    }
+
+    .btn-reset {
+      background: #e2e8f0;
+      color: var(--text);
+      flex: 0 0 auto;
+    }
+
+    #btnexcell {
+      background: var(--teal);
+      flex: 1;
+      min-width: 160px;
+    }
+
+    #dlt_btn {
+      background: linear-gradient(135deg, var(--primary-blue), #0284c7);
+      flex: 2;
+      min-width: 240px;
+    }
+
+    .table-wrapper {
+      background: var(--card);
+      border-radius: 12px;
+      overflow: auto;
+      max-height: 62vh;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      min-width: 860px;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: #eff6ff;
+      color: var(--primary-blue);
+      font-weight: 800;
+      padding: 12px 10px;
+      font-size: 12px;
+      border-bottom: 2px solid var(--border);
+      border-left: 1px solid #e2e8f0;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    thead th:last-child {
+      border-left: none;
+    }
+
+    td {
+      padding: 9px 10px;
+      text-align: center;
+      border-bottom: 1px solid #f1f5f9;
+      border-left: 1px solid #f8fafc;
+      font-size: 12px;
+      color: var(--text);
+      vertical-align: middle;
+    }
+
+    td:nth-child(2) {
+      font-weight: 800;
+      color: var(--primary-blue-dark);
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #fcfcfd;
+    }
+
+    tbody tr:hover td {
+      background: #f0f7ff;
+    }
+
+    tbody tr.selected-row td {
+      background: #eff6ff;
+    }
+
+    .row-checkbox,
+    #selectAllRows {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary-blue);
+      cursor: pointer;
+      vertical-align: middle;
+    }
+
+    .status-pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: var(--primary-green-dark);
+      font-weight: 700;
+      font-size: 11px;
+    }
+
+    .status-pill.takheen {
+      background: #fef3c7;
+      color: #92400e;
+    }
+
+    @media print {
+      .hide-for-pdf,
+      .select-col {
+        display: none !important;
       }
 
       #pdf-report-header {
-        display: none;
-        border-bottom: 1px solid #eee;
-        margin-bottom: 5px;
-      }
-      .pdf-header-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 5px;
-      }
-      .pdf-title {
-        font-size: 11pt;
-        font-weight: bold;
-        color: #065192;
-      }
-      .pdf-info-text {
-        font-size: 8pt;
-        color: #333;
-        line-height: 1.2;
+        display: block !important;
       }
 
-      .sidebar,
-      .controls-card {
-        background: white;
-        padding: 15px;
-        border-radius: 8px;
-        margin-bottom: 15px;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-      }
-      .search-filters {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-        gap: 10px;
-      }
-      select,
-      input[type="text"],
-      input[type="date"] {
-        width: 100%;
-        height: 38px;
-        padding: 0 10px;
-        border-radius: 6px;
-        border: 1px solid #ddd;
-        background-color: bisque;
-        font-size: 13px;
-      }
-
-      .btn-group {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 10px;
-      }
-      button {
-        flex: 1;
-        padding: 10px;
-        border-radius: 6px;
-        border: none;
-        font-weight: bold;
-        cursor: pointer;
-        color: white;
-      }
-      #btnexcell {
-        background: #16a085;
-      }
-      #dlt_btn {
-        background: linear-gradient(135deg, #065192, #00f2fe);
+      body {
+        background: #fff;
+        padding: 0;
+        margin: 0;
       }
 
       .table-wrapper {
-        background: white;
-        border-radius: 8px;
-        overflow: hidden;
-        border: 1px solid #eee;
+        max-height: none;
+        overflow: visible;
+        box-shadow: none;
+        border: none;
       }
-      table {
-        width: 100%;
-        border-collapse: collapse;
-      }
+
       th {
-        background: #cbd3da;
-        color: #000;
-        padding: 8px;
-        font-size: 12px;
-        border: 1px solid #eee;
+        font-size: 9pt !important;
+        background-color: #f8f9fa !important;
+        -webkit-print-color-adjust: exact;
       }
+
       td {
-        padding: 6px;
-        text-align: center;
-        border-bottom: 1px solid #eee;
-        font-size: 11px;
+        font-size: 8pt !important;
       }
+    }
+  </style>
+</head>
 
-      /* ================= إعدادات الطباعة المكثفة ================= */
-      @media print {
-        .hide-for-pdf {
-          display: none !important;
-        }
-        #pdf-report-header {
-          display: block !important;
-        }
-        body {
-          background: white;
-          padding: 0;
-          margin: 0;
-        }
-        .table-wrapper {
-          border: none;
-        }
-
-        table {
-          width: 100% !important;
-          table-layout: fixed;
-          border: none !important;
-        }
-
-        th {
-          background-color: #f8f9fa !important;
-          font-size: 7.5px !important;
-          padding: 2px !important;
-          border: 0.1pt solid #eee !important;
-          height: auto !important;
-          -webkit-print-color-adjust: exact;
-        }
-
-        td {
-          font-size: 7px !important;
-          padding: 1px 2px !important;
-          line-height: 1 !important;
-          border: 0.1pt solid #fdfdfd !important;
-          height: 12px !important; /* تقليل ارتفاع الصف */
-        }
-
-        /* تضييق المسافات بين الأعمدة */
-        th:nth-child(1),
-        td:nth-child(1) {
-          width: 10%;
-        } /* رقم العداد */
-        th:nth-child(2),
-        td:nth-child(2) {
-          width: 8%;
-        } /* النوع */
-        th:nth-child(3),
-        td:nth-child(3) {
-          width: 7%;
-        } /* توصيل */
-        th:nth-child(4),
-        td:nth-child(4) {
-          width: 10%;
-        } /* القطاع */
-        th:nth-child(5),
-        td:nth-child(5) {
-          width: 10%;
-        } /* الهندسة */
-        th:nth-child(6),
-        td:nth-child(6) {
-          width: 10%;
-        } /* التاريخ */
-        th:nth-child(7),
-        td:nth-child(7) {
-          width: 45%;
-          text-align: right;
-        } /* النتيجة - المساحة الأكبر */
-      }
-    </style>
-  </head>
-
-  <body>
-    <div id="capture-area">
-      <div id="pdf-report-header">
-        <div class="pdf-header-row">
-          <div class="pdf-info-text">
-            <strong>نظام إدارة العدادات</strong><br />
-            <span id="pdf-date-out">التاريخ: </span>
-          </div>
-          <div class="pdf-title">تقرير تسليم صيانة العدادات</div>
-          <div class="pdf-info-text" style="text-align: left">
-            <span id="pdf-rec-out">المستلم: </span><br />
-            <span id="pdf-id-out">رقم البطاقة: </span>
-          </div>
+<body>
+  <div id="capture-area">
+    <div id="pdf-report-header">
+      <div class="pdf-header-row">
+        <div class="pdf-info-text">
+          <strong>وزارة الكهرباء والطاقة المتجددة</strong><br />
+          <strong>شركة شمال الدلتا لتوزيع الكهرباء</strong>
         </div>
-      </div>
-
-      <div class="hide-for-pdf">
-        <div
-          style="
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 15px;
-          "
-        >
-          <input
-            type="date"
-            id="printtDate"
-            readonly
-            style="
-              background: none;
-              border: none;
-              font-weight: bold;
-              width: auto;
-            "
-          />
-          <h2 style="color: #065192">تقرير مجمع الصيانة</h2>
+        <div class="pdf-title">تقرير تسليم صيانة العدادات</div>
+        <div class="pdf-info-text" style="text-align: left">
+          <div id="pdf-id-out">رقم البطاقة : </div>
+          <div id="pdf-rec-out">المستلم : </div>
+          <div id="pdf-date-out">تاريخ : </div>
         </div>
-
-        <div class="sidebar">
-          <div class="search-filters">
-            <select id="mtype">
-              <option value="">النوع ▾</option>
-            </select>
-            <select id="mconn">
-              <option value="">التوصيل ▾</option>
-            </select>
-            <select id="keta3">
-              <option value="">القطاع ▾</option>
-            </select>
-            <select id="handsa">
-              <option value="">الهندسة ▾</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="controls-card">
-          <div class="btn-group">
-            <button id="btnexcell">تصدير Excel</button>
-            <button id="dlt_btn">أرشفة وتسليم + PDF</button>
-          </div>
-          <div
-            style="
-              display: flex;
-              gap: 10px;
-              align-items: center;
-              padding-top: 10px;
-              border-top: 1px solid #eee;
-            "
-          >
-            <input type="checkbox" id="chkbx" />
-            <label style="font-size: 13px">بيانات التسليم</label>
-            <input
-              id="reciver"
-              type="text"
-              placeholder="اسم المستلم"
-              disabled
-              style="flex: 2"
-            />
-            <input
-              id="betaka"
-              type="text"
-              placeholder="رقم البطاقة"
-              disabled
-              style="flex: 1"
-            />
-          </div>
-        </div>
-      </div>
-
-      <div class="table-wrapper">
-        <table id="dataTable">
-          <thead>
-            <tr>
-              <th>رقم العداد</th>
-              <th>النوع</th>
-              <th>توصيل</th>
-              <th>القطاع</th>
-              <th>الهندسة</th>
-              <th>الدخول</th>
-              <th>نتيجة الصيانة</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
       </div>
     </div>
 
-    <script type="module">
-      import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.1/firebase-app.js";
-      import {
-        getDatabase,
-        ref,
-        get,
-        set,
-        remove,
-      } from "https://www.gstatic.com/firebasejs/10.3.1/firebase-database.js";
+    <div class="hide-for-pdf">
+      <div class="top-bar">
+        <div class="top-bar-right">
+          <h2 class="page-title">تسليم تقارير عدادات الصيانة (الشركة)</h2>
+          <span id="rowCountBadge" class="count-badge">عدد العدادات: 0</span>
+          <span id="selectedCountBadge" class="selected-badge">المحدد للطباعة: 0</span>
+        </div>
+        <div class="top-bar-left">
+          <label for="printtDate">تاريخ التقرير:</label>
+          <input type="date" id="printtDate" readonly />
+        </div>
+      </div>
+    </div>
 
-      const firebaseConfig = {
-        apiKey: "AIzaSyAnKRhT5xJTBvsQKpW7e9w-hGSbAQJWTSo",
-        authDomain: "production1-ae85.firebaseapp.com",
-        projectId: "production1-ae85",
-        storageBucket: "production1-ae85.firebasestorage.app",
-        messagingSenderId: "490438031865",
-        appId: "1:490438031865:web:a4a69335989f30cd13a528",
-      };
+    <div class="hide-for-pdf panel-card">
+      <div class="search-filters">
+        <select id="mtype" aria-label="نوع العداد">
+          <option value="">نوع العداد (الكل)</option>
+        </select>
+        <select id="mconn" aria-label="نوع التوصيل">
+          <option value="">نوع التوصيل (الكل)</option>
+        </select>
+        <select id="keta3" aria-label="القطاع">
+          <option value="">القطاع (الكل)</option>
+        </select>
+        <select id="handsa" aria-label="الهندسة">
+          <option value="">الهندسة (الكل)</option>
+        </select>
+        <button type="button" id="btnResetFilters" class="btn-reset" title="إعادة ضبط الفلاتر">
+          إعادة ضبط
+        </button>
+      </div>
 
-      const app = initializeApp(firebaseConfig);
-      const db = getDatabase(app);
-      let allData = [];
+      <div class="receiver-row">
+        <label class="receiver-toggle" for="chkbx">
+          <input type="checkbox" id="chkbx" />
+          <span>بيانات المستلم:</span>
+        </label>
+        <input id="reciver" type="text" placeholder="اسم المستلم" disabled style="flex: 2; min-width: 180px;" />
+        <input id="betaka" type="text" placeholder="رقم البطاقة" disabled style="flex: 1; min-width: 140px;" />
+      </div>
 
-      async function loadData() {
-        const tbody = document.querySelector("#dataTable tbody");
-        tbody.innerHTML = "<tr><td colspan='7'>جاري التحميل...</td></tr>";
-        try {
-          const snapshot = await get(ref(db, "Archive_Maint"));
-          if (snapshot.exists()) {
-            allData = Object.entries(snapshot.val()).map(([key, val]) => ({
-              ...val,
-              MNO: val.MNO || key,
-            }));
-            renderTable(allData);
-            populateFilters();
-          } else {
-            tbody.innerHTML =
-              "<tr><td colspan='7'>لا توجد بيانات حالياً.</td></tr>";
-          }
-        } catch (err) {
-          console.error(err);
-        }
+      <div class="btn-group">
+        <button id="btnexcell">تصدير Excel 📊</button>
+        <button id="dlt_btn">تصدير PDF واعتماد المحدد</button>
+      </div>
+    </div>
+
+    <div class="table-wrapper">
+      <table id="dataTable">
+        <thead>
+          <tr>
+            <th class="select-col" style="width: 46px;">
+              <input type="checkbox" id="selectAllRows" title="تحديد الكل" aria-label="تحديد الكل" />
+            </th>
+            <th>رقم العداد</th>
+            <th>الرصيد بالعداد</th>
+            <th>المديونية</th>
+            <th>النوع</th>
+            <th>التوصيل</th>
+            <th>القطاع</th>
+            <th>الهندسة</th>
+            <th>سنة الصنع</th>
+            <th>تاريخ الدخول</th>
+            <th>النتيجة</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.3.1/firebase-app.js";
+    import { getDatabase, ref, get, set, remove } from "https://www.gstatic.com/firebasejs/10.3.1/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAnKRhT5xJTBvsQKpW7e9w-hGSbAQJWTSo",
+      authDomain: "production1-ae85.firebaseapp.com",
+      projectId: "production1-ae85",
+      storageBucket: "production1-ae85.firebasestorage.app",
+      messagingSenderId: "490438031865",
+      appId: "1:490438031865:web:a4a69335989f30cd13a528",
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const REPEATED_DB_PATH = "Maintainance/NMaint_DB";
+    const FINAL_REC_PATH = "Maintainance/NMaint_Print";
+    const PRINT_REC_PATH = "Maintainance/NMaint_Print";
+
+    const LOAD_PATHS = [
+      REPEATED_DB_PATH,
+    ];
+
+    const ALL_CLEANUP_PATHS = [
+      PRINT_REC_PATH,
+    ];
+
+    const FILTER_LABELS = {
+      mtype: "نوع العداد (الكل)",
+      mconn: "نوع التوصيل (الكل)",
+      keta3: "القطاع (الكل)",
+      handsa: "الهندسة (الكل)",
+    };
+
+    let allData = [];
+    let currentRows = [];
+    let selectedKeys = new Set();
+
+    function getRowUid(row) {
+      return `${row.sourcePath || ""}::${row.sourceKey || ""}::${row.MNO || ""}`;
+    }
+
+    function updateRowBadge(count) {
+      const badge = document.getElementById("rowCountBadge");
+      if (badge) badge.textContent = `عدد العدادات: ${count}`;
+    }
+
+    function syncSelectionUI() {
+      const checkboxes = [...document.querySelectorAll(".row-checkbox")];
+      const checkedCount = checkboxes.filter((cb) => cb.checked).length;
+      const selectedBadge = document.getElementById("selectedCountBadge");
+      if (selectedBadge) selectedBadge.textContent = `المحدد للطباعة: ${checkedCount}`;
+
+      const selectAll = document.getElementById("selectAllRows");
+      if (selectAll) {
+        selectAll.checked = checkboxes.length > 0 && checkedCount === checkboxes.length;
+        selectAll.indeterminate = checkedCount > 0 && checkedCount < checkboxes.length;
       }
 
-      function renderTable(data) {
-        document.querySelector("#dataTable tbody").innerHTML = data
-          .map(
-            (d) => `
-                <tr>
-                    <td>${d.MNO}</td>
-                    <td>${d.Mtype || "-"}</td>
-                    <td>${d.Connection || "-"}</td>
-                    <td>${d.Keta3 || "-"}</td>
-                    <td>${d.Handsa || "-"}</td>
-                    <td>${d.Enter_Maint_Date || "-"}</td>
-                    <td>${d.Mremovingfor || "تم الفحص بنجاح"}</td>
-                </tr>
-            `,
-          )
-          .join("");
-      }
+      checkboxes.forEach((cb) => {
+        const tr = cb.closest("tr");
+        if (tr) tr.classList.toggle("selected-row", cb.checked);
+      });
+    }
 
-      function populateFilters() {
-        const keys = {
-          mtype: "Mtype",
-          mconn: "Connection",
-          keta3: "Keta3",
-          handsa: "Handsa",
-        };
-        Object.keys(keys).forEach((id) => {
-          const unique = [
-            ...new Set(allData.map((i) => i[keys[id]]).filter((v) => v)),
-          ];
-          const el = document.getElementById(id);
-          el.innerHTML =
-            `<option value="">الكل ▾</option>` +
-            unique.map((v) => `<option value="${v}">${v}</option>`).join("");
-          el.onchange = applyFilters;
+    function collectMeterRecords(nodeVal, rootPath, currentKey = "") {
+      if (!nodeVal || typeof nodeVal !== "object") return [];
+      const rows = [];
+
+      const inner = nodeVal.otherdata && typeof nodeVal.otherdata === "object" ? nodeVal.otherdata : null;
+      const candidate = inner ? { ...nodeVal, ...inner } : nodeVal;
+      const mno = String(candidate.m_no || candidate.MNO || "").trim();
+
+      const hasMeterFields = Boolean(
+        candidate.Mtype || candidate.m_type ||
+        candidate.Connection || candidate.m_connection ||
+        candidate.Keta3 || candidate.m_keta3 ||
+        candidate.Handsa || candidate.m_handsa ||
+        candidate.YEAR || candidate.year ||
+        candidate.Enter_Maint_Date || candidate.m_date ||
+        candidate.m_rem != null || candidate.m_debt != null
+      );
+
+      if (mno && hasMeterFields) {
+        rows.push({
+          ...candidate,
+          MNO: mno,
+          YEAR: candidate.YEAR || candidate.year || "0",
+          sourcePath: rootPath,
+          sourceKey: currentKey || mno,
         });
+        return rows;
       }
 
-      function applyFilters() {
-        const f = {
-          Mtype: document.getElementById("mtype").value,
-          Connection: document.getElementById("mconn").value,
-          Keta3: document.getElementById("keta3").value,
-          Handsa: document.getElementById("handsa").value,
-        };
-        const filtered = allData.filter(
-          (i) =>
-            (!f.Mtype || i.Mtype === f.Mtype) &&
-            (!f.Connection || i.Connection === f.Connection) &&
-            (!f.Keta3 || i.Keta3 === f.Keta3) &&
-            (!f.Handsa || i.Handsa === f.Handsa),
-        );
-        renderTable(filtered);
-      }
-
-      document.getElementById("dlt_btn").addEventListener("click", async () => {
-        const rec = document.getElementById("reciver").value.trim();
-        const idNum = document.getElementById("betaka").value.trim();
-        const dateVal = document.getElementById("printtDate").value;
-
-        if (!document.getElementById("chkbx").checked || !rec)
-          return alert("يرجى إدخال اسم المستلم أولاً.");
-
-        document.getElementById("pdf-date-out").innerText =
-          "التاريخ: " + dateVal;
-        document.getElementById("pdf-rec-out").innerText = "المستلم: " + rec;
-        document.getElementById("pdf-id-out").innerText =
-          "رقم البطاقة: " + idNum;
-
-        const hideElems = document.querySelectorAll(".hide-for-pdf");
-        hideElems.forEach((el) => (el.style.display = "none"));
-        document.getElementById("pdf-report-header").style.display = "block";
-
-        const opt = {
-          margin: [5, 5, 5, 5],
-          filename: `Maintenance_Report_${dateVal}.pdf`,
-          html2canvas: { scale: 4, useCORS: true },
-          jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
-        };
-
-        try {
-          await html2pdf()
-            .set(opt)
-            .from(document.getElementById("capture-area"))
-            .save();
-
-          // عملية الأرشفة والحذف من المصدر
-          for (const item of allData) {
-            // 1. إضافة للأرشيف
-            await set(ref(db, `Reciever_Maint/${item.MNO}`), {
-              ...item,
-              Rec_Name: rec,
-              Rec_ID: idNum,
-              Final_Date: dateVal,
-            });
-            // 2. الحذف من القائمة الحالية (تأكد من صحة مسار الحذف)
-            // await remove(ref(db, `Archive_Maint/${item.MNO}`));
-          }
-
-          alert("تم الأرشفة واستخراج التقرير بنجاح.");
-          location.reload();
-        } catch (e) {
-          alert("حدث خطأ: " + e.message);
-          hideElems.forEach((el) => (el.style.display = "block"));
-          document.getElementById("pdf-report-header").style.display = "none";
+      Object.keys(nodeVal).forEach((childKey) => {
+        const childVal = nodeVal[childKey];
+        if (childVal && typeof childVal === "object") {
+          rows.push(...collectMeterRecords(childVal, rootPath, childKey));
         }
       });
 
-      document.getElementById("chkbx").onchange = (e) => {
-        document.getElementById("reciver").disabled = !e.target.checked;
-        document.getElementById("betaka").disabled = !e.target.checked;
-      };
+      return rows;
+    }
 
-      document.getElementById("btnexcell").onclick = () =>
-        XLSX.writeFile(
-          XLSX.utils.table_to_book(document.getElementById("dataTable")),
-          "Report.xlsx",
-        );
-      document.getElementById("printtDate").value = new Date()
-        .toISOString()
-        .split("T")[0];
-      loadData();
-    </script>
-  </body>
+    async function readPath(dbPath) {
+      const snap = await get(ref(db, dbPath));
+      if (!snap.exists()) return [];
+      return collectMeterRecords(snap.val(), dbPath, "");
+    }
+
+    async function deleteMeterFromAllDatabases(mno, sourcePath, sourceKey) {
+      const cleanMno = String(mno || "").trim();
+      if (!cleanMno) return;
+
+      const pathsToCheck = [...new Set([sourcePath, ...ALL_CLEANUP_PATHS].filter(Boolean))];
+
+      for (const dbPath of pathsToCheck) {
+        if (dbPath === REPEATED_DB_PATH) continue;
+        if (dbPath === sourcePath && sourceKey) {
+          await remove(ref(db, `${dbPath}/${sourceKey}`));
+        }
+        if (dbPath !== PRINT_REC_PATH) {
+          await remove(ref(db, `${dbPath}/${cleanMno}`));
+        }
+
+        const snap = await get(ref(db, dbPath));
+        if (!snap.exists()) continue;
+
+        const removals = [];
+        snap.forEach((child) => {
+          if (dbPath === PRINT_REC_PATH && child.key === cleanMno) return;
+          const raw = child.val();
+          const inner = raw && typeof raw === "object" && raw.otherdata && typeof raw.otherdata === "object"
+            ? raw.otherdata
+            : raw;
+          const recordMno = String(
+            (inner && (inner.MNO || inner.m_no)) ||
+            (raw && (raw.MNO || raw.m_no)) ||
+            child.key ||
+            ""
+          ).trim();
+          if (recordMno === cleanMno) {
+            removals.push(remove(ref(db, `${dbPath}/${child.key}`)));
+          }
+        });
+
+        if (removals.length > 0) {
+          await Promise.all(removals);
+        }
+      }
+    }
+
+    async function loadData() {
+      const tbody = document.querySelector("#dataTable tbody");
+      tbody.innerHTML = "<tr><td colspan='11'>جاري التحميل...</td></tr>";
+      updateRowBadge(0);
+      selectedKeys.clear();
+
+      try {
+        const pathResults = await Promise.all(LOAD_PATHS.map((p) => readPath(p)));
+        allData = pathResults.flat();
+
+        ["mtype", "mconn", "keta3", "handsa"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+
+        if (allData.length > 0) {
+          populateFilters();
+          renderTable(allData);
+        } else {
+          populateFilters();
+          currentRows = [];
+          updateRowBadge(0);
+          syncSelectionUI();
+          tbody.innerHTML = "<tr><td colspan='11'>لا توجد بيانات حالياً.</td></tr>";
+        }
+      } catch (err) {
+        console.error(err);
+        tbody.innerHTML = "<tr><td colspan='11'>حدث خطأ أثناء تحميل البيانات.</td></tr>";
+      }
+    }
+
+    function renderTable(data) {
+      currentRows = [...data];
+      updateRowBadge(currentRows.length);
+      const tbody = document.querySelector("#dataTable tbody");
+
+      if (currentRows.length === 0) {
+        tbody.innerHTML = "<tr><td colspan='11'>لا توجد بيانات مطابقة.</td></tr>";
+        syncSelectionUI();
+        return;
+      }
+
+      tbody.innerHTML = currentRows.map((d) => {
+        const uid = getRowUid(d);
+        const isChecked = selectedKeys.has(uid);
+        const resultLabel = d.m_notes || d.Takheenfor || d.inspection_result || "تم الفحص بنجاح";
+        const pillClass = d.sourcePath === "Takheen" || d.Takheenfor ? "status-pill takheen" : "status-pill";
+        return `
+          <tr data-uid="${uid}" class="${isChecked ? "selected-row" : ""}">
+            <td class="select-col">
+              <input type="checkbox" class="row-checkbox" data-uid="${uid}" ${isChecked ? "checked" : ""} aria-label="تحديد العداد ${d.MNO}" />
+            </td>
+            <td>${d.MNO}</td>
+            <td>${d.m_rem ?? "-"}</td>
+            <td>${d.m_debt ?? "-"}</td>
+            <td>${d.Mtype || d.m_type || "-"}</td>
+            <td>${d.Connection || d.m_connection || "-"}</td>
+            <td>${d.Keta3 || d.m_keta3 || "-"}</td>
+            <td>${d.Handsa || d.m_handsa || "-"}</td>
+            <td>${d.YEAR || d.year || "-"}</td>
+            <td>${d.Enter_Maint_Date || d.m_date || "-"}</td>
+            <td><span class="${pillClass}">${resultLabel}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      tbody.querySelectorAll(".row-checkbox").forEach((cb) => {
+        cb.onchange = () => {
+          const uid = cb.dataset.uid;
+          if (cb.checked) {
+            selectedKeys.add(uid);
+          } else {
+            selectedKeys.delete(uid);
+          }
+          syncSelectionUI();
+        };
+      });
+
+      syncSelectionUI();
+    }
+
+    document.getElementById("selectAllRows").onchange = (e) => {
+      const checked = e.target.checked;
+      currentRows.forEach((row) => {
+        const uid = getRowUid(row);
+        if (checked) {
+          selectedKeys.add(uid);
+        } else {
+          selectedKeys.delete(uid);
+        }
+      });
+      document.querySelectorAll(".row-checkbox").forEach((cb) => {
+        cb.checked = checked;
+      });
+      syncSelectionUI();
+    };
+
+    function populateFilters() {
+      const keys = { mtype: "Mtype", mconn: "Connection", keta3: "Keta3", handsa: "Handsa" };
+      Object.keys(keys).forEach((id) => {
+        const unique = [...new Set(allData.map((i) => i[keys[id]]).filter((v) => v))];
+        const el = document.getElementById(id);
+        if (el) {
+          const defaultLabel = FILTER_LABELS[id] || "الكل";
+          el.innerHTML = `<option value="">${defaultLabel}</option>` + unique.map((v) => `<option value="${v}">${v}</option>`).join("");
+          el.onchange = applyFilters;
+        }
+      });
+    }
+
+    function applyFilters() {
+      const f = {
+        Mtype: document.getElementById("mtype").value,
+        Connection: document.getElementById("mconn").value,
+        Keta3: document.getElementById("keta3").value,
+        Handsa: document.getElementById("handsa").value,
+      };
+      const filtered = allData.filter((i) =>
+        (!f.Mtype || i.Mtype === f.Mtype) &&
+        (!f.Connection || i.Connection === f.Connection) &&
+        (!f.Keta3 || i.Keta3 === f.Keta3) &&
+        (!f.Handsa || i.Handsa === f.Handsa)
+      );
+      renderTable(filtered);
+    }
+
+    document.getElementById("btnResetFilters").onclick = () => {
+      ["mtype", "mconn", "keta3", "handsa"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      renderTable(allData);
+    };
+
+    document.getElementById("dlt_btn").addEventListener("click", async () => {
+      const rec = document.getElementById("reciver").value.trim();
+      const idNum = document.getElementById("betaka").value.trim();
+      const dateVal = document.getElementById("printtDate").value;
+
+      if (!document.getElementById("chkbx").checked || !rec) {
+        return;
+      }
+
+      const checkedUids = new Set(
+        [...document.querySelectorAll(".row-checkbox:checked")].map((cb) => cb.dataset.uid)
+      );
+      const targetBatch = currentRows.filter((row) => checkedUids.has(getRowUid(row)));
+      const unselectedRows = currentRows.filter((row) => !checkedUids.has(getRowUid(row)));
+
+      if (targetBatch.length === 0) {
+        return;
+      }
+
+      document.getElementById("pdf-id-out").textContent = `رقم البطاقة : ${idNum}`;
+      document.getElementById("pdf-rec-out").textContent = `المستلم : ${rec}`;
+      document.getElementById("pdf-date-out").textContent = `تاريخ : ${dateVal}`;
+
+      const hideElems = document.querySelectorAll(".hide-for-pdf");
+      const selectCols = document.querySelectorAll(".select-col");
+      const unselectedRowEls = unselectedRows
+        .map((row) => document.querySelector(`#dataTable tbody tr[data-uid="${CSS.escape(getRowUid(row))}"]`))
+        .filter(Boolean);
+
+      hideElems.forEach((el) => (el.style.display = "none"));
+      selectCols.forEach((el) => (el.style.display = "none"));
+      unselectedRowEls.forEach((tr) => (tr.style.display = "none"));
+      document.getElementById("pdf-report-header").style.display = "block";
+
+      try {
+        const opt = {
+          margin: [5, 5, 5, 5],
+          filename: `Maintenance_Report_${dateVal}.pdf`,
+          html2canvas: { scale: 3, useCORS: true },
+          jsPDF: { unit: "mm", format: "a4", orientation: "landscape" },
+        };
+        await html2pdf().set(opt).from(document.getElementById("capture-area")).save();
+
+        for (const item of targetBatch) {
+          const cleanItem = { ...item };
+          const sourcePath = cleanItem.sourcePath || "";
+          const sourceKey = cleanItem.sourceKey || cleanItem.MNO;
+          delete cleanItem.sourcePath;
+          delete cleanItem.sourceKey;
+          delete cleanItem.Timestamp;
+          delete cleanItem.transferred_at;
+          delete cleanItem.printed_at;
+          delete cleanItem.Takheendate;
+          delete cleanItem.Delivery_Date;
+          delete cleanItem.Done_Maint_Date;
+          delete cleanItem.Recv_Maint_Date;
+          delete cleanItem.Final_Date;
+
+          // الاحتفاظ بالتواريخ الخمسة بنفس الأسماء وتحديث NH_Recv_Date بتاريخ العملية الحالي
+          const uploadDate = cleanItem.Uploaddate || "";
+          const enterMaintDate = cleanItem.Enter_Maint_Date || "";
+          const cRecieveDate = cleanItem.C_Recv_Date || "";
+          const nRecvDate = cleanItem.N_Recv_Date || "";
+          const nhRecvDate = new Date().toISOString();
+
+          const recPayload = {
+            ...cleanItem,
+            m_no: cleanItem.MNO,
+            MNO: cleanItem.MNO,
+            Uploaddate: uploadDate,
+            Enter_Maint_Date: enterMaintDate,
+            C_Recv_Date: cRecieveDate,
+            N_Recv_Date: nRecvDate,
+            NH_Recv_Date: nhRecvDate,
+            Rec_Name: rec,
+            Rec_ID: idNum,
+            status: "تم التسليم",
+            Status: "تم التسليم",
+            Position: "تم التسليم بعد إعادة الطباعة",
+            previous_root: sourcePath,
+            current_root: FINAL_REC_PATH,
+          };
+
+          const printPayload = {
+            ...cleanItem,
+            m_no: cleanItem.MNO,
+            MNO: cleanItem.MNO,
+            Uploaddate: uploadDate,
+            Enter_Maint_Date: enterMaintDate,
+            C_Recv_Date: cRecieveDate,
+            N_Recv_Date: nRecvDate,
+            NH_Recv_Date: nhRecvDate,
+            Rec_Name: rec,
+            Rec_ID: idNum,
+            status: "تمت إعادة الطباعة والاعتماد",
+            Status: "تمت إعادة الطباعة والاعتماد",
+            Position: "معتمد ومعاد طباعته",
+            previous_root: sourcePath,
+            current_root: PRINT_REC_PATH,
+          };
+
+          await set(ref(db, `${FINAL_REC_PATH}/${cleanItem.MNO}`), recPayload);
+          await set(ref(db, `${PRINT_REC_PATH}/${cleanItem.MNO}`), printPayload);
+          await deleteMeterFromAllDatabases(cleanItem.MNO, sourcePath, sourceKey);
+        }
+
+        await loadData();
+      } catch (e) {
+        console.error(e);
+      } finally {
+        hideElems.forEach((el) => (el.style.display = ""));
+        selectCols.forEach((el) => (el.style.display = ""));
+        unselectedRowEls.forEach((tr) => (tr.style.display = ""));
+        document.getElementById("pdf-report-header").style.display = "none";
+      }
+    });
+
+    document.getElementById("chkbx").onchange = (e) => {
+      document.getElementById("reciver").disabled = !e.target.checked;
+      document.getElementById("betaka").disabled = !e.target.checked;
+    };
+
+    document.getElementById("btnexcell").onclick = () => {
+      XLSX.writeFile(XLSX.utils.table_to_book(document.getElementById("dataTable")), "Report.xlsx");
+    };
+
+    document.getElementById("printtDate").value = new Date().toISOString().split("T")[0];
+    loadData();
+  </script>
+</body>
+
 </html>

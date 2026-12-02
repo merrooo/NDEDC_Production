@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - إدارة الصيانة والصفحات</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #f4f6fb;
+            --surface: #ffffff;
+            --surface-2: #fafbfd;
+            --border: #e6eaf1;
+            --border-2: #eef1f6;
+            --text: #0f172a;
+            --text-2: #334155;
+            --muted: #64748b;
+            --muted-2: #94a3b8;
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-soft: #eff4ff;
+            --success: #10b981;
+            --success-soft: #ecfdf5;
+            --danger: #ef4444;
+            --danger-soft: #fef2f2;
+            --warning: #f59e0b;
+            --warning-soft: #fffbeb;
+            --purple: #8b5cf6;
+            --radius: 12px;
+            --radius-sm: 8px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, .04);
+            --shadow-md: 0 8px 26px -12px rgba(15, 23, 42, .28);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            direction: rtl;
+            padding: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        /* ========== TOPBAR ========== */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            background: linear-gradient(135deg, #111c33, #1e293b);
+            color: #fff;
+            border-radius: var(--radius);
+            padding: 10px 14px;
+            box-shadow: var(--shadow-md);
+            position: sticky;
+            top: 6px;
+            z-index: 60;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            flex: none;
+            border-radius: 10px;
+            background: var(--primary);
+            display: grid;
+            place-items: center;
+            font-size: 16px;
+            box-shadow: 0 6px 16px -6px var(--primary);
+        }
+
+        .brand h1 {
+            font-size: .95rem;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 46vw;
+        }
+
+        .brand .sub {
+            font-size: .72rem;
+            color: #94a3b8;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .chip {
+            font-size: .72rem;
+            padding: 4px 11px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, .08);
+            border: 1px solid rgba(255, 255, 255, .12);
+            white-space: nowrap;
+            transition: .2s;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .chip.warn {
+            color: #fcd34d;
+            border-color: rgba(245, 158, 11, .35);
+            background: rgba(245, 158, 11, .12);
+        }
+
+        /* ========== BUTTONS ========== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: none;
+            border-radius: 10px;
+            padding: 0 15px;
+            height: 38px;
+            font-size: .78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: .15s;
+            font-family: inherit;
+            white-space: nowrap;
+            line-height: 1;
+        }
+
+        .btn:disabled {
+            opacity: .5;
+            cursor: not-allowed;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-dark);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .btn-success:hover:not(:disabled) {
+            background: #059669;
+        }
+
+        .btn-ghost {
+            background: var(--surface);
+            color: var(--muted);
+            border: 1px solid var(--border);
+        }
+
+        .btn-ghost:hover:not(:disabled) {
+            color: var(--primary);
+            border-color: var(--primary);
+            background: var(--primary-soft);
+        }
+
+        .btn-top {
+            background: rgba(255, 255, 255, .1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, .16);
+        }
+
+        .btn-top:hover {
+            background: rgba(255, 255, 255, .2);
+        }
+
+        .btn-sm {
+            padding: 0 12px;
+            height: 32px;
+            font-size: .72rem;
+            border-radius: 8px;
+        }
+
+        .btn-xs {
+            padding: 0 10px;
+            height: 26px;
+            font-size: .68rem;
+            border-radius: 7px;
+            gap: 4px;
+        }
+
+        .icon-btn {
+            display: inline-grid;
+            place-items: center;
+            width: 32px;
+            height: 32px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: var(--surface);
+            color: var(--muted);
+            cursor: pointer;
+            transition: .15s;
+            font-size: .76rem;
+            font-family: inherit;
+        }
+
+        .icon-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .icon-btn.edit {
+            color: var(--warning);
+        }
+
+        .icon-btn.edit:hover {
+            background: var(--warning-soft);
+            border-color: #fde68a;
+        }
+
+        .icon-btn.delete {
+            color: var(--danger);
+        }
+
+        .icon-btn.delete:hover {
+            background: var(--danger-soft);
+            border-color: #fecaca;
+        }
+
+        /* ========== CARDS ========== */
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-2);
+            background: var(--surface-2);
+        }
+
+        .card-head h2 {
+            font-size: .9rem;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-head h2 i {
+            color: var(--primary);
+            font-size: .9rem;
+        }
+
+        .card-body {
+            padding: 16px;
+        }
+
+        /* ========== AUTHORITY & ROLE PAGES CONTROLS ========== */
+        .authority-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .roles-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+        }
+
+        .authority-box,
+        .role-page-box {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            background: var(--surface-2);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .authority-box h3,
+        .role-page-box h3 {
+            font-size: .84rem;
+            font-weight: 700;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .authority-box h3 i,
+        .role-page-box h3 i {
+            color: var(--primary);
+        }
+
+        .add-age-row {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .add-age-row input {
+            flex: 1;
+        }
+
+        .page-checks {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .checkbox-line {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: .78rem;
+            font-weight: 600;
+            color: var(--text-2);
+            cursor: pointer;
+        }
+
+        .checkbox-line input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            margin-top: 2px;
+            cursor: pointer;
+            flex: none;
+        }
+
+        .authority-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+
+        /* ========== FORM ========== */
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .field label {
+            font-size: .74rem;
+            font-weight: 700;
+            color: var(--text-2);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .field label i {
+            color: var(--muted);
+            font-size: .7rem;
+        }
+
+        .field input[type="text"],
+        .field input[type="number"],
+        .field select,
+        .authority-box input[type="number"],
+        .authority-box select,
+        .role-page-box input[type="text"] {
+            width: 100%;
+            height: 38px;
+            padding: 0 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            font-size: .8rem;
+            outline: none;
+            transition: .15s;
+            font-family: inherit;
+            color: var(--text);
+        }
+
+        .field input[type="file"],
+        .authority-box input[type="file"] {
+            width: 100%;
+            height: 38px;
+            padding: 7px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            font-size: .76rem;
+            outline: none;
+            font-family: inherit;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .field input:focus,
+        .field select:focus,
+        .authority-box input:focus,
+        .authority-box select:focus,
+        .role-page-box input:focus {
+            border-color: var(--primary);
+            background: #fff;
+            box-shadow: 0 0 0 3px var(--primary-soft);
+        }
+
+        .field select:disabled,
+        .authority-box select:disabled {
+            opacity: .65;
+            cursor: not-allowed;
+            background: #f1f5f9;
+        }
+
+        .field .hint,
+        .authority-box .hint,
+        .role-page-box .hint {
+            font-size: .68rem;
+            color: var(--muted);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .field .hint i,
+        .authority-box .hint i,
+        .role-page-box .hint i {
+            font-size: .62rem;
+        }
+
+        /* ========== STATUS ========== */
+        .status {
+            margin-top: 10px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: .78rem;
+            font-weight: 600;
+            display: none;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status.show {
+            display: flex;
+        }
+
+        .status.success {
+            background: var(--success-soft);
+            color: #065f46;
+            border: 1px solid #a7f3d0;
+        }
+
+        .status.error {
+            background: var(--danger-soft);
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .status.info {
+            background: var(--primary-soft);
+            color: var(--primary);
+            border: 1px solid #c7d7ff;
+        }
+
+        .status.warning {
+            background: var(--warning-soft);
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        /* ========== TABLE ========== */
+        .table-wrap {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow: auto;
+            max-height: 62vh;
+            background: var(--surface);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: .76rem;
+        }
+
+        thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: var(--surface-2);
+            color: #475569;
+            font-weight: 700;
+            text-align: right;
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+            font-size: .72rem;
+            letter-spacing: .3px;
+        }
+
+        tbody td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border-2);
+            text-align: right;
+            vertical-align: top;
+            color: var(--text-2);
+        }
+
+        tbody tr {
+            content-visibility: auto;
+            contain-intrinsic-size: 52px;
+            transition: background .12s;
+        }
+
+        tbody tr:hover {
+            background: #fbfcfe;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr.edit-mode,
+        tbody tr.edit-mode td {
+            background: var(--warning-soft);
+        }
+
+        td.code-cell {
+            font-family: ui-monospace, 'SF Mono', 'Consolas', monospace;
+            font-size: .8rem;
+            font-weight: 700;
+            color: var(--text);
+            width: 90px;
+        }
+
+        td.code-cell .num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 28px;
+            height: 24px;
+            padding: 0 8px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            border-radius: 6px;
+            font-size: .72rem;
+        }
+
+        td.name-cell {
+            font-weight: 600;
+            color: var(--text);
+            font-size: .8rem;
+            width: 220px;
+            white-space: nowrap;
+        }
+
+        td.pw-cell {
+            vertical-align: top;
+        }
+
+        td.actions-cell {
+            width: 92px;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        td.actions-cell .row-actions {
+            display: inline-flex;
+            gap: 6px;
+            justify-content: flex-end;
+        }
+
+        .empty-cell,
+        .loading-cell {
+            text-align: center;
+            padding: 40px 12px;
+            color: var(--muted);
+            font-size: .82rem;
+        }
+
+        .pw-block {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px 20px;
+            max-width: 100%;
+        }
+
+        .pw-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex: 0 0 auto;
+            max-width: 100%;
+        }
+
+        .pw-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: .68rem;
+            font-weight: 700;
+            padding: 0 8px;
+            height: 22px;
+            border-radius: 5px;
+            white-space: nowrap;
+            flex: 0 0 auto;
+        }
+
+        .pw-label.admin {
+            background: #f3e8ff;
+            color: #6b21a8;
+        }
+
+        .pw-list {
+            display: inline-flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            flex: 0 1 auto;
+            max-width: 100%;
+        }
+
+        .pw-tag {
+            display: inline-flex;
+            align-items: center;
+            padding: 0 9px;
+            height: 22px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            font-family: ui-monospace, 'SF Mono', monospace;
+            font-size: .68rem;
+            color: var(--text-2);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .pw-empty {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: .68rem;
+            color: var(--muted);
+            height: 22px;
+            padding: 0 4px;
+            font-weight: 500;
+        }
+
+        .pw-empty i {
+            color: var(--danger);
+            font-size: .68rem;
+        }
+
+        .edit-container {
+            margin-top: 8px;
+            padding: 10px;
+            background: #fff;
+            border: 1px solid #fde68a;
+            border-radius: 10px;
+            box-shadow: inset 0 1px 2px rgba(245, 158, 11, .06);
+            max-width: 480px;
+            flex-basis: 100%;
+        }
+
+        .edit-field {
+            margin-bottom: 8px;
+        }
+
+        .edit-field:last-of-type {
+            margin-bottom: 10px;
+        }
+
+        .edit-field label {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: .7rem;
+            font-weight: 700;
+            color: var(--text-2);
+            margin-bottom: 4px;
+        }
+
+        .edit-input {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: .76rem;
+            outline: none;
+            font-family: ui-monospace, monospace;
+            background: #fff;
+        }
+
+        .edit-input:focus {
+            border-color: var(--warning);
+            box-shadow: 0 0 0 3px var(--warning-soft);
+        }
+
+        .edit-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* ========== SPINNER ========== */
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid rgba(37, 99, 235, .2);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin .7s linear infinite;
+            margin-left: 4px;
+            flex: none;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ========== RESPONSIVE ========== */
+        @media (max-width: 1100px) {
+            .roles-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 900px) {
+            body {
+                padding: 8px;
+            }
+
+            .brand h1 {
+                font-size: .82rem;
+                max-width: 60vw;
+            }
+
+            .topbar {
+                position: static;
+            }
+
+            .authority-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+
+        <!-- ============ TOPBAR ============ -->
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-icon"><i class="fas fa-cog"></i></div>
+                <div>
+                    <h1>Admin - إدارة الصيانة والصفحات</h1>
+                    <span class="sub">ضوابط عمر العداد، العدادات المكررة، والصفحات المسموحة</span>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <span id="sessionTimer" class="chip">5:00</span>
+                <a href="Control_Maint.html" class="btn btn-top btn-sm">
+                    <i class="fas fa-arrow-right"></i> رجوع
+                </a>
+            </div>
+        </header>
+
+        <!-- ============ 0. MAINTENANCE USERS & PASSWORDS ============ -->
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fas fa-users-gear"></i> عرض وتعديل أسماء المستخدمين وكلمات المرور (الصيانة)</h2>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn btn-ghost btn-sm" type="button" id="btnToggleMaintSecrets">
+                        <i class="fas fa-eye"></i> <span id="toggleMaintSecretsLabel">إظهار الكلمات</span>
+                    </button>
+                    <button class="btn btn-ghost btn-sm" type="button" id="btnRefreshMaintUsers">
+                        <i class="fas fa-sync-alt"></i> تحديث
+                    </button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="maintUsersStatus" class="status"></div>
+                <div class="table-wrap" style="max-height:360px">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th style="width:90px">الدور</th>
+                                <th style="width:220px">اسم المستخدم</th>
+                                <th>كلمات المرور</th>
+                                <th style="width:90px; text-align:center">إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody id="maintUsersBody">
+                            <tr>
+                                <td colspan="4" class="loading-cell">
+                                    <span class="spinner"></span> جاري تحميل بيانات المستخدمين…
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ 1. METER AGE & ALLOWED REPEATED METERS ============ -->
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fas fa-sliders"></i> التحكم في عمر العداد والعدادات المسموح بتكرارها</h2>
+            </div>
+            <div class="card-body">
+                <div class="authority-grid">
+                    <div class="authority-box">
+                        <h3><i class="fas fa-hourglass-half"></i> حد عمر العداد المسموح (بالسنوات)</h3>
+                        <p class="hint">العداد الذي يساوي عمره أو يتجاوز الحد المحدد يُرسل إلى أرشيف التكهين؛ ما دون ذلك يُسجل في الصيانة الجديدة.</p>
+
+                        <div class="field">
+                            <label for="archiveAgeThreshold">حد العمر بالسنوات</label>
+                            <select id="archiveAgeThreshold" disabled></select>
+                        </div>
+
+                        <div class="field">
+                            <label for="newAgeThreshold">إضافة / تحديد عمر جديد</label>
+                            <div class="add-age-row">
+                                <input id="newAgeThreshold" type="number" min="1" max="100" step="1" placeholder="اكتب العمر بالسنوات (1 - 100)">
+                                <button class="btn btn-success btn-sm" type="button" id="addAgeBtn" disabled>
+                                    <i class="fas fa-plus"></i> إضافة
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="authority-box">
+                        <h3><i class="fas fa-file-excel"></i> السماح بتكرار العدادات واستيراد قائمة Excel</h3>
+                        <label class="checkbox-line" for="transferDuplicatesToRepeated">
+                            <input id="transferDuplicatesToRepeated" type="checkbox">
+                            <span>السماح بتسجيل العداد المكرر مرة أخرى كـ «صيانة متكررة» إذا كان موجوداً في القائمة المستوردة.</span>
+                        </label>
+
+                        <div class="field">
+                            <label for="repeatedMetersFile">استيراد أرقام العدادات المسموح بتكرارها (Excel / CSV)</label>
+                            <input id="repeatedMetersFile" type="file" accept=".xlsx,.xls,.csv">
+                            <span class="hint"><i class="fas fa-info-circle"></i> يُقرأ عمود أرقام العدادات من الورقة الأولى، ثم اضغط «حفظ الإعدادات».</span>
+                        </div>
+
+                        <p id="repeatedMeterCount" class="hint" aria-live="polite">
+                            لا توجد أرقام في القائمة حالياً.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="authority-actions">
+                    <button class="btn btn-primary" type="button" id="saveAuthorityBtn" disabled>
+                        <i class="fas fa-save"></i> حفظ الإعدادات
+                    </button>
+                </div>
+
+                <div id="authorityStatus" class="status"></div>
+            </div>
+        </section>
+
+        <!-- ============ 2. ROLE PAGES VISIBILITY CONTROL ============ -->
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fas fa-window-restore"></i> التحكم في الصفحات التي تظهر لكل مستخدم / دور</h2>
+            </div>
+            <div class="card-body">
+                <p class="hint">حدد صفحات قائمة Control_Maint التي تظهر لكل دور. تطبق التغييرات عند تسجيل الدخول التالي، ولا تنهي الجلسات الحالية. صفحة «صلاحيات وضوابط الصيانة» تبقى متاحة للمدير حتى لا يفقد التحكم في الصلاحيات.</p>
+                <div class="roles-grid">
+                    <div class="role-page-box">
+                        <h3><i class="fas fa-user-shield"></i> المدير (المدير-التحكم)</h3>
+                        <div class="page-checks" data-role-pages="المدير"></div>
+                    </div>
+                    <div class="role-page-box">
+                        <h3><i class="fas fa-user"></i> المستخدم</h3>
+                        <div class="page-checks" data-role-pages="المستخدم"></div>
+                    </div>
+                    <div class="role-page-box">
+                        <h3><i class="fas fa-industry"></i> الشركة المصنعة</h3>
+                        <div class="page-checks" data-role-pages="الشركة المصنعة"></div>
+                    </div>
+                </div>
+
+                <div class="authority-actions">
+                    <button class="btn btn-primary" type="button" id="saveRolePagesBtn">
+                        <i class="fas fa-save"></i> حفظ الصفحات المسموحة
+                    </button>
+                    <button class="btn btn-ghost" type="button" id="resetRolePagesBtn">
+                        <i class="fas fa-rotate-left"></i> استعادة الافتراضي
+                    </button>
+                </div>
+
+                <div id="rolePagesStatus" class="status"></div>
+            </div>
+        </section>
+
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, get, set, remove, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        /* ============ FIREBASE ============ */
+        const firebaseConfig = {
+            apiKey: "AIzaSyCFXLCWmwrAQIrmRvnus3yJlTpra9Rv69k",
+            authDomain: "trial-85.firebaseapp.com",
+            databaseURL: "https://trial-85-default-rtdb.firebaseio.com",
+            projectId: "trial-85",
+            storageBucket: "trial-85.firebasestorage.app",
+            messagingSenderId: "660343156279",
+            appId: "1:660343156279:web:3275f5d3da7721a35259b2",
+            measurementId: "G-RLMVPCLZW3"
+        };
+
+        const authorityConfig = {
+            apiKey: "AIzaSyAnKRhT5xJTBvsQKpW7e9w-hGSbAQJWTSo",
+            authDomain: "production1-ae85.firebaseapp.com",
+            projectId: "production1-ae85",
+            storageBucket: "production1-ae85.firebasestorage.app",
+            messagingSenderId: "490438031865",
+            appId: "1:490438031865:web:a4a69335989f30cd13a528"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        const authorityApp = initializeApp(authorityConfig, "adminAuthorityApp");
+        const authorityDb = getDatabase(authorityApp);
+
+        const AUTHORITY_PATH = "Maintainance/NAuthority";
+        const ROLE_PAGES_PATH = "Maintainance/NAuthority/rolePages";
+        const DEFAULT_AGE_THRESHOLD = 10;
+        const DEFAULT_AGE_OPTIONS = [10];
+
+        const PAGE_OPTIONS = [
+            { file: "Main_Dashboard_Maint.html", label: "لوحة التحكم الصيانة" },
+            { file: "NEntr_Maint.html", label: "تسجيل دخول عداد الصيانة" },
+            { file: "Com_Recv.html", label: "استلام عدادات الصيانة" },
+            { file: "NRecv_Maint.html", label: "استلام عدادات من الصيانة" },
+            { file: "NPrint_Out_TMaint.html", label: "طباعة تقرير" },
+            { file: "Com_Print_Out_SMaint.html", label: "طباعة تقرير للعداد" },
+            { file: "Re_Print_Out_TMaint.html", label: "اعادة طباعة تقرير" },
+            { file: "Re_Print_Out_SMaint.html", label: "اعادة طباعة تقرير للعداد" },
+            { file: "NMaint_DB.html", label: "رفع عدادات الصيانة" },
+            { file: "NMaint_Authority.html", label: "صلاحيات وضوابط الصيانة" }
+        ];
+        const KNOWN_PAGES = PAGE_OPTIONS.map(page => page.file);
+        const OPERATIONAL_PAGES = KNOWN_PAGES.filter(page => page !== "NMaint_Authority.html");
+        const DEFAULT_ROLE_PAGES = {
+            "المدير": KNOWN_PAGES,
+            "المستخدم": OPERATIONAL_PAGES,
+            "الشركة المصنعة": OPERATIONAL_PAGES
+        };
+
+        /* ============ HELPERS ============ */
+        const $ = id => document.getElementById(id);
+
+        const ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESC_MAP[c]);
+
+        function showStatus(msg, type, targetId) {
+            const el = $(targetId);
+            if (!el) return;
+            el.innerHTML = msg;
+            el.className = `status show ${type}`;
+            clearTimeout(el._t);
+            el._t = setTimeout(() => { el.className = 'status'; }, 5500);
+        }
+
+        /* ============ SESSION TIMER (passive) ============ */
+        const SESSION_MS = 5 * 60 * 1000;
+        let lastActivity = Date.now();
+        const touch = () => { lastActivity = Date.now(); };
+
+        ['click', 'keydown', 'scroll', 'touchstart', 'pointerdown'].forEach(ev =>
+            document.addEventListener(ev, touch, { passive: true })
+        );
+
+        let sessionDead = false;
+        setInterval(() => {
+            if (sessionDead) return;
+            const left = Math.max(0, SESSION_MS - (Date.now() - lastActivity));
+            const m = Math.floor(left / 60000);
+            const s = Math.floor((left % 60000) / 1000);
+            const el = $('sessionTimer');
+            if (el) {
+                el.textContent = `${m}:${String(s).padStart(2, '0')}`;
+                el.classList.toggle('warn', left <= 60000);
+            }
+            if (left <= 0) {
+                sessionDead = true;
+                window.location.href = 'Loggin_Maintainace.html';
+            }
+        }, 1000);
+
+        /* =========================================================
+           MAINTENANCE USERS & PASSWORDS
+        ========================================================= */
+        const MAINT_ROLES = ['المدير-التحكم', 'المستخدم', 'الشركة المصنعة'];
+        let showMaintSecrets = false;
+
+        function getMaintRolePath(role) {
+            if (role === 'المدير-التحكم') {
+                return `auth_sectors/admin/districts/admin/${role}`;
+            }
+            return `auth_sectors/maintenance/districts/${role}`;
+        }
+
+        function extractPasswordsFromNode(nodeVal) {
+            const pwds = [];
+            if (!nodeVal || typeof nodeVal !== 'object') return pwds;
+            for (const [k, v] of Object.entries(nodeVal)) {
+                if (v === true) pwds.push(k);
+            }
+            return pwds;
+        }
+
+        async function fetchMaintUsers() {
+            const tbody = $('maintUsersBody');
+            tbody.innerHTML = '<tr><td colspan="4" class="loading-cell"><span class="spinner"></span> جاري تحميل بيانات المستخدمين…</td></tr>';
+
+            try {
+                const rows = await Promise.all(MAINT_ROLES.map(async (role, idx) => {
+                    const snap = await get(ref(db, getMaintRolePath(role)));
+                    const rawVal = snap.exists() ? snap.val() : null;
+                    let username = role;
+                    let pwds = [];
+
+                    if (rawVal && typeof rawVal === 'object') {
+                        const directPwds = extractPasswordsFromNode(rawVal);
+                        if (directPwds.length > 0) {
+                            pwds = directPwds;
+                        } else {
+                            const entries = Object.entries(rawVal);
+                            if (entries.length > 0) {
+                                username = entries[0][0];
+                                pwds = extractPasswordsFromNode(entries[0][1]);
+                            }
+                        }
+                    }
+
+                    const safeKey = `maint-role-${idx}`;
+                    const pwTags = pwds.length
+                        ? `<div class="pw-list">${pwds.map(p => `<span class="pw-tag">${esc(showMaintSecrets ? p : '••••••••')}</span>`).join('')}</div>`
+                        : `<span class="pw-empty"><i class="fas fa-xmark"></i> غير مسجل</span>`;
+
+                    return `
+                        <tr id="row-${safeKey}">
+                            <td class="code-cell"><span class="num">${idx + 1}</span></td>
+                            <td class="name-cell">${esc(username)}</td>
+                            <td class="pw-cell">
+                                <div class="pw-block">
+                                    <div class="pw-row">
+                                        <span class="pw-label admin">${esc(role)}</span>
+                                        ${pwTags}
+                                    </div>
+                                    <div class="edit-container" id="edit-container-${safeKey}" hidden>
+                                        <div class="edit-field">
+                                            <label><i class="fas fa-user"></i> اسم المستخدم</label>
+                                            <input type="text" class="edit-input" id="edit-maint-user-${safeKey}" value="${esc(username)}">
+                                        </div>
+                                        <div class="edit-field">
+                                            <label><i class="fas fa-key"></i> كلمات المرور (مفصولة بفواصل)</label>
+                                            <input type="text" class="edit-input" id="edit-maint-pwds-${safeKey}" value="${esc(pwds.join(', '))}" placeholder="pass1, pass2">
+                                        </div>
+                                        <div class="edit-actions">
+                                            <button class="btn btn-success btn-xs" type="button" onclick="saveMaintUserEdit('${safeKey}', '${esc(role)}')"><i class="fas fa-check"></i> حفظ</button>
+                                            <button class="btn btn-ghost btn-xs" type="button" onclick="cancelEdit('${safeKey}')"><i class="fas fa-times"></i> إلغاء</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="actions-cell">
+                                <div class="row-actions">
+                                    <button class="icon-btn edit" type="button" title="تعديل" onclick="editUser('${safeKey}')"><i class="fas fa-pen"></i></button>
+                                    <button class="icon-btn delete" type="button" title="حذف" onclick="deleteMaintUser('${esc(role)}', '${esc(username)}')"><i class="fas fa-trash"></i></button>
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                }));
+
+                tbody.innerHTML = rows.join('');
+            } catch (err) {
+                console.error(err);
+                tbody.innerHTML = `<tr><td colspan="4" class="empty-cell">خطأ: ${esc(err.message)}</td></tr>`;
+            }
+        }
+
+        window.editUser = function (dId) {
+            document.querySelectorAll('.edit-container').forEach(el => el.hidden = true);
+            document.querySelectorAll('tbody tr').forEach(el => el.classList.remove('edit-mode'));
+            const c = $(`edit-container-${dId}`);
+            if (c) c.hidden = false;
+            const r = $(`row-${dId}`);
+            if (r) r.classList.add('edit-mode');
+            touch();
+        };
+
+        window.cancelEdit = function (dId) {
+            const c = $(`edit-container-${dId}`);
+            if (c) c.hidden = true;
+            const r = $(`row-${dId}`);
+            if (r) r.classList.remove('edit-mode');
+        };
+
+        window.saveMaintUserEdit = async function (safeKey, role) {
+            const newUsername = $(`edit-maint-user-${safeKey}`).value.trim() || role;
+            const rawPwds = $(`edit-maint-pwds-${safeKey}`).value.trim();
+            const pwdList = rawPwds.split(',').map(p => p.trim()).filter(Boolean);
+
+            if (!pwdList.length) {
+                showStatus('يرجى إدخال كلمة مرور واحدة على الأقل', 'error', 'maintUsersStatus');
+                return;
+            }
+
+            try {
+                const basePath = getMaintRolePath(role);
+                await remove(ref(db, basePath));
+
+                const pwdMap = {};
+                pwdList.forEach(p => { pwdMap[p] = true; });
+
+                if (newUsername === role) {
+                    await set(ref(db, basePath), pwdMap);
+                } else {
+                    const safeUserKey = newUsername.replace(/[.#$[\]/]/g, '_');
+                    await set(ref(db, `${basePath}/${safeUserKey}`), pwdMap);
+                }
+
+                showStatus(`✅ تم حفظ بيانات (${role} — ${newUsername}) بنجاح`, 'success', 'maintUsersStatus');
+                cancelEdit(safeKey);
+                await fetchMaintUsers();
+            } catch (err) {
+                showStatus('خطأ: ' + err.message, 'error', 'maintUsersStatus');
+            }
+        };
+
+        window.deleteMaintUser = async function (role, username) {
+            if (!confirm(`هل أنت متأكد من حذف بيانات (${role} - ${username})؟`)) return;
+            try {
+                await remove(ref(db, getMaintRolePath(role)));
+                showStatus(`✅ تم حذف بيانات (${role})`, 'success', 'maintUsersStatus');
+                await fetchMaintUsers();
+            } catch (err) {
+                showStatus('خطأ: ' + err.message, 'error', 'maintUsersStatus');
+            }
+        };
+
+        $('btnToggleMaintSecrets').addEventListener('click', async () => {
+            showMaintSecrets = !showMaintSecrets;
+            $('toggleMaintSecretsLabel').textContent = showMaintSecrets ? 'إخفاء الكلمات' : 'إظهار الكلمات';
+            $('btnToggleMaintSecrets').querySelector('i').className = showMaintSecrets ? 'fas fa-eye-slash' : 'fas fa-eye';
+            await fetchMaintUsers();
+            touch();
+        });
+
+        $('btnRefreshMaintUsers').addEventListener('click', async () => {
+            await fetchMaintUsers();
+            touch();
+        });
+
+        /* =========================================================
+           METER AGE THRESHOLD & ALLOWED REPEATED METERS
+        ========================================================= */
+        let ageThresholdOptions = DEFAULT_AGE_OPTIONS.slice();
+        let savedAgeThreshold = DEFAULT_AGE_THRESHOLD;
+        let allowedRepeatedMeterNumbers = [];
+
+        function populateAgeSelect(options, selectedAge) {
+            const select = $('archiveAgeThreshold');
+            select.replaceChildren();
+            for (const age of options) {
+                select.add(new Option(`${age} ${age === 1 ? 'سنة' : 'سنوات'}`, String(age)));
+            }
+            select.value = String(selectedAge);
+        }
+
+        function normalizeSavedMeterNumbers(value) {
+            if (value == null) return [];
+            const rawList = Array.isArray(value)
+                ? value
+                : (typeof value === 'object' ? Object.values(value) : []);
+            return [...new Set(
+                rawList
+                    .map(item => String(item ?? '').trim())
+                    .filter(item => /^\d+$/.test(item))
+            )];
+        }
+
+        function extractMeterNumbersFromSheet(sheet) {
+            const rows = XLSX.utils.sheet_to_json(sheet, {
+                header: 1,
+                defval: '',
+                raw: false
+            });
+            if (!rows.length) return [];
+
+            const headers = rows[0].map(v => String(v ?? '').trim());
+            const indexCols = new Set();
+            const meterCols = new Set();
+
+            headers.forEach((header, idx) => {
+                if (/^(index|idx|serial(?:\s*no\.?)?|row|تسلسل|مسلسل)$/i.test(header)) {
+                    indexCols.add(idx);
+                } else if (/^(mno|meter(?:\s*(?:no|number|#))?|رقم\s*العداد)$/i.test(header) || /^\d+$/.test(header)) {
+                    meterCols.add(idx);
+                }
+            });
+
+            const targetCols = meterCols.size > 0
+                ? [...meterCols]
+                : headers.map((_, idx) => idx).filter(idx => !indexCols.has(idx));
+
+            const numbers = [];
+            rows.forEach(row => {
+                targetCols.forEach(idx => {
+                    const val = String(row[idx] ?? '').trim();
+                    if (/^\d+$/.test(val)) numbers.push(val);
+                });
+            });
+
+            return [...new Set(numbers)];
+        }
+
+        function updateRepeatedMeterCountLabel() {
+            $('repeatedMeterCount').textContent = allowedRepeatedMeterNumbers.length === 0
+                ? 'لا توجد أرقام في القائمة حالياً.'
+                : `عدد الأرقام المسموح بتكرارها في القائمة: ${allowedRepeatedMeterNumbers.length}`;
+        }
+
+        async function loadAuthoritySettings() {
+            try {
+                const snap = await get(ref(authorityDb, AUTHORITY_PATH));
+                const settings = snap.exists() ? snap.val() : {};
+
+                $('transferDuplicatesToRepeated').checked = settings.transferDuplicatesToRepeated === true;
+                allowedRepeatedMeterNumbers = normalizeSavedMeterNumbers(settings.allowedRepeatedMeterNumbers);
+                updateRepeatedMeterCountLabel();
+
+                if (Array.isArray(settings.ageThresholdOptions) && settings.ageThresholdOptions.length > 0) {
+                    const parsed = [...new Set(settings.ageThresholdOptions.map(Number))].filter(
+                        age => Number.isInteger(age) && age >= 1 && age <= 100
+                    );
+                    if (parsed.length > 0) {
+                        ageThresholdOptions = parsed.sort((a, b) => a - b);
+                    }
+                }
+
+                const thresholdCandidate = Number(settings.archiveAgeThreshold);
+                const threshold = (Number.isInteger(thresholdCandidate) && ageThresholdOptions.includes(thresholdCandidate))
+                    ? thresholdCandidate
+                    : ageThresholdOptions[0];
+
+                savedAgeThreshold = threshold;
+                populateAgeSelect(ageThresholdOptions, threshold);
+
+                $('archiveAgeThreshold').disabled = false;
+                $('addAgeBtn').disabled = false;
+                $('saveAuthorityBtn').disabled = false;
+            } catch (err) {
+                console.error(err);
+                showStatus('خطأ في تحميل إعدادات العمر والعدادات المكررة: ' + err.message, 'error', 'authorityStatus');
+            }
+        }
+
+        async function saveAuthoritySettings(nextOptions, nextThreshold) {
+            $('saveAuthorityBtn').disabled = true;
+            $('addAgeBtn').disabled = true;
+            showStatus('<span class="spinner"></span> جاري حفظ الإعدادات…', 'info', 'authorityStatus');
+
+            try {
+                await update(ref(authorityDb, AUTHORITY_PATH), {
+                    archiveAgeThreshold: nextThreshold,
+                    ageThresholdOptions: nextOptions,
+                    transferDuplicatesToRepeated: $('transferDuplicatesToRepeated').checked,
+                    allowedRepeatedMeterNumbers
+                });
+                ageThresholdOptions = nextOptions.slice();
+                savedAgeThreshold = nextThreshold;
+                populateAgeSelect(ageThresholdOptions, savedAgeThreshold);
+                showStatus(
+                    `✅ تم حفظ حد العمر (${savedAgeThreshold} سنوات) وقائمة العدادات المسموح بتكرارها (${allowedRepeatedMeterNumbers.length})`,
+                    'success',
+                    'authorityStatus'
+                );
+            } catch (err) {
+                console.error(err);
+                showStatus('خطأ أثناء الحفظ: ' + err.message, 'error', 'authorityStatus');
+            } finally {
+                $('saveAuthorityBtn').disabled = false;
+                $('addAgeBtn').disabled = false;
+            }
+        }
+
+        $('addAgeBtn').addEventListener('click', async () => {
+            const age = Number($('newAgeThreshold').value);
+            if (!Number.isInteger(age) || age < 1 || age > 100) {
+                showStatus('أدخل عمراً صحيحاً بين 1 و 100 سنة', 'error', 'authorityStatus');
+                return;
+            }
+            const nextOptions = [...new Set([...ageThresholdOptions, age])].sort((a, b) => a - b);
+            $('newAgeThreshold').value = '';
+            await saveAuthoritySettings(nextOptions, age);
+            touch();
+        });
+
+        $('archiveAgeThreshold').addEventListener('change', async (e) => {
+            const age = Number(e.target.value);
+            if (!Number.isInteger(age) || !ageThresholdOptions.includes(age)) return;
+            await saveAuthoritySettings(ageThresholdOptions, age);
+            touch();
+        });
+
+        $('repeatedMetersFile').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const wb = XLSX.read(await file.arrayBuffer(), { type: 'array', raw: false });
+                const firstSheet = wb.SheetNames?.[0];
+                if (!firstSheet) throw new Error('الملف لا يحتوي على أوراق عمل');
+
+                const numbers = extractMeterNumbersFromSheet(wb.Sheets[firstSheet]);
+                if (!numbers.length) throw new Error('لم يتم العثور على أرقام عدادات في الورقة الأولى');
+
+                allowedRepeatedMeterNumbers = numbers;
+                updateRepeatedMeterCountLabel();
+                showStatus(`تم استيراد ${numbers.length} رقم عداد — اضغط «حفظ الإعدادات» لتطبيق القائمة`, 'info', 'authorityStatus');
+            } catch (err) {
+                console.error(err);
+                showStatus('تعذر استيراد الملف: ' + err.message, 'error', 'authorityStatus');
+            } finally {
+                e.target.value = '';
+                touch();
+            }
+        });
+
+        $('saveAuthorityBtn').addEventListener('click', async () => {
+            const selectedAge = Number($('archiveAgeThreshold').value) || savedAgeThreshold;
+            await saveAuthoritySettings(ageThresholdOptions, selectedAge);
+            touch();
+        });
+
+        /* =========================================================
+           ROLE PAGES VISIBILITY CONTROL
+        ========================================================= */
+        const TARGET_ROLES = ['المدير', 'المستخدم', 'الشركة المصنعة'];
+
+        function renderRolePageOptions() {
+            TARGET_ROLES.forEach(role => {
+                const container = document.querySelector(`[data-role-pages="${role}"]`);
+                if (!container) return;
+
+                container.replaceChildren();
+                PAGE_OPTIONS.forEach(page => {
+                    const label = document.createElement('label');
+                    label.className = 'checkbox-line';
+                    const checkbox = document.createElement('input');
+                    checkbox.type = 'checkbox';
+                    checkbox.value = page.file;
+                    if (role === 'المدير' && page.file === 'NMaint_Authority.html') {
+                        checkbox.checked = true;
+                        checkbox.disabled = true;
+                    }
+                    const text = document.createElement('span');
+                    text.textContent = page.label;
+                    label.append(checkbox, text);
+                    container.appendChild(label);
+                });
+            });
+        }
+
+        function applyRolePagesToUI(rolePagesMap) {
+            TARGET_ROLES.forEach(role => {
+                const savedPages = rolePagesMap && rolePagesMap[role];
+                const pages = Array.isArray(savedPages)
+                    ? savedPages.map(page => String(page).trim()).filter(page => KNOWN_PAGES.includes(page))
+                    : DEFAULT_ROLE_PAGES[role];
+                const effectivePages = Array.isArray(savedPages) && savedPages.length && !pages.length
+                    ? DEFAULT_ROLE_PAGES[role]
+                    : pages;
+                if (role === 'المدير' && !effectivePages.includes('NMaint_Authority.html')) {
+                    effectivePages.push('NMaint_Authority.html');
+                }
+
+                const container = document.querySelector(`[data-role-pages="${role}"]`);
+                if (container) {
+                    container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+                        cb.checked = effectivePages.includes(cb.value);
+                    });
+                }
+            });
+        }
+
+        function collectRolePagesFromUI() {
+            const result = {};
+            TARGET_ROLES.forEach(role => {
+                const selected = [];
+                const container = document.querySelector(`[data-role-pages="${role}"]`);
+                if (container) {
+                    container.querySelectorAll('input[type="checkbox"]:checked').forEach(cb => {
+                        selected.push(cb.value.trim());
+                    });
+                }
+
+                result[role] = [...new Set(selected)];
+            });
+            return result;
+        }
+
+        async function loadRolePages() {
+            try {
+                const snap = await get(ref(authorityDb, ROLE_PAGES_PATH));
+                applyRolePagesToUI(snap.exists() ? snap.val() : DEFAULT_ROLE_PAGES);
+            } catch (err) {
+                console.error(err);
+                applyRolePagesToUI(DEFAULT_ROLE_PAGES);
+                showStatus('تعذر تحميل الصفحات المسموحة: ' + err.message, 'error', 'rolePagesStatus');
+            }
+        }
+
+        $('saveRolePagesBtn').addEventListener('click', async () => {
+            const payload = collectRolePagesFromUI();
+            $('saveRolePagesBtn').disabled = true;
+            showStatus('<span class="spinner"></span> جاري حفظ الصفحات المسموحة…', 'info', 'rolePagesStatus');
+            try {
+                await set(ref(authorityDb, ROLE_PAGES_PATH), payload);
+                showStatus('✅ تم حفظ الصفحات المسموحة لكل دور بنجاح', 'success', 'rolePagesStatus');
+            } catch (err) {
+                console.error(err);
+                showStatus('خطأ أثناء حفظ الصفحات: ' + err.message, 'error', 'rolePagesStatus');
+            } finally {
+                $('saveRolePagesBtn').disabled = false;
+                touch();
+            }
+        });
+
+        $('resetRolePagesBtn').addEventListener('click', async () => {
+            applyRolePagesToUI(DEFAULT_ROLE_PAGES);
+            $('resetRolePagesBtn').disabled = true;
+            showStatus('<span class="spinner"></span> جاري استعادة الصفحات الافتراضية…', 'info', 'rolePagesStatus');
+            try {
+                await set(ref(authorityDb, ROLE_PAGES_PATH), DEFAULT_ROLE_PAGES);
+                showStatus('✅ تم استعادة الصفحات الافتراضية لكل دور', 'success', 'rolePagesStatus');
+            } catch (err) {
+                console.error(err);
+                showStatus('خطأ أثناء الاستعادة: ' + err.message, 'error', 'rolePagesStatus');
+            } finally {
+                $('resetRolePagesBtn').disabled = false;
+                touch();
+            }
+        });
+
+        /* ============ BOOT ============ */
+        setTimeout(() => {
+            renderRolePageOptions();
+            fetchMaintUsers();
+            loadAuthoritySettings();
+            loadRolePages();
+        }, 300);
+    </script>
+</body>
+
+</html>

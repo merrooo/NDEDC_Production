@@ -20,6 +20,7 @@
       --accent-soft: rgba(79, 70, 229, 0.08);
       --success: #059669;
       --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.08);
       --text-main: #0f172a;
       --text-sub: #64748b;
       --border: #e2e8f0;
@@ -89,14 +90,17 @@
     .sidebar::-webkit-scrollbar {
       width: 6px;
     }
+
     .sidebar::-webkit-scrollbar-track {
       background: transparent;
       margin: 10px 0;
     }
+
     .sidebar::-webkit-scrollbar-thumb {
       background: var(--border);
       border-radius: 4px;
     }
+
     .sidebar::-webkit-scrollbar-thumb:hover {
       background: var(--border-strong);
     }
@@ -105,6 +109,14 @@
       height: 1px;
       background: var(--border);
       margin: 4px 0;
+      flex-shrink: 0;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
       flex-shrink: 0;
     }
 
@@ -144,6 +156,17 @@
     .nav-btn.active:hover {
       background: var(--accent-hover);
       border-color: var(--accent-hover);
+    }
+
+    .nav-btn.logout-btn {
+      color: var(--danger);
+      border-color: rgba(220, 38, 38, 0.2);
+    }
+
+    .nav-btn.logout-btn:hover {
+      background: var(--danger-soft);
+      color: #b91c1c;
+      border-color: rgba(220, 38, 38, 0.4);
     }
 
     .nav-btn .icon {
@@ -240,6 +263,7 @@
     }
 
     .iframe-wrapper {
+      position: relative;
       flex: 1;
       width: 100%;
       height: 100%;
@@ -257,6 +281,22 @@
       display: block;
     }
 
+    .page-status {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--card);
+      color: var(--text-sub);
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .page-status[hidden] {
+      display: none;
+    }
+
     /* =========================================
        RESPONSIVE
        ========================================= */
@@ -265,19 +305,23 @@
         padding: 10px;
         gap: 10px;
       }
+
       .sidebar {
         width: 56px;
         padding: 8px 4px;
       }
+
       .sidebar:hover {
         width: 200px;
       }
+
       .nav-btn {
         height: 42px;
         padding: 0 10px;
         gap: 10px;
         font-size: 18px;
       }
+
       .card {
         padding: 10px;
       }
@@ -300,6 +344,14 @@
 
       <div id="excel-tools"></div>
 
+      <div class="sidebar-footer">
+        <div class="divider"></div>
+        <button type="button" id="logoutBtn" class="nav-btn logout-btn" title="تسجيل خروج">
+          <span class="icon" aria-hidden="true">🚪</span>
+          <span class="label">تسجيل خروج</span>
+        </button>
+      </div>
+
     </aside>
 
     <!-- MAIN CONTENT -->
@@ -307,10 +359,11 @@
 
       <section class="card active" id="card-text">
         <div class="card-header">
-          <span class="card-title" id="excel-tool-title">تسجيل صيانة عداد</span>
+          <span class="card-title" id="excel-tool-title">استلام عدادات الصيانة</span>
         </div>
         <div class="iframe-wrapper">
-          <iframe id="excel-tool-frame" src="Entr_Maint.html" title="تسجيل صيانة عداد"></iframe>
+          <iframe id="excel-tool-frame" src="about:blank" title="صفحة الصيانة"></iframe>
+          <div class="page-status" id="pageStatus" role="status" aria-live="polite">جاري تحميل الصفحات المسموحة...</div>
         </div>
       </section>
 
@@ -319,48 +372,160 @@
   </div>
 
   <script>
-    /* =========================================
-       SIDEBAR NAVIGATION
-       ========================================= */
     const tools = [
-      { file: 'Entr_Maint.html', label: 'تسجيل دخول عداد الصيانة', icon: '📝' },
-      { file: 'Com_Recv.html', label: 'العدادات المرسلة للصيانة (الشركة المصنعة)', icon: '📤' },
-      { file: 'Com_Maint.html', label: 'استلام عدادات الصيانة', icon: '📥' },
-      { file: 'R_Entr_Maint.html', label: 'استعلام صيانة العدادات', icon: '🔎' },
-      { file: 'R_Reciver_Maint.html', label: 'استعلام عن صيانة عدادات داخل الهندسة', icon: '🔍' },
-      { file: 'R_Com_Recv.html', label: 'تقرير العدادات المجهزة للإرسال للصيانة', icon: '📋' },
-      { file: 'R_Com_Maint.html', label: 'تقرير العدادات المستلمة من الصيانة', icon: '📄' },
-      { file: 'Print_Out_TMaint.html', label: 'تسليم تقارير عدادات الصيانة (الشركة)', icon: '🖨️' },
-      { file: 'Re_Print_Out_TMaint.html', label: 'التقرير المجمع للصيانة', icon: '📑' },
-      { file: 'Print_Out_SMaint.html', label: 'التقرير الفني للصيانة', icon: '🧾' },
-      { file: 'Re_Print_Out_SMaint.html', label: 'أرشيف التقرير الفني للصيانة', icon: '🗂️' },
-      { file: 'Com_DB.html', label: 'قاعدة بيانات الصيانة', icon: '🗃️' },
       { file: 'Main_Dashboard_Maint.html', label: 'لوحة التحكم الصيانة', icon: '📊' },
+      { file: 'NEntr_Maint.html', label: 'تسجيل دخول عداد الصيانة', icon: '📝' },
+      { file: 'Com_Recv.html', label: 'استلام عدادات الصيانة', icon: '📥' },
+      { file: 'NRecv_Maint.html', label: 'استلام عدادات من الصيانة', icon: '📦' },
+      { file: 'NPrint_Out_TMaint.html', label: 'طباعة تقرير', icon: '🖨️' },
+      { file: 'Com_Print_Out_SMaint.html', label: 'طباعة تقرير للعداد', icon: '🧾' },
+      { file: 'Re_Print_Out_TMaint.html', label: 'اعادة طباعة تقرير', icon: '📑' },
+      { file: 'Re_Print_Out_SMaint.html', label: 'اعادة طباعة تقرير للعداد', icon: '🗂️' },
+      { file: 'NMaint_DB.html', label: 'رفع عدادات الصيانة', icon: '🗃️' },
+      { file: 'NMaint_Authority.html', label: 'صلاحيات وضوابط الصيانة', icon: '🛡️' },
     ];
     const toolsContainer = document.getElementById('excel-tools');
     const toolFrame = document.getElementById('excel-tool-frame');
     const toolTitle = document.getElementById('excel-tool-title');
+    const pageStatus = document.getElementById('pageStatus');
 
-    tools.forEach((tool, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = `nav-btn${index === 0 ? ' active' : ''}`;
-      button.title = tool.label;
-      button.setAttribute('aria-current', index === 0 ? 'page' : 'false');
-      button.innerHTML = `<span class="icon">${tool.icon}</span><span class="label">${tool.label}</span>`;
-      button.addEventListener('click', () => {
-        toolsContainer.querySelectorAll('.nav-btn').forEach(navButton => {
-          navButton.classList.remove('active');
-          navButton.setAttribute('aria-current', 'false');
-        });
-        button.classList.add('active');
-        button.setAttribute('aria-current', 'page');
-        toolFrame.src = tool.file;
-        toolFrame.title = tool.label;
-        toolTitle.textContent = tool.label;
+    function showPageStatus(message) {
+      pageStatus.textContent = message;
+      pageStatus.hidden = false;
+      toolsContainer.replaceChildren();
+      toolFrame.src = 'about:blank';
+      toolTitle.textContent = 'الصفحات المسموحة';
+    }
+
+    function openTool(tool, selectedButton) {
+      toolsContainer.querySelectorAll('.nav-btn').forEach(navButton => {
+        navButton.classList.remove('active');
+        navButton.setAttribute('aria-current', 'false');
       });
-      toolsContainer.appendChild(button);
+      selectedButton.classList.add('active');
+      selectedButton.setAttribute('aria-current', 'page');
+      toolFrame.src = tool.file;
+      toolFrame.title = tool.label;
+      toolTitle.textContent = tool.label;
+      pageStatus.hidden = true;
+    }
+
+    function renderTools(allowedPages) {
+      const visibleTools = tools.filter(tool => allowedPages.includes(tool.file));
+      toolsContainer.replaceChildren();
+
+      visibleTools.forEach((tool, index) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = `nav-btn${index === 0 ? ' active' : ''}`;
+        button.title = tool.label;
+        button.setAttribute('aria-current', index === 0 ? 'page' : 'false');
+
+        const icon = document.createElement('span');
+        icon.className = 'icon';
+        icon.setAttribute('aria-hidden', 'true');
+        icon.textContent = tool.icon;
+        const label = document.createElement('span');
+        label.className = 'label';
+        label.textContent = tool.label;
+        button.append(icon, label);
+        button.addEventListener('click', () => openTool(tool, button));
+        toolsContainer.appendChild(button);
+      });
+
+      if (visibleTools.length) {
+        openTool(visibleTools[0], toolsContainer.querySelector('.nav-btn'));
+      } else {
+        showPageStatus('لا توجد صفحات مسموحة لهذا المستخدم. يرجى التواصل مع المدير.');
+      }
+    }
+
+    function getAllowedPagesFromSession() {
+      let session;
+      try {
+        session = JSON.parse(sessionStorage.getItem('maint_auth') || 'null');
+      } catch (error) {
+        throw new Error('تعذر قراءة جلسة المستخدم.');
+      }
+
+      if (!session || typeof session.user !== 'string') {
+        window.location.replace('Loggin_Maintainace.html');
+        return null;
+      }
+
+      let role;
+      if (session.user === 'المدير-التحكم') {
+        role = 'المدير';
+      } else if (session.user === 'المستخدم' || session.user === 'الشركة المصنعة') {
+        role = session.user;
+      } else {
+        window.location.replace('Loggin_Maintainace.html');
+        return null;
+      }
+
+      if (!Array.isArray(session.allowedPages)) {
+        window.location.replace('Loggin_Maintainace.html');
+        return null;
+      }
+
+      const allowedPages = [...new Set(session.allowedPages.filter(page =>
+        typeof page === 'string' && tools.some(tool => tool.file === page)
+      ))];
+      if (role === 'المدير' && !allowedPages.includes('NMaint_Authority.html')) {
+        allowedPages.push('NMaint_Authority.html');
+      }
+      return allowedPages;
+    }
+
+    function signOutAndRedirect() {
+      try {
+        sessionStorage.removeItem('maint_auth');
+        localStorage.removeItem('maint_auth');
+      } catch (_) {}
+      window.location.href = 'Loggin_Maintainace.html';
+    }
+
+    /* =========================================
+       5-MINUTE INACTIVITY AUTO LOGOUT
+       ========================================= */
+    const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+    let idleTimerId = null;
+
+    function resetIdleTimer() {
+      if (idleTimerId) clearTimeout(idleTimerId);
+      idleTimerId = setTimeout(signOutAndRedirect, IDLE_TIMEOUT_MS);
+    }
+
+    ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
+      window.addEventListener(evt, resetIdleTimer, { passive: true });
     });
+
+    toolFrame.addEventListener('load', () => {
+      resetIdleTimer();
+      try {
+        const iframeWin = toolFrame.contentWindow;
+        if (iframeWin) {
+          ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart', 'click'].forEach(evt => {
+            iframeWin.addEventListener(evt, resetIdleTimer, { passive: true });
+          });
+        }
+      } catch (_) {
+        // Cross-origin frame fallback handled by parent events
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', signOutAndRedirect);
+    resetIdleTimer();
+
+    let allowedPages = null;
+    try {
+      allowedPages = getAllowedPagesFromSession();
+    } catch (error) {
+      console.error(error);
+      showPageStatus('تعذر التحقق من جلسة المستخدم. يرجى تسجيل الدخول من جديد.');
+    }
+
+    if (allowedPages) renderTools(allowedPages);
   </script>
 
 </body>
