@@ -4,706 +4,1110 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ultimate Data Studio | Advanced Analytics</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
-    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-    <script src="https://code.jquery.com/jquery-3.7.0.js"></script>
-    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
-
+    <title>Multi-Column Unique Counter</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { colors: { brand: { 50: '#f0f9ff', 100: '#e0f2fe', 500: '#0ea5e9', 600: '#0284c7', 700: '#0369a1' } } } }
+        }
+    </script>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { background: #f1f5f9; font-family: 'Plus Jakarta Sans', sans-serif; padding: 1.5rem; color: #0f172a; }
-        .main-container { max-width: 1600px; margin: 0 auto; }
-        .studio-header {
-            background: #6FDEFA; border-radius: 24px; padding: 1rem 2rem; margin-bottom: 1.8rem;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03); display: flex; justify-content: space-between;
-            align-items: center; flex-wrap: wrap; gap: 1rem; border: 1px solid #e2e8f0;
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.03); border-radius: 9999px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+        .dark .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .totals-row { background: linear-gradient(90deg, #f0f9ff 0%, #e0f2fe 100%); border-top: 2px solid #0ea5e9; }
+        .dark .totals-row { background: linear-gradient(90deg, #082f49 0%, #0c4a6e 100%); border-top: 2px solid #0ea5e9; }
+        .totals-row td { font-weight: 700 !important; }
+        .pivot-col-header { position: relative; padding-right: 20px; }
+        .pivot-col-header .remove-pivot-btn {
+            position: absolute; top: 4px; right: 2px; width: 16px; height: 16px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 9999px; background: rgba(239, 68, 68, 0.1); color: #ef4444;
+            opacity: 0; transition: opacity 0.15s ease; cursor: pointer;
         }
-        .logo-area h1 {
-            font-size: 1.7rem; font-weight: 800; background: linear-gradient(135deg, #2563eb, #7c3aed);
-            -webkit-background-clip: text; background-clip: text; color: transparent; margin: 0;
+        .pivot-col-header:hover .remove-pivot-btn { opacity: 1; }
+        .pivot-col-header .remove-pivot-btn:hover { background: #ef4444; color: white; }
+        .removed-pivot-badge {
+            display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px;
+            background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c;
+            border-radius: 9999px; font-size: 10px; font-weight: 600;
+            cursor: pointer; transition: all 0.15s ease;
         }
-        .upload-area { background: #f8fafc; border-radius: 60px; padding: 8px 20px; cursor: pointer; border: 1px solid #cbd5e1; transition: all 0.2s; font-weight: 600; }
-        .upload-area:hover { background: #eef2ff; border-color: #2563eb; }
-        .btn-group-custom { display: flex; gap: 12px; flex-wrap: wrap; }
-        .btn-studio { padding: 8px 20px; border-radius: 40px; font-weight: 600; font-size: 0.85rem; border: none; background: white; border: 1px solid #cbd5e1; transition: 0.2s; }
-        .btn-primary-custom { background: #2563eb; color: white; border: none; }
-        .btn-primary-custom:hover { background: #1d4ed8; transform: translateY(-1px); }
-        .btn-outline-custom:hover { background: #f1f5f9; }
-        
-        .dashboard-split { display: flex; gap: 1.5rem; flex-wrap: wrap; }
-        .filters-panel { flex: 1.2; min-width: 320px; background: white; border-radius: 24px; padding: 1.2rem; border: 1px solid #e2e8f0; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02); height: fit-content; max-height: 85vh; overflow-y: auto; }
-        .main-table-panel { flex: 2.2; min-width: 500px; background: white; border-radius: 24px; padding: 1.2rem; border: 1px solid #e2e8f0; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.02); }
-        .pivot-panel { margin-top: 1.8rem; background: white; border-radius: 24px; padding: 1.2rem; border: 1px solid #e2e8f0; }
-        
-        .section-title { font-weight: 800; font-size: 1.1rem; margin-bottom: 1rem; padding-bottom: 0.5rem; border-bottom: 3px solid #e2e8f0; display: flex; align-items: center; gap: 8px; }
-        .filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; }
-        .filter-card-compact { background: #f8fafc; border-radius: 16px; padding: 0.8rem; border: 1px solid #e2e8f0; }
-        .filter-card-compact h6 { font-weight: 800; font-size: 0.75rem; color: #2563eb; margin-bottom: 8px; }
-        .filter-list-compact { max-height: 200px; overflow-y: auto; }
-        .filter-item-compact { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; padding: 3px 5px; cursor: pointer; border-radius: 8px; }
-        .filter-item-compact:hover { background: #eef2ff; }
-        .filter-item-compact.disabled { opacity: 0.3; pointer-events: none; }
-        .filter-item-compact input { width: 14px; height: 14px; margin: 0; }
-        .badge-count { margin-left: auto; font-size: 0.65rem; background: #e2e8f0; padding: 0px 6px; border-radius: 20px; }
-        
-        .builder-row { display: flex; gap: 12px; margin-bottom: 10px; align-items: center; background: #f8fafc; padding: 10px; border-radius: 12px; border: 1px solid #e2e8f0; }
-        .builder-row select, .builder-row input { padding: 8px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 0.85rem; }
-        .btn-icon { background: none; border: none; cursor: pointer; color: #ef4444; font-size: 1.1rem; }
-        
-        .summary-output { margin-top: 20px; }
-        .filter-status-bar { background: #fef9c3; padding: 8px 12px; border-radius: 16px; margin-top: 10px; font-size: 0.75rem; }
-        .stats-badge-sm { background: #e2e8f0; border-radius: 40px; padding: 4px 12px; font-size: 0.7rem; }
-        .table-wrap { overflow-x: auto; }
-        .dataTable td, .dataTable th { font-size: 0.8rem; }
-        .note-sim { background: #eef2ff; border-radius: 12px; padding: 6px 12px; font-size: 0.7rem; display: inline-block; margin-top: 6px; }
+        .removed-pivot-badge:hover { background: #fee2e2; border-color: #fca5a5; }
+        .dark .removed-pivot-badge { background: #450a0a; border-color: #7f1d1d; color: #fca5a5; }
+        .dark .removed-pivot-badge:hover { background: #7f1d1d; }
+        .metric-pill { display: inline-flex; align-items: center; gap: 4px; }
+        .metric-dot { width: 7px; height: 7px; border-radius: 9999px; display: inline-block; }
     </style>
 </head>
 
-<body>
-    <div class="main-container">
-        <div class="studio-header">
-            <div class="logo-area">
-                <h1><i class="fas fa-chalkboard-user me-2" style="color:#2563eb"></i> Pivot Studio Pro</h1>
+<body class="bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200">
+
+    <header class="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+        <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="p-2.5 bg-brand-500/10 text-brand-600 dark:text-brand-500 rounded-xl">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight">Multi-Column Unique Counter</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Hierarchical & Grouped Frequency Analyzer</p>
+                </div>
             </div>
-            <div class="btn-group-custom">
-                <div class="upload-area" id="globalUploadBtn"><i class="fas fa-upload me-2"></i> Upload Excel/CSV <input type="file" id="masterFileInput" accept=".xlsx, .xls, .csv" style="display:none"></div>
-                <button id="clearAllGlobalFilters" class="btn-studio btn-outline-custom"><i class="fas fa-eraser"></i> Clear Filters</button>
-                <button id="applyFiltersToTableBtn" class="btn-studio btn-primary-custom"><i class="fas fa-filter"></i> Apply to Table</button>
+            <div class="flex items-center space-x-2 sm:space-x-3">
+                <button id="themeToggleBtn" title="Toggle Theme"
+                    class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition">
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                </button>
+                <button id="uploadNewBtn"
+                    class="hidden px-3.5 py-2 text-xs font-semibold rounded-xl bg-brand-600 hover:bg-brand-700 text-white transition items-center space-x-1.5 shadow-sm">
+                    <i data-lucide="file-plus" class="w-3.5 h-3.5"></i><span>Upload New File</span>
+                </button>
+                <button id="resetAppBtn"
+                    class="hidden px-3.5 py-2 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:hover:bg-red-950/30 dark:hover:border-red-800 text-slate-600 dark:text-slate-300 transition items-center space-x-1.5">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 w-full">
+        <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 pt-6">
+            <div id="alertBanner" class="hidden p-4 rounded-xl border text-sm flex items-start space-x-3 transition-all">
+                <i data-lucide="info" class="w-5 h-5 flex-shrink-0 mt-0.5"></i>
+                <span id="alertMessage" class="flex-1"></span>
+                <button onclick="hideAlert()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
         </div>
 
-        <div class="dashboard-split">
-            <div class="filters-panel">
-                <div class="section-title"><i class="fas fa-project-diagram text-primary"></i> Interactive Filters <span class="badge bg-secondary ms-2" id="activeFilterCount">0 active</span></div>
-                <div id="relationalFilterContainer" class="filter-grid">
-                    <div class="text-muted text-center p-4">Upload a file to see column filters</div>
+        <section id="uploadSection" class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div id="dropzone"
+                class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-brand-500 bg-white dark:bg-slate-800/50 rounded-2xl p-8 sm:p-12 text-center cursor-pointer transition shadow-sm hover:shadow-md group">
+                <input type="file" id="fileInput" accept=".xlsx,.xls,.csv,.tsv,.json,.txt" class="hidden" />
+                <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-brand-50 dark:bg-brand-500/10 text-brand-600 flex items-center justify-center group-hover:scale-110 transition duration-300">
+                    <i data-lucide="file-spreadsheets" class="w-8 h-8"></i>
                 </div>
-                <div id="filterStatusMsg" class="filter-status-bar" style="display:none"></div>
+                <h2 class="text-lg font-semibold mb-1">Upload Data File</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                    Drag & drop or click to browse. Supports Excel (.xlsx, .xls), CSV, TSV, JSON.
+                </p>
             </div>
-            <div class="main-table-panel">
-                <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
-                    <div class="section-title" style="border-bottom: none; margin-bottom:0"><i class="fas fa-table"></i> Dataset Preview</div>
-                    <div class="stats-badge-sm" id="tableStats">Rows: 0</div>
-                </div>
-                <div class="table-wrap">
-                    <table id="mainDataTable" class="table table-sm table-hover w-100"></table>
-                </div>
-                <div class="mt-2 d-flex gap-2">
-                    <button id="exportMainCsv" class="btn-studio btn-outline-custom" style="font-size:0.75rem"><i class="fas fa-download"></i> Export CSV</button>
-                    <button id="exportMainExcel" class="btn-studio btn-primary-custom" style="font-size:0.75rem"><i class="fas fa-file-excel"></i> Export Excel</button>
-                    <button id="clearMainTableFilters" class="btn-studio btn-outline-custom" style="font-size:0.75rem"><i class="fas fa-times-circle"></i> Clear Table Filters</button>
-                </div>
-            </div>
-        </div>
+        </section>
 
-        <!-- ADVANCED ANALYTICS SECTION -->
-        <div class="pivot-panel" id="pivotBuilderSection">
-            <div class="section-title"><i class="fas fa-chart-pie text-success"></i> Advanced Analytics & Aggregation</div>
-            
-            <div class="row">
-                <!-- Dimensions -->
-                <div class="col-md-6 mb-4">
-                    <h6 class="fw-bold text-primary mb-3"><i class="fas fa-layer-group"></i> 1. Group By (Dimensions)</h6>
-                    <div id="dimensionsList"></div>
-                    <button id="addDimensionBtn" class="btn-studio btn-outline-custom mt-2" style="font-size:0.8rem"><i class="fas fa-plus"></i> Add Grouping</button>
+        <section id="workspaceSection" class="hidden flex h-[calc(100vh-4rem)]">
+            <aside class="w-80 flex-shrink-0 bg-white dark:bg-slate-800 border-r border-slate-200 dark:border-slate-700 flex flex-col h-full">
+                <div class="p-4 border-b border-slate-200 dark:border-slate-700">
+                    <h3 class="font-semibold text-sm flex items-center space-x-2">
+                        <i data-lucide="git-merge" class="w-4 h-4 text-brand-500"></i>
+                        <span>Grouping Hierarchy</span>
+                    </h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Click columns to add/remove levels</p>
                 </div>
 
-                <!-- Metrics -->
-                <div class="col-md-6 mb-4">
-                    <h6 class="fw-bold text-success mb-3"><i class="fas fa-calculator"></i> 2. Calculate (Metrics)</h6>
-                    <div id="metricsList"></div>
-                    <button id="addMetricBtn" class="btn-studio btn-outline-custom mt-2" style="font-size:0.8rem"><i class="fas fa-plus"></i> Add Metric</button>
-                </div>
-            </div>
-
-            <div class="d-flex gap-2 flex-wrap mb-3 border-top pt-3">
-                <button id="generatePivotSummaryBtn" class="btn-studio btn-primary-custom"><i class="fas fa-magic"></i> Generate Summary</button>
-                <button id="resetPivotBtn" class="btn-studio btn-outline-custom">Reset All</button>
-            </div>
-            
-            <div id="pivotOutputArea" class="summary-output"></div>
-        </div>
-    </div>
-
-    <script>
-        let rawDataset = [];
-        let headersList = [];
-        let dataTableInstance = null;
-        let currentCardSelections = {};
-        let windowCurrentFilteredDataset = [];
-        
-        let dimensionSelectors = []; // Array of { col: "" }
-        let metricSelectors = [];    // Array of { col: "", op: "count" }
-        let columnTypes = {};        // Tracks if a column is 'numeric', 'date', or 'text'
-
-        function preserveAsText(val) {
-            if (val === undefined || val === null) return "";
-            if (typeof val === 'number') return val.toLocaleString('fullwide', { useGrouping: false });
-            return String(val).trim();
-        }
-
-        function norm(val) { return (val === undefined || val === null) ? "" : String(val).trim(); }
-
-        // Detect column types (Numeric, Date, Text) for smart dropdowns
-        function detectColumnTypes() {
-            columnTypes = {};
-            headersList.forEach(col => {
-                let numCount = 0, dateCount = 0, total = 0;
-                // Sample up to 100 rows for performance
-                let sample = rawDataset.slice(0, 100);
-                
-                sample.forEach(row => {
-                    let val = norm(row[col]);
-                    if (val === "") return;
-                    total++;
-                    
-                    if (!isNaN(parseFloat(val)) && isFinite(val)) numCount++;
-                    
-                    // Basic date check (YYYY-MM-DD or MM/DD/YYYY)
-                    if (!isNaN(Date.parse(val))) dateCount++;
-                });
-
-                if (total === 0) { columnTypes[col] = 'text'; return; }
-                
-                if (numCount / total > 0.8) columnTypes[col] = 'numeric';
-                else if (dateCount / total > 0.8) columnTypes[col] = 'date';
-                else columnTypes[col] = 'text';
-            });
-        }
-
-        function loadDataFromSheet(worksheet) {
-            try {
-                let rows = XLSX.utils.sheet_to_json(worksheet, { defval: "", header: 1, raw: false });
-                if (!rows || rows.length < 2) throw new Error("Not enough rows");
-                
-                let rawHeaders = rows[0].map((c, idx) => (c && String(c).trim()) ? String(c).trim() : `Column_${idx + 1}`);
-                headersList = rawHeaders;
-                
-                let parsedRows = [];
-                for (let i = 1; i < rows.length; i++) {
-                    let rowObj = {};
-                    for (let j = 0; j < headersList.length; j++) {
-                        let cell = (rows[i][j] !== undefined && rows[i][j] !== null) ? rows[i][j] : "";
-                        rowObj[headersList[j]] = preserveAsText(cell);
-                    }
-                    parsedRows.push(rowObj);
-                }
-                rawDataset = parsedRows;
-                
-                detectColumnTypes(); // Analyze columns
-                initAfterDataLoad();
-            } catch (err) { alert("Error parsing: " + err.message); }
-        }
-
-        function initAfterDataLoad() {
-            currentCardSelections = {};
-            renderRelationalCards();
-            renderMainTable(rawDataset);
-            
-            // Reset Builders
-            dimensionSelectors = [{ col: "" }];
-            metricSelectors = [{ col: "", op: "count" }];
-            refreshDimensionsUI();
-            refreshMetricsUI();
-
-            document.getElementById('tableStats').innerHTML = `Rows: ${rawDataset.length} | Cols: ${headersList.length}`;
-            windowCurrentFilteredDataset = [...rawDataset];
-        }
-
-        /* ======================== FILTERS ======================== */
-        // (Filtering logic remains the same as original)
-        function getUniqueValuesForColumn(colName) {
-            let vals = new Set();
-            rawDataset.forEach(row => { let v = norm(row[colName]); if (v !== "") vals.add(v); });
-            return Array.from(vals).sort();
-        }
-        function getValidValuesForColumnGivenSelections(colName, selectionsMap) {
-            let filtered = rawDataset;
-            for (let [otherCol, selectedSet] of Object.entries(selectionsMap)) {
-                if (otherCol === colName || selectedSet.size === 0) continue;
-                filtered = filtered.filter(row => selectedSet.has(norm(row[otherCol])));
-            }
-            let valid = new Set();
-            filtered.forEach(row => { let v = norm(row[colName]); if (v !== "") valid.add(v); });
-            return valid;
-        }
-        function getCountsForColumnValues(colName, selectionsMap) {
-            let filtered = rawDataset;
-            for (let [otherCol, selectedSet] of Object.entries(selectionsMap)) {
-                if (otherCol === colName || selectedSet.size === 0) continue;
-                filtered = filtered.filter(row => selectedSet.has(norm(row[otherCol])));
-            }
-            let countMap = new Map();
-            filtered.forEach(row => { let v = norm(row[colName]); if (v !== "") countMap.set(v, (countMap.get(v) || 0) + 1); });
-            return countMap;
-        }
-        function getRowCountMatchingOtherSelections(targetCol, selections) {
-            let filtered = rawDataset;
-            for (let [col, set] of Object.entries(selections)) {
-                if (col === targetCol || set.size === 0) continue;
-                filtered = filtered.filter(row => set.has(norm(row[col])));
-            }
-            return filtered.length;
-        }
-        function renderRelationalCards() {
-            const container = document.getElementById('relationalFilterContainer');
-            if (!headersList.length) { container.innerHTML = '<div class="text-muted p-4 text-center">Upload Excel/CSV to enable smart filters</div>'; return; }
-            container.innerHTML = "";
-            for (let col of headersList) {
-                const uniqueVals = getUniqueValuesForColumn(col);
-                const card = document.createElement('div');
-                card.className = "filter-card-compact";
-                card.innerHTML = `<h6><i class="fas fa-tag"></i> ${escapeHtml(col)} <span class="badge-count" id="countHeader-${col.replace(/\s/g, '')}">0</span></h6>
-                              <div class="filter-list-compact" id="filterList-${col.replace(/\s/g, '')}"></div>`;
-                container.appendChild(card);
-                const listDiv = card.querySelector('.filter-list-compact');
-                uniqueVals.forEach(val => {
-                    const valSafe = val.replace(/[^a-z0-9]/gi, '_');
-                    const isChecked = (currentCardSelections[col] && currentCardSelections[col].has(val)) ? true : false;
-                    const item = document.createElement('label');
-                    item.className = "filter-item-compact";
-                    item.setAttribute('data-val', val);
-                    item.innerHTML = `<input type="checkbox" class="filter-chk" data-col="${escapeAttr(col)}" value="${escapeAttr(val)}" ${isChecked ? 'checked' : ''}>
-                                  <span>${escapeHtml(val.length > 25 ? val.substr(0, 22) + '...' : val)}</span>
-                                  <span class="badge-count" id="badge-${col}-${valSafe}">0</span>`;
-                    listDiv.appendChild(item);
-                });
-            }
-            attachCheckboxEvents();
-            syncAllCardsRelational();
-        }
-        function attachCheckboxEvents() {
-            document.querySelectorAll('.filter-chk').forEach(chk => {
-                chk.removeEventListener('change', handleFilterChange);
-                chk.addEventListener('change', handleFilterChange);
-            });
-        }
-        function handleFilterChange(e) {
-            const col = e.target.getAttribute('data-col');
-            const val = e.target.value;
-            if (!currentCardSelections[col]) currentCardSelections[col] = new Set();
-            if (e.target.checked) currentCardSelections[col].add(val);
-            else currentCardSelections[col].delete(val);
-            if (currentCardSelections[col].size === 0) delete currentCardSelections[col];
-            syncAllCardsRelational();
-        }
-        function syncAllCardsRelational() {
-            if (!headersList.length) return;
-            for (let col of headersList) {
-                const validSet = getValidValuesForColumnGivenSelections(col, currentCardSelections);
-                const countsMap = getCountsForColumnValues(col, currentCardSelections);
-                const totalRowsMatching = getRowCountMatchingOtherSelections(col, currentCardSelections);
-                const headerSpan = document.getElementById(`countHeader-${col.replace(/\s/g, '')}`);
-                if (headerSpan) headerSpan.innerText = totalRowsMatching;
-                const listDiv = document.querySelector(`#filterList-${col.replace(/\s/g, '')}`);
-                if (!listDiv) continue;
-                const items = listDiv.querySelectorAll('.filter-item-compact');
-                items.forEach(item => {
-                    const val = item.getAttribute('data-val');
-                    const chk = item.querySelector('.filter-chk');
-                    const isChecked = chk ? chk.checked : false;
-                    const countVal = countsMap.get(val) || 0;
-                    const badgeSpan = item.querySelector('.badge-count');
-                    if (badgeSpan) badgeSpan.innerText = countVal;
-                    if (!isChecked && !validSet.has(val)) item.classList.add('disabled');
-                    else item.classList.remove('disabled');
-                });
-            }
-            const activeFiltersCount = Object.values(currentCardSelections).reduce((acc, set) => acc + set.size, 0);
-            document.getElementById('activeFilterCount').innerText = `${activeFiltersCount} active`;
-            const msgDiv = document.getElementById('filterStatusMsg');
-            if (activeFiltersCount > 0) { msgDiv.style.display = 'block'; msgDiv.innerHTML = `<i class="fas fa-info-circle"></i> ${activeFiltersCount} filter(s) selected. Click "Apply to Table" to filter data & pivot.`; }
-            else { msgDiv.style.display = 'none'; }
-        }
-        
-        function renderMainTable(dataRows) {
-            if (dataTableInstance) { dataTableInstance.destroy(); $('#mainDataTable').empty(); }
-            if (!headersList.length || !dataRows.length) { $('#mainDataTable').html('<thead><tr><th>No Data</th></td></thead>'); return; }
-            
-            const displayData = dataRows.map(row => {
-                let obj = {};
-                headersList.forEach(h => { obj[h] = row[h]; });
-                return obj;
-            });
-            
-            dataTableInstance = $('#mainDataTable').DataTable({
-                data: displayData,
-                columns: headersList.map(h => ({ title: h, data: h, render: function (data) { return String(data); } })),
-                scrollX: true, pageLength: 8, dom: '<"d-flex justify-content-between"lf>tip', language: { search: "Quick filter:" }
-            });
-            document.getElementById('tableStats').innerHTML = `Rows: ${dataRows.length} / ${rawDataset.length} | Cols: ${headersList.length}`;
-        }
-
-        function applyCurrentFiltersToTable() {
-            if (!rawDataset.length) return;
-            let filteredRows = [...rawDataset];
-            for (let [col, selectedSet] of Object.entries(currentCardSelections)) {
-                if (selectedSet.size === 0) continue;
-                filteredRows = filteredRows.filter(row => selectedSet.has(norm(row[col])));
-            }
-            renderMainTable(filteredRows);
-            windowCurrentFilteredDataset = filteredRows;
-        }
-
-        function clearAllFilters() {
-            currentCardSelections = {};
-            syncAllCardsRelational();
-            renderMainTable(rawDataset);
-            windowCurrentFilteredDataset = rawDataset;
-            if (dataTableInstance) { dataTableInstance.search('').columns().search('').draw(); }
-        }
-
-        /* ======================== DYNAMIC UI FOR PIVOT ======================== */
-        
-        // 1. Dimensions UI
-        function refreshDimensionsUI() {
-            const container = document.getElementById('dimensionsList');
-            container.innerHTML = '';
-            dimensionSelectors.forEach((item, idx) => {
-                const row = document.createElement('div');
-                row.className = 'builder-row';
-                
-                let options = '<option value="">-- Select Column --</option>';
-                headersList.forEach(h => { options += `<option value="${escapeAttr(h)}" ${item.col === h ? 'selected' : ''}>${escapeHtml(h)}</option>`; });
-                
-                row.innerHTML = `
-                    <select class="form-select form-select-sm dim-select" style="flex:1">
-                        ${options}
-                    </select>
-                    <button class="btn-icon remove-dim" title="Remove"><i class="fas fa-times"></i></button>
-                `;
-                container.appendChild(row);
-
-                row.querySelector('.dim-select').addEventListener('change', (e) => { dimensionSelectors[idx].col = e.target.value; });
-                row.querySelector('.remove-dim').addEventListener('click', () => {
-                    dimensionSelectors.splice(idx, 1);
-                    if (dimensionSelectors.length === 0) dimensionSelectors.push({ col: "" });
-                    refreshDimensionsUI();
-                });
-            });
-        }
-        document.getElementById('addDimensionBtn').addEventListener('click', () => { dimensionSelectors.push({ col: "" }); refreshDimensionsUI(); });
-
-        // 2. Metrics UI
-        function refreshMetricsUI() {
-            const container = document.getElementById('metricsList');
-            container.innerHTML = '';
-            
-            metricSelectors.forEach((item, idx) => {
-                const row = document.createElement('div');
-                row.className = 'builder-row';
-                
-                // Column Dropdown
-                let colOptions = '<option value="">-- Select Column --</option>';
-                headersList.forEach(h => { colOptions += `<option value="${escapeAttr(h)}" ${item.col === h ? 'selected' : ''}>${escapeHtml(h)}</option>`; });
-                
-                // Operation Dropdown
-                let opOptions = `<option value="count" ${item.op === 'count' ? 'selected' : ''}>Count Rows</option>`;
-                opOptions += `<option value="unique" ${item.op === 'unique' ? 'selected' : ''}>Count Unique</option>`;
-                opOptions += `<option value="frequency" ${item.op === 'frequency' ? 'selected' : ''}>Frequency (%)</option>`;
-                
-                let colType = item.col ? columnTypes[item.col] : 'text';
-                if (colType === 'numeric') {
-                    opOptions += `<option value="sum" ${item.op === 'sum' ? 'selected' : ''}>Sum</option>`;
-                    opOptions += `<option value="max" ${item.op === 'max' ? 'selected' : ''}>Max</option>`;
-                    opOptions += `<option value="min" ${item.op === 'min' ? 'selected' : ''}>Min</option>`;
-                    opOptions += `<option value="range" ${item.op === 'range' ? 'selected' : ''}>Range (Max-Min)</option>`;
-                } else if (colType === 'date') {
-                    opOptions += `<option value="max" ${item.op === 'max' ? 'selected' : ''}>Max Date</option>`;
-                    opOptions += `<option value="min" ${item.op === 'min' ? 'selected' : ''}>Min Date</option>`;
-                    opOptions += `<option value="period" ${item.op === 'period' ? 'selected' : ''}>Date Period</option>`;
-                }
-
-                row.innerHTML = `
-                    <select class="form-select form-select-sm metric-col" style="flex:1">
-                        ${colOptions}
-                    </select>
-                    <select class="form-select form-select-sm metric-op" style="flex:1">
-                        ${opOptions}
-                    </select>
-                    <button class="btn-icon remove-metric" title="Remove"><i class="fas fa-times"></i></button>
-                `;
-                container.appendChild(row);
-
-                // If column type changes, reset operation to a valid one
-                row.querySelector('.metric-col').addEventListener('change', (e) => {
-                    metricSelectors[idx].col = e.target.value;
-                    metricSelectors[idx].op = "count"; // Reset op safely
-                    refreshMetricsUI();
-                });
-                
-                row.querySelector('.metric-op').addEventListener('change', (e) => {
-                    metricSelectors[idx].op = e.target.value;
-                });
-                
-                row.querySelector('.remove-metric').addEventListener('click', () => {
-                    metricSelectors.splice(idx, 1);
-                    if (metricSelectors.length === 0) metricSelectors.push({ col: "", op: "count" });
-                    refreshMetricsUI();
-                });
-            });
-        }
-        document.getElementById('addMetricBtn').addEventListener('click', () => { metricSelectors.push({ col: "", op: "count" }); refreshMetricsUI(); });
-
-        /* ======================== CALCULATE & RENDER ======================== */
-        
-        function generateAdvancedSummary() {
-            if (!rawDataset.length) { alert("No data loaded."); return; }
-            let sourceData = (windowCurrentFilteredDataset && windowCurrentFilteredDataset.length) ? windowCurrentFilteredDataset : rawDataset;
-            
-            const activeDims = dimensionSelectors.filter(d => d.col !== "").map(d => d.col);
-            const activeMetrics = metricSelectors.filter(m => m.col !== "" || m.op === "count");
-            
-            if (activeMetrics.length === 0) { alert("Select at least one metric."); return; }
-
-            const groupMap = new Map();
-            const totalRows = sourceData.length;
-
-            for (let row of sourceData) {
-                // Build group key
-                let keyParts = activeDims.map(d => norm(row[d]) || "(blank)");
-                let compositeKey = keyParts.join("|~|") || "ALL_DATA";
-                
-                if (!groupMap.has(compositeKey)) {
-                    groupMap.set(compositeKey, {
-                        keys: keyParts,
-                        rowCount: 0,
-                        metrics: activeMetrics.map(() => ({ 
-                            val: 0, min: Infinity, max: -Infinity, uniqueSet: new Set() 
-                        }))
-                    });
-                }
-                
-                let group = groupMap.get(compositeKey);
-                group.rowCount++;
-
-                // Process each metric
-                activeMetrics.forEach((m, mIdx) => {
-                    let mAcc = group.metrics[mIdx];
-                    let cellVal = m.col ? norm(row[m.col]) : "";
-
-                    if (m.op === 'unique') {
-                        if (cellVal !== "") mAcc.uniqueSet.add(cellVal);
-                    } else if (m.op === 'frequency') {
-                        if (cellVal !== "") mAcc.uniqueSet.add(cellVal);
-                    } else if (m.op === 'count') {
-                        // do nothing, rowCount handles it
-                    } else if (m.op === 'sum' || m.op === 'max' || m.op === 'min' || m.op === 'range') {
-                        let num = parseFloat(cellVal);
-                        if (!isNaN(num)) {
-                            if (m.op === 'sum') mAcc.val += num;
-                            if (m.op === 'max') mAcc.val = Math.max(mAcc.val === 0 ? num : mAcc.val, num);
-                            if (m.op === 'min') mAcc.val = Math.min(mAcc.val === 0 ? num : mAcc.val, num);
-                            
-                            mAcc.max = Math.max(mAcc.max, num);
-                            mAcc.min = Math.min(mAcc.min, num);
-                        }
-                    } else if (m.op === 'period' || m.op === 'minDate' || m.op === 'maxDate') {
-                        let d = new Date(cellVal);
-                        if (!isNaN(d.getTime())) {
-                            let timestamp = d.getTime();
-                            mAcc.max = Math.max(mAcc.max, timestamp);
-                            mAcc.min = Math.min(mAcc.min, timestamp);
-                        }
-                    }
-                });
-            }
-
-            // Format Results
-            const results = [];
-            groupMap.forEach((group, key) => {
-                let rowData = {
-                    dims: group.keys,
-                    metrics: []
-                };
-                
-                activeMetrics.forEach((m, mIdx) => {
-                    let mAcc = group.metrics[mIdx];
-                    let outVal = "";
-                    
-                    if (m.op === 'count') outVal = group.rowCount;
-                    else if (m.op === 'unique') outVal = mAcc.uniqueSet.size;
-                    else if (m.op === 'frequency') outVal = ((group.rowCount / totalRows) * 100).toFixed(2) + "%";
-                    else if (m.op === 'sum') outVal = mAcc.val;
-                    else if (m.op === 'range') outVal = (mAcc.max === -Infinity) ? 0 : (mAcc.max - mAcc.min);
-                    else if (m.op === 'max') outVal = (mAcc.max === -Infinity) ? "" : mAcc.max;
-                    else if (m.op === 'min') outVal = (mAcc.min === Infinity) ? "" : mAcc.min;
-                    else if (m.op === 'period') outVal = (mAcc.max === -Infinity) ? "" : `${new Date(mAcc.min).toLocaleDateString()} to ${new Date(mAcc.max).toLocaleDateString()}`;
-                    
-                    // Format numbers nicely
-                    if (typeof outVal === 'number') outVal = outVal.toLocaleString(undefined, { maximumFractionDigits: 2 });
-                    
-                    rowData.metrics.push(outVal);
-                });
-                
-                results.push(rowData);
-            });
-
-            // Sort descending by first metric
-            results.sort((a, b) => {
-                let valA = parseFloat(String(a.metrics[0]).replace(/[,%]/g, '')) || 0;
-                let valB = parseFloat(String(b.metrics[0]).replace(/[,%]/g, '')) || 0;
-                return valB - valA;
-            });
-
-            renderSummaryTable(results, activeDims, activeMetrics, totalRows);
-        }
-
-        function renderSummaryTable(results, dims, metrics, totalRows) {
-            const outputDiv = document.getElementById('pivotOutputArea');
-            
-            // Build Headers
-            let headersHtml = dims.map(d => `<th>${escapeHtml(d)}</th>`).join('');
-            metrics.forEach(m => {
-                let label = m.op.toUpperCase();
-                if (m.col) label += ` (${m.col})`;
-                headersHtml += `<th>${escapeHtml(label)}</th>`;
-            });
-
-            let html = `<div class="mt-3 border rounded p-3 bg-light">
-                <div class="d-flex justify-content-between mb-2">
-                    <strong><i class="fas fa-chart-simple"></i> Summary: ${results.length} groups | Total rows: ${totalRows}</strong>
-                    <div>
-                        <button id="exportSummaryCsvBtn" class="btn-studio btn-outline-custom" style="font-size:0.7rem">📎 Export CSV</button>
-                        <button id="exportSummaryExcelBtn" class="btn-studio btn-primary-custom ms-2" style="font-size:0.7rem">📊 Export Excel</button>
+                <div class="p-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30">
+                    <div class="flex items-center space-x-2">
+                        <div class="p-2 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-lg flex-shrink-0">
+                            <i data-lucide="file-badge" class="w-4 h-4"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <h4 id="fileName" class="font-semibold text-xs truncate">data.xlsx</h4>
+                            <p id="fileMeta" class="text-[10px] text-slate-500 dark:text-slate-400">Parsed 0 rows</p>
+                        </div>
+                    </div>
+                    <div id="sheetSelectorContainer" class="hidden mt-2">
+                        <select id="sheetSelect"
+                            class="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] font-medium outline-none focus:ring-2 focus:ring-brand-500"></select>
                     </div>
                 </div>
-                <div style="overflow-x:auto; max-height: 400px;">
-                    <table class="table table-sm table-bordered" style="font-size:0.75rem">
-                        <thead><tr>${headersHtml}</tr></thead><tbody>`;
-            
-            results.forEach(r => {
-                html += `<tr>${r.dims.map(d => `<td>${escapeHtml(d)}</td>`).join('')}`;
-                r.metrics.forEach(m => { html += `<td style="font-weight:bold">${escapeHtml(m)}</td>`; });
-                html += `</tr>`;
-            });
-            
-            html += `</tbody></table></div></div>`;
-            outputDiv.innerHTML = html;
 
-            // Attach Export Events
-            document.getElementById('exportSummaryCsvBtn').addEventListener('click', () => exportSummary(results, dims, metrics, 'csv'));
-            document.getElementById('exportSummaryExcelBtn').addEventListener('click', () => exportSummary(results, dims, metrics, 'excel'));
-        }
+                <div class="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Active Hierarchy</p>
+                            <button id="clearHierarchyBtn" class="text-[10px] text-slate-400 hover:text-red-500 flex items-center space-x-0.5">
+                                <i data-lucide="trash-2" class="w-3 h-3"></i><span>Clear</span>
+                            </button>
+                        </div>
+                        <div id="hierarchyContainer" class="space-y-1.5"></div>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Available Columns</p>
+                        <div id="availableColumnsContainer" class="space-y-1"></div>
+                    </div>
+                </div>
 
-        function exportSummary(results, dims, metrics, format) {
-            let headerRow = [...dims];
-            metrics.forEach(m => {
-                let label = m.op.toUpperCase();
-                if (m.col) label += ` (${m.col})`;
-                headerRow.push(label);
-            });
+                <!-- ====== SIMPLE COUNT METRICS (2 checkboxes only) ====== -->
+                <div class="border-t border-slate-200 dark:border-slate-700 p-4 space-y-2">
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Count Metrics</p>
+                    <label class="flex items-center justify-between cursor-pointer text-[11px]">
+                        <span class="text-slate-600 dark:text-slate-300 metric-pill">
+                            <span class="metric-dot bg-brand-500"></span>Frequency Count
+                        </span>
+                        <input type="checkbox" id="freqCountToggle" checked class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer text-[11px]">
+                        <span class="text-slate-600 dark:text-slate-300 metric-pill">
+                            <span class="metric-dot bg-emerald-500"></span>Unique Count
+                        </span>
+                        <input type="checkbox" id="uniqueCountToggle" checked class="w-3.5 h-3.5 rounded text-emerald-600 focus:ring-emerald-500">
+                    </label>
+                    <p class="text-[10px] text-slate-400 leading-snug pt-0.5">
+                        <b>Frequency</b> = total rows in the group.<br>
+                        <b>Unique</b> = distinct combinations under the group.
+                    </p>
+                </div>
 
-            let exportData = [headerRow];
-            results.forEach(r => {
-                exportData.push([...r.dims, ...r.metrics]);
-            });
+                <div class="border-t border-slate-200 dark:border-slate-700 p-4 space-y-2">
+                    <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1">Parsing Rules</p>
+                    <label class="flex items-center justify-between cursor-pointer text-[11px]">
+                        <span class="text-slate-600 dark:text-slate-300">Trim Whitespace</span>
+                        <input type="checkbox" id="trimWhitespaceToggle" checked class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer text-[11px]">
+                        <span class="text-slate-600 dark:text-slate-300">Ignore Letter Case</span>
+                        <input type="checkbox" id="ignoreCaseToggle" class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer text-[11px]">
+                        <span class="text-slate-600 dark:text-slate-300">Include Blanks</span>
+                        <input type="checkbox" id="includeBlanksToggle" checked class="w-3.5 h-3.5 rounded text-brand-600 focus:ring-brand-500">
+                    </label>
+                </div>
+            </aside>
 
-            if (format === 'csv') {
-                const csvContent = exportData.map(row => row.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
-                const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv' });
-                const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'advanced_summary.csv'; link.click(); URL.revokeObjectURL(link.href);
+            <div class="flex-1 flex flex-col h-full overflow-hidden">
+                <div class="p-3 border-b border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 flex-1">
+                        <div class="flex items-center bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-slate-200 dark:border-slate-700 flex-shrink-0">
+                            <button id="viewTreeBtn" class="px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 shadow-sm text-slate-800 dark:text-slate-100 flex items-center space-x-1.5 transition">
+                                <i data-lucide="network" class="w-3.5 h-3.5"></i><span>Tree</span>
+                            </button>
+                            <button id="viewFlatBtn" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 flex items-center space-x-1.5 transition">
+                                <i data-lucide="table-2" class="w-3.5 h-3.5"></i><span>Flat Matrix</span>
+                            </button>
+                        </div>
+
+                        <div id="flatPivotControls" class="hidden items-center gap-2 flex-wrap">
+                            <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Pivot:</span>
+                            <select id="horizontalPivotSelect"
+                                class="bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-[11px] font-medium outline-none focus:ring-2 focus:ring-brand-500">
+                                <option value="">— None —</option>
+                            </select>
+                            <div id="removedPivotsContainer" class="flex items-center gap-1 flex-wrap"></div>
+                        </div>
+
+                        <div class="relative flex-1 max-w-xs">
+                            <i data-lucide="search" class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="text" id="filterInput" placeholder="Filter values..."
+                                class="w-full bg-slate-50 dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl pl-9 pr-3 py-1.5 text-xs outline-none focus:ring-2 focus:ring-brand-500">
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2 flex-shrink-0">
+                        <div id="treeExpandCollapseGroup" class="flex items-center space-x-1">
+                            <button id="expandAllBtn" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg transition">Expand</button>
+                            <button id="collapseAllBtn" class="px-2.5 py-1.5 text-[11px] font-medium bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-lg transition">Collapse</button>
+                        </div>
+                        <button id="exportCsvBtn"
+                            class="px-3 py-1.5 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 text-slate-700 dark:text-slate-200 rounded-lg text-[11px] font-semibold flex items-center space-x-1 transition">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5"></i><span>CSV</span>
+                        </button>
+                        <button id="exportExcelBtn"
+                            class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-[11px] font-semibold flex items-center space-x-1 transition shadow-sm">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i><span>Excel</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="emptyState" class="flex-1 flex items-center justify-center p-8">
+                    <div class="text-center space-y-3 max-w-md">
+                        <div class="w-16 h-16 mx-auto rounded-full bg-brand-50 dark:bg-brand-950/30 text-brand-500 flex items-center justify-center">
+                            <i data-lucide="mouse-pointer-click" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="font-semibold text-sm text-slate-700 dark:text-slate-200">No hierarchy selected</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                            Choose grouping columns from the left sidebar. Prefer columns with fewer unique values.
+                        </p>
+                    </div>
+                </div>
+
+                <div id="treeViewContainer" class="hidden flex-1 overflow-y-auto overflow-x-auto custom-scrollbar p-4"></div>
+
+                <div id="flatViewContainer" class="hidden flex-1 overflow-auto custom-scrollbar">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead id="flatTableHead"
+                            class="bg-slate-50 dark:bg-slate-900/80 border-b border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider sticky top-0 z-10 backdrop-blur"></thead>
+                        <tbody id="flatTableBody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+                    </table>
+                </div>
+
+                <div class="p-2.5 border-t border-slate-200 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-900/30 flex items-center justify-between text-[11px] text-slate-500">
+                    <span id="hierarchySummaryText">No hierarchy selected</span>
+                    <span class="flex items-center space-x-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block"></span><span>Ready</span>
+                    </span>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- State ---
+        let currentWorkbook = null;
+        let rawDataSet = [];
+        let columnNames = [];
+        let activeHierarchy = [];
+        let activeViewMode = 'tree';
+        let currentFilter = '';
+        let treeExpandedState = new Map();
+        let horizontalPivotIndex = -1;
+        let removedPivotValues = new Map();
+        let processedTreeData = null;
+        let processedFlatData = [];
+        let processedFlatAggregated = [];
+
+        // --- Count metric flags ---
+        let showFreqCount = true;
+        let showUniqueCount = true;
+
+        // --- DOM ---
+        const $ = id => document.getElementById(id);
+        const dropzone = $('dropzone'), fileInput = $('fileInput'), uploadSection = $('uploadSection'), workspaceSection = $('workspaceSection');
+        const fileNameEl = $('fileName'), fileMetaEl = $('fileMeta'), sheetSelectorContainer = $('sheetSelectorContainer'), sheetSelect = $('sheetSelect');
+        const resetAppBtn = $('resetAppBtn'), uploadNewBtn = $('uploadNewBtn'), themeToggleBtn = $('themeToggleBtn');
+        const availableColumnsContainer = $('availableColumnsContainer'), hierarchyContainer = $('hierarchyContainer'), clearHierarchyBtn = $('clearHierarchyBtn');
+        const trimWhitespaceToggle = $('trimWhitespaceToggle'), ignoreCaseToggle = $('ignoreCaseToggle'), includeBlanksToggle = $('includeBlanksToggle');
+        const freqCountToggle = $('freqCountToggle'), uniqueCountToggle = $('uniqueCountToggle');
+        const viewTreeBtn = $('viewTreeBtn'), viewFlatBtn = $('viewFlatBtn'), treeExpandCollapseGroup = $('treeExpandCollapseGroup');
+        const expandAllBtn = $('expandAllBtn'), collapseAllBtn = $('collapseAllBtn'), filterInput = $('filterInput');
+        const treeViewContainer = $('treeViewContainer'), flatViewContainer = $('flatViewContainer'), emptyState = $('emptyState');
+        const flatTableHead = $('flatTableHead'), flatTableBody = $('flatTableBody'), hierarchySummaryText = $('hierarchySummaryText');
+        const exportCsvBtn = $('exportCsvBtn'), exportExcelBtn = $('exportExcelBtn'), alertBanner = $('alertBanner'), alertMessage = $('alertMessage');
+        const flatPivotControls = $('flatPivotControls'), horizontalPivotSelect = $('horizontalPivotSelect'), removedPivotsContainer = $('removedPivotsContainer');
+
+        lucide.createIcons();
+
+        // --- Theme & Nav ---
+        themeToggleBtn.addEventListener('click', () => document.documentElement.classList.toggle('dark'));
+        resetAppBtn.addEventListener('click', resetApp);
+        uploadNewBtn.addEventListener('click', () => fileInput.click());
+
+        // --- File Upload ---
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('border-brand-500', 'bg-brand-50/50'); });
+        ['dragleave', 'dragend'].forEach(t => dropzone.addEventListener(t, () => dropzone.classList.remove('border-brand-500', 'bg-brand-50/50')));
+        dropzone.addEventListener('drop', (e) => {
+            e.preventDefault(); dropzone.classList.remove('border-brand-500', 'bg-brand-50/50');
+            if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+        });
+        fileInput.addEventListener('change', (e) => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+        function handleFile(file) {
+            hideAlert();
+            const ext = file.name.split('.').pop().toLowerCase();
+            fileNameEl.textContent = file.name;
+            const reader = new FileReader();
+
+            if (ext === 'xlsx' || ext === 'xls') {
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        currentWorkbook = XLSX.read(data, { type: 'array' });
+                        sheetSelect.innerHTML = '';
+                        currentWorkbook.SheetNames.forEach(name => {
+                            const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+                            sheetSelect.appendChild(opt);
+                        });
+                        sheetSelectorContainer.classList.remove('hidden');
+                        loadExcelSheet(currentWorkbook.SheetNames[0]);
+                    } catch (err) { showAlert("Excel error: " + err.message, "error"); }
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (ext === 'json') {
+                reader.onload = (e) => {
+                    try {
+                        const json = JSON.parse(e.target.result);
+                        const arr = Array.isArray(json) ? json : [json];
+                        if (arr.length > 0 && typeof arr[0] === 'object') {
+                            rawDataSet = arr; columnNames = Object.keys(arr[0]);
+                            activeHierarchy = []; horizontalPivotIndex = -1; removedPivotValues.clear();
+                            sheetSelectorContainer.classList.add('hidden');
+                            setupWorkspace();
+                        } else { showAlert("JSON must be an array of objects.", "error"); }
+                    } catch (err) { showAlert("Invalid JSON.", "error"); }
+                };
+                reader.readAsText(file);
             } else {
-                exportToExcel(exportData, "Advanced_Summary");
+                Papa.parse(file, {
+                    header: true, skipEmptyLines: true,
+                    complete: (results) => {
+                        if (results.data && results.data.length > 0) {
+                            rawDataSet = results.data;
+                            columnNames = results.meta.fields || Object.keys(results.data[0]);
+                            activeHierarchy = []; horizontalPivotIndex = -1; removedPivotValues.clear();
+                            sheetSelectorContainer.classList.add('hidden');
+                            setupWorkspace();
+                        } else { showAlert("No valid data rows found.", "error"); }
+                    },
+                    error: (err) => showAlert("CSV error: " + err.message, "error")
+                });
             }
         }
 
-        /* ======================== UTILS & EXPORTS ======================== */
-        function exportToExcel(sheetData, sheetName = "Data") {
-            const ws = XLSX.utils.aoa_to_sheet(sheetData);
-            const range = XLSX.utils.decode_range(ws['!ref'] || 'A1');
-            for (let R = range.s.r; R <= range.e.r; ++R) {
-                for (let C = range.s.c; C <= range.e.c; ++C) {
-                    const cellAddress = XLSX.utils.encode_cell({ r: R, c: C });
-                    if (!ws[cellAddress]) continue;
-                    let cell = ws[cellAddress];
-                    if (cell && cell.t === 'n') {
-                        const stringVal = cell.v !== undefined && cell.v !== null ? cell.v.toString() : "";
-                        ws[cellAddress] = { t: 's', v: stringVal };
+        sheetSelect.addEventListener('change', (e) => { if (currentWorkbook) loadExcelSheet(e.target.value); });
+
+        function loadExcelSheet(sheetName) {
+            const ws = currentWorkbook.Sheets[sheetName];
+            const json = XLSX.utils.sheet_to_json(ws, { defval: "" });
+            if (json.length > 0) {
+                rawDataSet = json; columnNames = Object.keys(json[0]);
+                activeHierarchy = []; horizontalPivotIndex = -1; removedPivotValues.clear();
+                setupWorkspace();
+            } else { showAlert("Sheet is empty.", "error"); }
+        }
+
+        function setupWorkspace() {
+            fileMetaEl.textContent = `Parsed ${rawDataSet.length.toLocaleString()} rows`;
+            uploadSection.classList.add('hidden');
+            workspaceSection.classList.remove('hidden'); workspaceSection.classList.add('flex');
+            uploadNewBtn.classList.remove('hidden'); uploadNewBtn.classList.add('flex');
+            resetAppBtn.classList.remove('hidden'); resetAppBtn.classList.add('flex');
+            renderHierarchyControls();
+            updatePivotSelect();
+            recalculateAndRender();
+        }
+
+        function resetApp() {
+            rawDataSet = []; columnNames = []; activeHierarchy = [];
+            currentWorkbook = null; treeExpandedState.clear();
+            horizontalPivotIndex = -1; removedPivotValues.clear();
+            uploadSection.classList.remove('hidden');
+            workspaceSection.classList.add('hidden'); workspaceSection.classList.remove('flex');
+            uploadNewBtn.classList.add('hidden'); uploadNewBtn.classList.remove('flex');
+            resetAppBtn.classList.add('hidden'); resetAppBtn.classList.remove('flex');
+            fileInput.value = ''; hideAlert();
+        }
+
+        // --- Sidebar ---
+        function renderHierarchyControls() {
+            availableColumnsContainer.innerHTML = '';
+            columnNames.forEach(col => {
+                const isSelected = activeHierarchy.includes(col);
+                const btn = document.createElement('button');
+                btn.className = `w-full text-left px-3 py-2 text-xs rounded-lg font-medium transition flex items-center justify-between border ${isSelected
+                    ? 'bg-brand-50 dark:bg-brand-950/30 text-brand-700 dark:text-brand-300 border-brand-200 dark:border-brand-800'
+                    : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-brand-400'}`;
+                btn.innerHTML = `<span class="truncate">${escapeHtml(col)}</span>
+                    <i data-lucide="${isSelected ? 'check-circle' : 'circle'}" class="w-3.5 h-3.5 flex-shrink-0 ${isSelected ? 'text-brand-500' : 'text-slate-300 dark:text-slate-600'}"></i>`;
+                btn.addEventListener('click', () => toggleColumnInHierarchy(col));
+                availableColumnsContainer.appendChild(btn);
+            });
+
+            hierarchyContainer.innerHTML = '';
+            if (activeHierarchy.length === 0) {
+                hierarchyContainer.innerHTML = `<div class="text-[11px] text-slate-400 italic px-3 py-4 text-center border border-dashed border-slate-300 dark:border-slate-700 rounded-lg">No levels added.</div>`;
+            } else {
+                activeHierarchy.forEach((col, idx) => {
+                    const tag = document.createElement('div');
+                    tag.className = "flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-sm rounded-lg px-2.5 py-2 text-xs font-medium space-x-2";
+                    tag.innerHTML = `
+                        <span class="w-5 h-5 rounded-full bg-brand-500 text-white font-bold text-[10px] flex items-center justify-center flex-shrink-0">${idx + 1}</span>
+                        <span class="font-semibold text-slate-800 dark:text-slate-200 truncate flex-1">${escapeHtml(col)}</span>
+                        <button onclick="removeHierarchyColumn(${idx})" class="text-slate-400 hover:text-red-500 transition flex-shrink-0"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>`;
+                    hierarchyContainer.appendChild(tag);
+                });
+            }
+            lucide.createIcons();
+            updatePivotSelect();
+        }
+
+        function toggleColumnInHierarchy(col) {
+            const idx = activeHierarchy.indexOf(col);
+            if (idx > -1) {
+                activeHierarchy.splice(idx, 1);
+                if (horizontalPivotIndex >= activeHierarchy.length) horizontalPivotIndex = activeHierarchy.length > 0 ? activeHierarchy.length - 1 : -1;
+            } else activeHierarchy.push(col);
+            renderHierarchyControls(); recalculateAndRender();
+        }
+
+        function removeHierarchyColumn(index) {
+            activeHierarchy.splice(index, 1);
+            if (horizontalPivotIndex >= activeHierarchy.length) horizontalPivotIndex = activeHierarchy.length > 0 ? activeHierarchy.length - 1 : -1;
+            renderHierarchyControls(); recalculateAndRender();
+        }
+
+        clearHierarchyBtn.addEventListener('click', () => {
+            activeHierarchy = []; horizontalPivotIndex = -1; removedPivotValues.clear();
+            renderHierarchyControls(); recalculateAndRender();
+        });
+
+        [trimWhitespaceToggle, ignoreCaseToggle, includeBlanksToggle].forEach(el => el.addEventListener('change', recalculateAndRender));
+
+        // --- Metric Toggles (only 2) ---
+        function syncMetrics() {
+            showFreqCount = freqCountToggle.checked;
+            showUniqueCount = uniqueCountToggle.checked;
+            if (!showFreqCount && !showUniqueCount) {
+                showUniqueCount = true; uniqueCountToggle.checked = true;
+                showAlert("Enable at least one count metric.", "error");
+            } else { hideAlert(); }
+            recalculateAndRender();
+        }
+        freqCountToggle.addEventListener('change', syncMetrics);
+        uniqueCountToggle.addEventListener('change', syncMetrics);
+
+        // --- Pivot Select ---
+        function updatePivotSelect() {
+            if (!horizontalPivotSelect) return;
+            const currentVal = horizontalPivotSelect.value;
+            horizontalPivotSelect.innerHTML = '<option value="">— None —</option>';
+            activeHierarchy.forEach((col, idx) => {
+                const opt = document.createElement('option');
+                opt.value = idx; opt.textContent = `${idx + 1}. ${col}`;
+                horizontalPivotSelect.appendChild(opt);
+            });
+            if (currentVal !== '' && parseInt(currentVal) < activeHierarchy.length) {
+                horizontalPivotSelect.value = currentVal;
+                horizontalPivotIndex = parseInt(currentVal, 10);
+            } else if (horizontalPivotIndex >= activeHierarchy.length) {
+                horizontalPivotIndex = -1; horizontalPivotSelect.value = '';
+            } else if (horizontalPivotIndex >= 0) {
+                horizontalPivotSelect.value = String(horizontalPivotIndex);
+            }
+            renderRemovedPivotsBadges();
+        }
+
+        horizontalPivotSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            horizontalPivotIndex = val === '' ? -1 : parseInt(val, 10);
+            renderRemovedPivotsBadges(); recalculateAndRender();
+        });
+
+        // --- Removed Pivots Badges ---
+        function renderRemovedPivotsBadges() {
+            removedPivotsContainer.innerHTML = '';
+            if (horizontalPivotIndex < 0 || horizontalPivotIndex >= activeHierarchy.length) return;
+            const pivotColName = activeHierarchy[horizontalPivotIndex];
+            const removedSet = removedPivotValues.get(pivotColName);
+            if (!removedSet || removedSet.size === 0) return;
+            removedSet.forEach(val => {
+                const badge = document.createElement('span');
+                badge.className = 'removed-pivot-badge';
+                const shortVal = val.length > 16 ? val.slice(0, 14) + '…' : val;
+                badge.title = `Click to restore "${val}"`;
+                badge.innerHTML = `<i data-lucide="eye-off" class="w-3 h-3"></i><span>${escapeHtml(shortVal)}</span><i data-lucide="rotate-ccw" class="w-2.5 h-2.5"></i>`;
+                badge.addEventListener('click', () => restorePivotValue(pivotColName, val));
+                removedPivotsContainer.appendChild(badge);
+            });
+            lucide.createIcons();
+        }
+
+        function restorePivotValue(colName, val) {
+            const set = removedPivotValues.get(colName);
+            if (set) { set.delete(val); if (set.size === 0) removedPivotValues.delete(colName); }
+            renderRemovedPivotsBadges(); recalculateAndRender();
+        }
+
+        window.removePivotValue = function (val) {
+            const pivotColName = activeHierarchy[horizontalPivotIndex];
+            if (!pivotColName) return;
+            if (!removedPivotValues.has(pivotColName)) removedPivotValues.set(pivotColName, new Set());
+            removedPivotValues.get(pivotColName).add(val);
+            renderRemovedPivotsBadges(); recalculateAndRender();
+        };
+
+        // --- Helpers ---
+        function normalizeValue(raw) {
+            if (raw === undefined || raw === null || String(raw).trim() === '') return '(Blank)';
+            let s = String(raw);
+            if (trimWhitespaceToggle.checked) s = s.trim();
+            if (ignoreCaseToggle.checked) s = s.toLowerCase();
+            return s;
+        }
+
+        // Compute uniqueCount = number of distinct leaf combinations under each node.
+        // A leaf (no children) = 1 unique combination.
+        // An internal node = sum of children's uniqueCount.
+        function computeUniqueCounts(node) {
+            if (node.children.size === 0) {
+                node.uniqueCount = 1;
+            } else {
+                node.uniqueCount = 0;
+                node.children.forEach(child => {
+                    computeUniqueCounts(child);
+                    node.uniqueCount += child.uniqueCount;
+                });
+            }
+        }
+
+        // --- Processing ---
+        function recalculateAndRender() {
+            if (activeHierarchy.length === 0) {
+                emptyState.classList.remove('hidden');
+                treeViewContainer.classList.add('hidden');
+                flatViewContainer.classList.add('hidden');
+                emptyState.classList.add('flex');
+                hierarchySummaryText.textContent = 'No hierarchy selected';
+                return;
+            }
+            emptyState.classList.add('hidden'); emptyState.classList.remove('flex');
+
+            const includeBlanks = includeBlanksToggle.checked;
+
+            const rootNode = {
+                name: "Total", count: 0, uniqueCount: 0,
+                children: new Map(), level: 0, path: ''
+            };
+            processedFlatData = [];
+
+            rawDataSet.forEach(row => {
+                let keys = []; let skipRow = false;
+                for (let col of activeHierarchy) {
+                    const rawVal = row[col];
+                    if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') {
+                        if (!includeBlanks) { skipRow = true; break; }
+                        keys.push('(Blank)');
+                    } else {
+                        keys.push(normalizeValue(rawVal));
                     }
                 }
-            }
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, sheetName);
-            XLSX.writeFile(wb, `${sheetName}_export.xlsx`);
-        }
-        
-        function getCurrentTableDataAsArrays() {
-            if (!dataTableInstance) return [headersList];
-            const filteredData = dataTableInstance.rows({ search: 'applied' }).data().toArray();
-            const dataRows = filteredData.map(row => headersList.map(h => row[h] !== undefined ? row[h] : ""));
-            return [headersList, ...dataRows];
-        }
+                if (skipRow) return;
 
-        function exportMainExcel() {
-            if (!headersList.length) { alert("No data to export"); return; }
-            const dataArrays = getCurrentTableDataAsArrays();
-            const stringifiedData = dataArrays.map(row => row.map(cell => {
-                if (cell === null || cell === undefined) return "";
-                return String(cell);
-            }));
-            exportToExcel(stringifiedData, "Dataset_SIM_Text");
-        }
-
-        function exportMainCSV() {
-            if (!dataTableInstance) return;
-            const filteredData = dataTableInstance.rows({ search: 'applied' }).data().toArray();
-            const csvRows = [headersList];
-            filteredData.forEach(row => {
-                const rowCells = headersList.map(h => {
-                    let val = row[h];
-                    if (val === undefined || val === null) return "";
-                    let strVal = String(val);
-                    return `"${strVal.replace(/"/g, '""')}"`;
+                rootNode.count++;
+                let currentNode = rootNode;
+                keys.forEach((key, idx) => {
+                    if (!currentNode.children.has(key)) {
+                        currentNode.children.set(key, {
+                            name: key, count: 0, uniqueCount: 0,
+                            children: new Map(),
+                            level: idx + 1, columnName: activeHierarchy[idx],
+                            path: keys.slice(0, idx + 1).join(' /// ')
+                        });
+                    }
+                    currentNode = currentNode.children.get(key);
+                    currentNode.count++;
                 });
-                csvRows.push(rowCells);
+
+                processedFlatData.push({ keys, keyString: keys.join(' | ') });
             });
-            const csvContent = csvRows.map(row => row.join(',')).join('\n');
-            const blob = new Blob(["\uFEFF" + csvContent], { type: 'text/csv' });
-            const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'data_sim_as_text.csv'; link.click(); URL.revokeObjectURL(link.href);
+
+            computeUniqueCounts(rootNode);
+            processedTreeData = rootNode;
+
+            generateFlatAggregations();
+            renderCurrentView();
         }
 
-        function escapeHtml(str) { return String(str).replace(/[&<>]/g, function (m) { if (m === '&') return '&amp;'; if (m === '<') return '&lt;'; if (m === '>') return '&gt;'; return m; }); }
-        function escapeAttr(str) { return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;'); }
+        function generateFlatAggregations() {
+            const flatMap = new Map();
+            processedFlatData.forEach(item => {
+                const k = item.keyString;
+                if (!flatMap.has(k)) flatMap.set(k, { keys: item.keys, count: 0 });
+                flatMap.get(k).count++;
+            });
+            processedFlatAggregated = Array.from(flatMap.values()).sort((a, b) => b.count - a.count);
+        }
 
-        // Reset Pivot
-        document.getElementById('resetPivotBtn').addEventListener('click', () => {
-            dimensionSelectors = [{ col: "" }];
-            metricSelectors = [{ col: "", op: "count" }];
-            refreshDimensionsUI();
-            refreshMetricsUI();
-            document.getElementById('pivotOutputArea').innerHTML = '';
+        function renderCurrentView() {
+            if (activeViewMode === 'tree') {
+                treeViewContainer.classList.remove('hidden');
+                flatViewContainer.classList.add('hidden');
+                treeExpandCollapseGroup.classList.remove('hidden');
+                flatPivotControls.classList.add('hidden'); flatPivotControls.classList.remove('flex');
+                renderTreeView();
+            } else {
+                treeViewContainer.classList.add('hidden');
+                flatViewContainer.classList.remove('hidden');
+                treeExpandCollapseGroup.classList.add('hidden');
+                flatPivotControls.classList.remove('hidden'); flatPivotControls.classList.add('flex');
+                renderFlatView();
+            }
+            const combos = processedFlatAggregated.length;
+            const totalRows = processedTreeData ? processedTreeData.count : 0;
+            hierarchySummaryText.textContent =
+                `${combos.toLocaleString()} unique combinations across ${totalRows.toLocaleString()} valid rows`;
+        }
+
+        // --- Tree ---
+        function renderTreeView() {
+            treeViewContainer.innerHTML = '';
+            if (!processedTreeData || processedTreeData.count === 0) {
+                treeViewContainer.innerHTML = `<div class="py-8 text-center text-slate-400">No records match.</div>`;
+                return;
+            }
+            const filterLower = currentFilter.toLowerCase();
+
+            function buildNodeHtml(node) {
+                let html = '';
+                const childrenArray = Array.from(node.children.values()).sort((a, b) => b.count - a.count);
+                childrenArray.forEach(child => {
+                    const matchesFilter = !currentFilter || child.path.toLowerCase().includes(filterLower);
+                    const isExpanded = treeExpandedState.has(child.path) ? treeExpandedState.get(child.path) : (child.level === 1);
+                    const hasChildren = child.children.size > 0;
+                    if (matchesFilter || filterHasChildMatch(child, filterLower)) {
+                        const paddingLeft = (child.level - 1) * 24;
+
+                        let metricsHtml = '';
+                        if (showFreqCount) {
+                            metricsHtml += `<div class="text-right min-w-[70px]">
+                                <span class="font-bold text-xs text-brand-600 dark:text-brand-400">${child.count.toLocaleString()}</span>
+                                <span class="text-[10px] text-slate-400 block">Frequency</span>
+                            </div>`;
+                        }
+                        if (showUniqueCount) {
+                            metricsHtml += `<div class="text-right min-w-[70px]">
+                                <span class="font-bold text-xs text-emerald-600 dark:text-emerald-400">${(child.uniqueCount || 0).toLocaleString()}</span>
+                                <span class="text-[10px] text-slate-400 block">Unique</span>
+                            </div>`;
+                        }
+
+                        html += `
+                            <div class="tree-node border-b border-slate-100 dark:border-slate-800/60 py-2.5 px-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
+                                <div class="flex items-center justify-between" style="padding-left: ${paddingLeft}px">
+                                    <div class="flex items-center space-x-2 flex-1 truncate pr-4">
+                                        ${hasChildren ? `<button onclick="toggleNode('${escapeHtml(child.path)}')" class="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 transition"><i data-lucide="${isExpanded ? 'chevron-down' : 'chevron-right'}" class="w-3.5 h-3.5"></i></button>` : '<span class="w-5"></span>'}
+                                        <span class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">${escapeHtml(child.columnName)}:</span>
+                                        <span class="font-semibold text-xs text-slate-900 dark:text-slate-100 truncate" title="${escapeHtml(child.name)}">${escapeHtml(child.name)}</span>
+                                        ${hasChildren ? `<span class="text-[10px] text-slate-400 bg-slate-100 dark:bg-slate-700/60 px-1.5 py-0.5 rounded-full font-medium">${child.children.size.toLocaleString()}</span>` : ''}
+                                    </div>
+                                    <div class="text-right flex items-center space-x-3">
+                                        ${metricsHtml}
+                                    </div>
+                                </div>
+                            </div>`;
+                        if (hasChildren && isExpanded) html += buildNodeHtml(child);
+                    }
+                });
+                return html;
+            }
+
+            treeViewContainer.innerHTML = buildNodeHtml(processedTreeData);
+            lucide.createIcons();
+        }
+
+        function filterHasChildMatch(node, filterText) {
+            for (let child of node.children.values()) {
+                if (child.path.toLowerCase().includes(filterText) || filterHasChildMatch(child, filterText)) return true;
+            }
+            return false;
+        }
+
+        window.toggleNode = function (path) {
+            const current = treeExpandedState.has(path) ? treeExpandedState.get(path) : true;
+            treeExpandedState.set(path, !current);
+            renderTreeView();
+        };
+
+        expandAllBtn.addEventListener('click', () => { setAllNodesExpanded(processedTreeData, true); renderTreeView(); });
+        collapseAllBtn.addEventListener('click', () => { setAllNodesExpanded(processedTreeData, false); renderTreeView(); });
+        function setAllNodesExpanded(node, state) {
+            if (!node) return;
+            node.children.forEach(child => { treeExpandedState.set(child.path, state); setAllNodesExpanded(child, state); });
+        }
+
+        function getColumnUniqueBreakdown(col) {
+            const includeBlanks = includeBlanksToggle.checked;
+            const counts = new Map();
+            rawDataSet.forEach(row => {
+                const rawVal = row[col];
+                if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') {
+                    if (includeBlanks) counts.set('(Blank)', (counts.get('(Blank)') || 0) + 1);
+                } else {
+                    const val = normalizeValue(rawVal);
+                    counts.set(val, (counts.get(val) || 0) + 1);
+                }
+            });
+            return Array.from(counts.entries()).sort((a, b) => b[1] - a[1]);
+        }
+
+        // --- Flat Matrix ---
+        function renderFlatView() {
+            flatTableHead.innerHTML = '';
+            flatTableBody.innerHTML = '';
+
+            const doHorizontalPivot = horizontalPivotIndex >= 0 && horizontalPivotIndex < activeHierarchy.length;
+
+            if (doHorizontalPivot) {
+                /* ================= PIVOT MODE ================= */
+                const pivotColName = activeHierarchy[horizontalPivotIndex];
+                const otherCols = activeHierarchy.filter((_, idx) => idx !== horizontalPivotIndex);
+                const allPivotValues = getColumnUniqueBreakdown(pivotColName).map(([val]) => val);
+                const removedSet = removedPivotValues.get(pivotColName) || new Set();
+                const pivotUniqueValues = allPivotValues.filter(val => !removedSet.has(val));
+
+                let headerHtml = `<th class="py-3 px-4 w-12 text-center">#</th>`;
+                otherCols.forEach(col => {
+                    headerHtml += `<th class="py-3 px-4 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800 select-none" onclick="toggleColumnHeaderExpand('${escapeHtml(col)}')">
+                        <div class="flex items-center space-x-1"><span>${escapeHtml(col)}</span><i data-lucide="chevron-down" class="w-3 h-3 text-slate-400"></i></div></th>`;
+                });
+                pivotUniqueValues.forEach(val => {
+                    const shortVal = val.length > 16 ? val.slice(0, 14) + '…' : val;
+                    headerHtml += `<th class="py-3 px-2 text-center font-mono text-[10px] max-w-[110px] pivot-col-header" title="${escapeHtml(val)}">
+                        <span class="block truncate">${escapeHtml(shortVal)}</span>
+                        <button class="remove-pivot-btn" onclick="event.stopPropagation(); removePivotValue('${escapeHtml(val).replace(/'/g, "\\'")}')" title="Hide column">
+                            <i data-lucide="x" class="w-2.5 h-2.5"></i></button></th>`;
+                });
+                headerHtml += `<th class="py-3 px-4 text-right">Total</th>`;
+                flatTableHead.innerHTML = `<tr>${headerHtml}</tr>`;
+
+                const rowMap = new Map();
+                const includeBlanks = includeBlanksToggle.checked;
+
+                rawDataSet.forEach(row => {
+                    let keysAll = []; let skipRow = false;
+                    for (let col of activeHierarchy) {
+                        const rawVal = row[col];
+                        if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') {
+                            if (!includeBlanks) { skipRow = true; break; }
+                            keysAll.push('(Blank)');
+                        } else keysAll.push(normalizeValue(rawVal));
+                    }
+                    if (skipRow) return;
+
+                    const otherKeys = keysAll.filter((_, idx) => idx !== horizontalPivotIndex);
+                    const pivotKey = keysAll[horizontalPivotIndex];
+                    const rowKey = otherKeys.join('|||');
+
+                    if (!rowMap.has(rowKey)) {
+                        rowMap.set(rowKey, { otherKeys, pivotCounts: new Map(), total: 0 });
+                    }
+                    const entry = rowMap.get(rowKey);
+                    entry.pivotCounts.set(pivotKey, (entry.pivotCounts.get(pivotKey) || 0) + 1);
+                    entry.total += 1;
+                });
+
+                let aggregatedRows = Array.from(rowMap.values());
+                if (currentFilter) {
+                    const filterLower = currentFilter.toLowerCase();
+                    aggregatedRows = aggregatedRows.filter(entry => {
+                        const combined = entry.otherKeys.join(' ').toLowerCase() + ' ' + Array.from(entry.pivotCounts.keys()).join(' ').toLowerCase();
+                        return combined.includes(filterLower);
+                    });
+                }
+                aggregatedRows.sort((a, b) => b.total - a.total);
+
+                const colSpan = otherCols.length + pivotUniqueValues.length + 2;
+                if (aggregatedRows.length === 0) {
+                    flatTableBody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-slate-400">No matching combinations.</td></tr>`;
+                    lucide.createIcons(); return;
+                }
+
+                const pivotTotals = new Map();
+                let grandTotal = 0;
+                aggregatedRows.forEach(entry => {
+                    let visibleRowTotal = 0;
+                    pivotUniqueValues.forEach(val => {
+                        const cnt = entry.pivotCounts.get(val) || 0;
+                        pivotTotals.set(val, (pivotTotals.get(val) || 0) + cnt);
+                        visibleRowTotal += cnt;
+                    });
+                    entry.visibleTotal = visibleRowTotal;
+                    grandTotal += visibleRowTotal;
+                });
+
+                aggregatedRows.forEach((entry, idx) => {
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/40 transition";
+                    let cells = `<td class="py-2.5 px-4 text-center text-slate-400">${idx + 1}</td>`;
+                    entry.otherKeys.forEach(val => {
+                        cells += `<td class="py-2.5 px-4 font-medium text-slate-900 dark:text-slate-100 truncate max-w-[200px]" title="${escapeHtml(val)}">${escapeHtml(val)}</td>`;
+                    });
+                    pivotUniqueValues.forEach(val => {
+                        const cnt = entry.pivotCounts.get(val) || 0;
+                        cells += `<td class="py-2.5 px-2 text-center font-mono text-xs ${cnt > 0 ? 'font-semibold text-brand-600 dark:text-brand-400' : 'text-slate-300 dark:text-slate-600'}">${cnt.toLocaleString()}</td>`;
+                    });
+                    cells += `<td class="py-2.5 px-4 font-bold text-right text-brand-600 dark:text-brand-400">${entry.visibleTotal.toLocaleString()}</td>`;
+                    tr.innerHTML = cells;
+                    flatTableBody.appendChild(tr);
+                });
+
+                const trTotals = document.createElement('tr');
+                trTotals.className = "totals-row";
+                let totalsCells = `<td class="py-3 px-4 text-center">
+                    <span class="inline-flex items-center space-x-1 text-brand-700 dark:text-brand-300">
+                        <i data-lucide="sigma" class="w-3.5 h-3.5"></i>
+                        <span class="text-[10px] font-bold uppercase tracking-wider">Totals</span>
+                    </span></td>`;
+                totalsCells += `<td colspan="${otherCols.length}" class="py-3 px-4 text-left text-[11px] text-brand-700 dark:text-brand-300 font-semibold">
+                    Grand Total (${aggregatedRows.length} ${aggregatedRows.length === 1 ? 'row' : 'rows'})</td>`;
+                pivotUniqueValues.forEach(val => {
+                    const total = pivotTotals.get(val) || 0;
+                    totalsCells += `<td class="py-3 px-2 text-center font-mono text-xs ${total > 0 ? 'text-brand-700 dark:text-brand-300' : 'text-slate-400'}">${total.toLocaleString()}</td>`;
+                });
+                totalsCells += `<td class="py-3 px-4 text-right font-mono text-sm text-brand-700 dark:text-brand-300">${grandTotal.toLocaleString()}</td>`;
+                trTotals.innerHTML = totalsCells;
+                flatTableBody.appendChild(trTotals);
+
+            } else {
+                /* ================= FLAT (NO PIVOT) MODE ================= */
+                let headerHtml = `<th class="py-3 px-4 w-12 text-center">#</th>`;
+                activeHierarchy.forEach(col => headerHtml += `<th class="py-3 px-4">${escapeHtml(col)}</th>`);
+                if (showFreqCount) headerHtml += `<th class="py-3 px-4 text-right">Frequency Count</th>`;
+                if (showUniqueCount) headerHtml += `<th class="py-3 px-4 text-right">Unique Count</th>`;
+                flatTableHead.innerHTML = `<tr>${headerHtml}</tr>`;
+
+                const filtered = processedFlatAggregated.filter(item => !currentFilter || item.keyString.toLowerCase().includes(currentFilter.toLowerCase()));
+                const colSpan = activeHierarchy.length + 1 + (showFreqCount ? 1 : 0) + (showUniqueCount ? 1 : 0);
+
+                if (filtered.length === 0) {
+                    flatTableBody.innerHTML = `<tr><td colspan="${colSpan}" class="py-8 text-center text-slate-400">No matching combinations.</td></tr>`;
+                    lucide.createIcons(); return;
+                }
+
+                let grandTotal = 0;
+                filtered.forEach((item, idx) => {
+                    grandTotal += item.count;
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 dark:hover:bg-slate-800/40 transition";
+                    let keysCells = item.keys.map(k => `<td class="py-2.5 px-4 font-medium text-slate-900 dark:text-slate-100 truncate max-w-[200px]" title="${escapeHtml(k)}">${escapeHtml(k)}</td>`).join('');
+
+                    let metricCells = '';
+                    if (showFreqCount) metricCells += `<td class="py-2.5 px-4 font-bold text-right text-brand-600 dark:text-brand-400">${item.count.toLocaleString()}</td>`;
+                    if (showUniqueCount) metricCells += `<td class="py-2.5 px-4 font-bold text-right text-emerald-600 dark:text-emerald-400">1</td>`;
+
+                    tr.innerHTML = `<td class="py-2.5 px-4 text-center text-slate-400">${idx + 1}</td>${keysCells}${metricCells}`;
+                    flatTableBody.appendChild(tr);
+                });
+
+                const trTotals = document.createElement('tr');
+                trTotals.className = "totals-row";
+                let totalsCells = `<td class="py-3 px-4 text-center">
+                    <span class="inline-flex items-center space-x-1 text-brand-700 dark:text-brand-300">
+                        <i data-lucide="sigma" class="w-3.5 h-3.5"></i>
+                        <span class="text-[10px] font-bold uppercase tracking-wider">Totals</span>
+                    </span></td>`;
+                totalsCells += `<td colspan="${activeHierarchy.length}" class="py-3 px-4 text-left text-[11px] text-brand-700 dark:text-brand-300 font-semibold">
+                    ${filtered.length.toLocaleString()} unique ${filtered.length === 1 ? 'combination' : 'combinations'}</td>`;
+                if (showFreqCount) totalsCells += `<td class="py-3 px-4 text-right font-mono text-sm text-brand-700 dark:text-brand-300">${grandTotal.toLocaleString()}</td>`;
+                if (showUniqueCount) totalsCells += `<td class="py-3 px-4 text-right font-mono text-sm text-emerald-700 dark:text-emerald-300">${filtered.length.toLocaleString()}</td>`;
+                trTotals.innerHTML = totalsCells;
+                flatTableBody.appendChild(trTotals);
+            }
+            lucide.createIcons();
+        }
+
+        window.toggleColumnHeaderExpand = function (colName) {
+            if (horizontalPivotIndex >= 0 && horizontalPivotIndex < activeHierarchy.length) return;
+            const existing = document.getElementById(`unique-expand-${colName}`);
+            if (existing) { existing.remove(); return; }
+            const uniques = getColumnUniqueBreakdown(colName);
+            const tr = document.createElement('tr');
+            tr.id = `unique-expand-${colName}`;
+            tr.className = "bg-brand-50/50 dark:bg-brand-950/20 border-b-2 border-brand-200 dark:border-brand-800";
+            const badges = uniques.map(([val, cnt]) => `
+                <span class="inline-flex items-center space-x-1 px-2 py-0.5 rounded bg-white dark:bg-slate-800 border border-brand-200 dark:border-brand-800/60 shadow-sm font-medium text-slate-800 dark:text-slate-200 text-[10px]" title="${escapeHtml(val)}: ${cnt.toLocaleString()}">
+                    <span class="truncate max-w-[80px]">${escapeHtml(val)}</span>
+                    <span class="text-[9px] font-bold text-brand-600 dark:text-brand-400 bg-brand-100 dark:bg-brand-900/60 px-1 rounded">${cnt.toLocaleString()}</span>
+                </span>`).join('');
+            const colSpan = activeHierarchy.length + 1 + (showFreqCount ? 1 : 0) + (showUniqueCount ? 1 : 0);
+            tr.innerHTML = `<td colspan="${colSpan}" class="py-3 px-4">
+                <div class="flex items-start space-x-3">
+                    <div class="flex-shrink-0 pt-0.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-brand-600 dark:text-brand-400">${escapeHtml(colName)}</span>
+                        <span class="text-[10px] text-slate-400 ml-1">(${uniques.length} unique)</span>
+                    </div>
+                    <div class="flex flex-wrap gap-1 max-h-[80px] overflow-y-auto custom-scrollbar">
+                        ${badges || '<span class="text-slate-400 italic text-[11px]">No values</span>'}
+                    </div>
+                </div></td>`;
+            flatTableBody.appendChild(tr);
+            lucide.createIcons();
+        };
+
+        // --- View Switchers ---
+        viewTreeBtn.addEventListener('click', () => {
+            activeViewMode = 'tree';
+            viewTreeBtn.className = "px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 shadow-sm text-slate-800 dark:text-slate-100 flex items-center space-x-1.5 transition";
+            viewFlatBtn.className = "px-3 py-1 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 flex items-center space-x-1.5 transition";
+            renderCurrentView();
+        });
+        viewFlatBtn.addEventListener('click', () => {
+            activeViewMode = 'flat';
+            viewFlatBtn.className = "px-3 py-1 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 shadow-sm text-slate-800 dark:text-slate-100 flex items-center space-x-1.5 transition";
+            viewTreeBtn.className = "px-3 py-1 rounded-lg text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 flex items-center space-x-1.5 transition";
+            renderCurrentView();
         });
 
-        // Event Listeners
-        document.getElementById('globalUploadBtn').addEventListener('click', () => document.getElementById('masterFileInput').click());
-        document.getElementById('masterFileInput').addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (evt) => {
-                const data = new Uint8Array(evt.target.result);
-                const workbook = XLSX.read(data, { type: 'array', cellText: true, cellDates: false });
-                const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                loadDataFromSheet(sheet);
-            };
-            reader.readAsArrayBuffer(file);
-        });
-        document.getElementById('applyFiltersToTableBtn').addEventListener('click', () => applyCurrentFiltersToTable());
-        document.getElementById('clearAllGlobalFilters').addEventListener('click', () => clearAllFilters());
-        document.getElementById('exportMainCsv').addEventListener('click', () => exportMainCSV());
-        document.getElementById('exportMainExcel').addEventListener('click', () => exportMainExcel());
-        document.getElementById('clearMainTableFilters').addEventListener('click', () => { if (dataTableInstance) dataTableInstance.search('').columns().search('').draw(); });
-        document.getElementById('generatePivotSummaryBtn').addEventListener('click', () => generateAdvancedSummary());
+        filterInput.addEventListener('input', (e) => { currentFilter = e.target.value; renderCurrentView(); });
 
-        // Init
-        windowCurrentFilteredDataset = [];
-        dimensionSelectors = [{ col: "" }];
-        metricSelectors = [{ col: "", op: "count" }];
+        // --- Export ---
+        function getExportData() {
+            if (activeHierarchy.length === 0) return { rows: [], headers: [] };
+            const exportRows = [];
+            const filterLower = currentFilter.toLowerCase();
+            const doHorizontalPivot = horizontalPivotIndex >= 0 && horizontalPivotIndex < activeHierarchy.length && activeViewMode === 'flat';
+
+            if (doHorizontalPivot) {
+                const pivotColName = activeHierarchy[horizontalPivotIndex];
+                const otherCols = activeHierarchy.filter((_, idx) => idx !== horizontalPivotIndex);
+                const allPivotValues = getColumnUniqueBreakdown(pivotColName).map(([val]) => val);
+                const removedSet = removedPivotValues.get(pivotColName) || new Set();
+                const pivotUniqueValues = allPivotValues.filter(val => !removedSet.has(val));
+                const includeBlanks = includeBlanksToggle.checked;
+                const rowMap = new Map();
+
+                rawDataSet.forEach(row => {
+                    let keysAll = []; let skipRow = false;
+                    for (let col of activeHierarchy) {
+                        const rawVal = row[col];
+                        if (rawVal === undefined || rawVal === null || String(rawVal).trim() === '') {
+                            if (!includeBlanks) { skipRow = true; break; }
+                            keysAll.push('(Blank)');
+                        } else keysAll.push(normalizeValue(rawVal));
+                    }
+                    if (skipRow) return;
+
+                    const otherKeys = keysAll.filter((_, idx) => idx !== horizontalPivotIndex);
+                    const pivotKey = keysAll[horizontalPivotIndex];
+                    const rowKey = otherKeys.join('|||');
+
+                    if (!rowMap.has(rowKey)) rowMap.set(rowKey, { otherKeys, pivotCounts: new Map(), total: 0 });
+                    const entry = rowMap.get(rowKey);
+                    entry.pivotCounts.set(pivotKey, (entry.pivotCounts.get(pivotKey) || 0) + 1);
+                    entry.total += 1;
+                });
+
+                let aggregatedRows = Array.from(rowMap.values());
+                if (currentFilter) {
+                    aggregatedRows = aggregatedRows.filter(entry => {
+                        const combined = entry.otherKeys.join(' ').toLowerCase() + ' ' + Array.from(entry.pivotCounts.keys()).join(' ').toLowerCase();
+                        return combined.includes(filterLower);
+                    });
+                }
+                aggregatedRows.sort((a, b) => b.total - a.total);
+
+                const pivotTotals = new Map();
+                let grandTotal = 0;
+                aggregatedRows.forEach(entry => {
+                    let visibleRowTotal = 0;
+                    pivotUniqueValues.forEach(val => {
+                        const cnt = entry.pivotCounts.get(val) || 0;
+                        pivotTotals.set(val, (pivotTotals.get(val) || 0) + cnt);
+                        visibleRowTotal += cnt;
+                    });
+                    entry.visibleTotal = visibleRowTotal;
+                    grandTotal += visibleRowTotal;
+                });
+
+                aggregatedRows.forEach(entry => {
+                    const rowObj = {};
+                    otherCols.forEach((col, i) => { rowObj[col] = entry.otherKeys[i]; });
+                    pivotUniqueValues.forEach(val => { rowObj[`${pivotColName} = ${val}`] = entry.pivotCounts.get(val) || 0; });
+                    rowObj["Total"] = entry.visibleTotal;
+                    exportRows.push(rowObj);
+                });
+
+                const totalsRowObj = {};
+                otherCols.forEach((col, i) => { totalsRowObj[col] = i === 0 ? 'TOTALS' : ''; });
+                pivotUniqueValues.forEach(val => { totalsRowObj[`${pivotColName} = ${val}`] = pivotTotals.get(val) || 0; });
+                totalsRowObj["Total"] = grandTotal;
+                exportRows.push(totalsRowObj);
+
+                const headers = [...otherCols, ...pivotUniqueValues.map(v => `${pivotColName} = ${v}`), "Total"];
+                return { rows: exportRows, headers };
+            }
+
+            if (activeViewMode === 'flat') {
+                const filtered = processedFlatAggregated.filter(item => !currentFilter || item.keyString.toLowerCase().includes(filterLower));
+                let grandTotal = 0;
+                filtered.forEach(item => {
+                    grandTotal += item.count;
+                    const rowObj = {};
+                    activeHierarchy.forEach((col, idx) => { rowObj[col] = item.keys[idx]; });
+                    if (showFreqCount) rowObj["Frequency Count"] = item.count;
+                    if (showUniqueCount) rowObj["Unique Count"] = 1;
+                    exportRows.push(rowObj);
+                });
+                const totalsRowObj = {};
+                activeHierarchy.forEach((col, i) => { totalsRowObj[col] = i === 0 ? 'TOTALS' : ''; });
+                if (showFreqCount) totalsRowObj["Frequency Count"] = grandTotal;
+                if (showUniqueCount) totalsRowObj["Unique Count"] = filtered.length;
+                exportRows.push(totalsRowObj);
+
+                const headers = [...activeHierarchy];
+                if (showFreqCount) headers.push("Frequency Count");
+                if (showUniqueCount) headers.push("Unique Count");
+                return { rows: exportRows, headers };
+            } else {
+                function traverse(node, parentVals = {}) {
+                    if (!node) return;
+                    const children = Array.from(node.children.values()).sort((a, b) => b.count - a.count);
+                    children.forEach(child => {
+                        const matchesFilter = !currentFilter || child.path.toLowerCase().includes(filterLower);
+                        const isExpanded = treeExpandedState.has(child.path) ? treeExpandedState.get(child.path) : (child.level === 1);
+                        if (matchesFilter || filterHasChildMatch(child, filterLower)) {
+                            const currentVals = { ...parentVals, [child.columnName]: child.name };
+                            if (child.children.size === 0 || !isExpanded) {
+                                const rowObj = {};
+                                activeHierarchy.forEach(col => { rowObj[col] = currentVals[col] !== undefined ? currentVals[col] : ""; });
+                                if (showFreqCount) rowObj["Frequency Count"] = child.count;
+                                if (showUniqueCount) rowObj["Unique Count"] = child.uniqueCount || 0;
+                                exportRows.push(rowObj);
+                            } else traverse(child, currentVals);
+                        }
+                    });
+                }
+                traverse(processedTreeData);
+
+                const totalsRowObj = {};
+                activeHierarchy.forEach((col, i) => { totalsRowObj[col] = i === 0 ? 'TOTALS' : ''; });
+                if (showFreqCount) totalsRowObj["Frequency Count"] = exportRows.reduce((sum, r) => sum + (r["Frequency Count"] || 0), 0);
+                if (showUniqueCount) totalsRowObj["Unique Count"] = exportRows.reduce((sum, r) => sum + (r["Unique Count"] || 0), 0);
+                exportRows.push(totalsRowObj);
+
+                const headers = [...activeHierarchy];
+                if (showFreqCount) headers.push("Frequency Count");
+                if (showUniqueCount) headers.push("Unique Count");
+                return { rows: exportRows, headers };
+            }
+        }
+
+        exportCsvBtn.addEventListener('click', () => {
+            const { rows, headers } = getExportData();
+            if (rows.length === 0) { showAlert("No data to export.", "error"); return; }
+            let csv = "data:text/csv;charset=utf-8," + headers.map(h => `"${h}"`).join(',') + "\n";
+            rows.forEach(row => {
+                csv += headers.map(h => `"${String(row[h] ?? '').replace(/"/g, '""')}"`).join(',') + "\n";
+            });
+            const link = document.createElement("a");
+            link.href = encodeURI(csv);
+            link.download = `hierarchy_${activeHierarchy.join('_')}.csv`;
+            document.body.appendChild(link); link.click(); document.body.removeChild(link);
+        });
+
+        exportExcelBtn.addEventListener('click', () => {
+            const { rows, headers } = getExportData();
+            if (rows.length === 0) { showAlert("No data to export.", "error"); return; }
+            const ws = XLSX.utils.json_to_sheet(rows, { header: headers });
+            ws['!cols'] = headers.map(h => ({ wch: Math.min(Math.max(h.length + 3, 12), 40) }));
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Counts");
+            XLSX.writeFile(wb, `hierarchy_${activeHierarchy.join('_')}.xlsx`);
+        });
+
+        // --- Alert ---
+        function showAlert(msg, type = 'info') {
+            alertMessage.textContent = msg;
+            alertBanner.classList.remove('hidden', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-blue-50', 'text-blue-700', 'border-blue-200');
+            alertBanner.classList.add(...(type === 'error'
+                ? ['bg-red-50', 'text-red-700', 'border-red-200']
+                : ['bg-blue-50', 'text-blue-700', 'border-blue-200']));
+        }
+        function hideAlert() { alertBanner.classList.add('hidden'); }
+
+        function escapeHtml(str) {
+            return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
+        }
     </script>
 </body>
 
