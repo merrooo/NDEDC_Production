@@ -4,9 +4,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
-    <title>Column & Row Manager - Editable Table</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <title>Excel Simulation</title>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js" defer></script>
     <style>
         :root {
             --primary: #2218e4;
@@ -20,14 +19,14 @@
             --danger: #e11d48;
             --warning: #f59e0b;
             --info: #0ea5e9;
-            --row-height: 32px;
+            --row-height: 30px;
         }
 
         * { box-sizing: border-box; }
 
         body {
             margin: 0;
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             background: var(--bg-main);
             color: var(--text-dark);
             height: 100vh;
@@ -40,48 +39,33 @@
         .top-toolbar {
             background: var(--bg-card);
             border-bottom: 1px solid var(--border);
-            padding: 7px 12px;
+            padding: 4px 10px;
             display: flex;
             align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
+            gap: 6px;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: thin;
             flex-shrink: 0;
             z-index: 100;
+            min-height: 36px;
         }
-
-        .home-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 5px 11px;
-            border-radius: 6px;
-            background: white;
-            color: var(--text-dark);
-            text-decoration: none;
-            border: 1px solid var(--border);
-            font-size: 11.5px;
-            font-weight: 600;
-            flex-shrink: 0;
-            white-space: nowrap;
-        }
-        .home-btn:hover { background: #eff6ff; border-color: var(--primary); color: var(--primary); }
-        .home-btn svg { width: 11px; height: 11px; }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 8px;
-            padding-right: 10px;
+            padding-right: 8px;
             border-right: 1px solid var(--border);
             flex-shrink: 0;
+            font-size: 14px;
+            line-height: 1;
         }
-        .brand h1 { margin: 0; font-size: 13px; font-weight: 700; white-space: nowrap; }
 
         .action-groups {
             display: flex;
             align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
+            gap: 5px;
+            flex-wrap: nowrap;
             flex: 1;
             min-width: 0;
         }
@@ -89,24 +73,12 @@
         .action-group {
             display: flex;
             align-items: center;
-            gap: 3px;
-            padding: 2px 7px 2px 5px;
+            gap: 2px;
+            padding: 2px 5px;
             background: var(--bg-main);
             border: 1px solid var(--border);
-            border-radius: 7px;
+            border-radius: 6px;
             flex-shrink: 0;
-        }
-
-        .action-group-label {
-            font-size: 9.5px;
-            font-weight: 700;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            padding: 0 3px 0 1px;
-            border-right: 1px solid var(--border);
-            margin-right: 3px;
-            line-height: 1;
-            white-space: nowrap;
         }
 
         .tb-btn {
@@ -116,7 +88,7 @@
             border-radius: 4px;
             font-weight: 600;
             font-size: 11px;
-            padding: 4px 8px;
+            padding: 3px 6px;
             font-family: inherit;
             display: inline-flex;
             align-items: center;
@@ -147,7 +119,7 @@
             border-radius: 4px;
             font-weight: 600;
             font-size: 11px;
-            padding: 4px 9px;
+            padding: 3px 7px;
             font-family: inherit;
             display: inline-flex;
             align-items: center;
@@ -158,21 +130,20 @@
         .file-label-btn:hover { background: #f1f5f9; border-color: var(--primary); color: var(--primary); }
 
         .global-search-input {
-            padding: 5px 9px;
+            padding: 3px 7px;
             border: 1px solid var(--border);
-            border-radius: 5px;
-            font-size: 11.5px;
+            border-radius: 4px;
+            font-size: 11px;
             font-family: inherit;
-            width: 170px;
+            width: 140px;
             outline: none;
-            transition: all 0.15s;
+            transition: width 0.15s, border-color 0.15s;
             background: white;
             color: var(--text-dark);
         }
         .global-search-input:focus {
             border-color: var(--primary);
-            box-shadow: 0 0 0 2px rgba(34, 24, 228, 0.15);
-            width: 220px;
+            width: 185px;
         }
         .global-search-input::placeholder { color: var(--text-muted); }
         .clear-search-btn {
@@ -180,8 +151,8 @@
             border: none;
             color: var(--text-muted);
             cursor: pointer;
-            padding: 3px 6px;
-            font-size: 13px;
+            padding: 2px 5px;
+            font-size: 12px;
             line-height: 1;
             border-radius: 4px;
             display: none;
@@ -192,12 +163,13 @@
         .toolbar-info {
             display: flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             flex-shrink: 0;
+            margin-left: auto;
         }
 
         .badge {
-            padding: 2px 8px;
+            padding: 2px 7px;
             border-radius: 10px;
             font-size: 10px;
             font-weight: 700;
@@ -227,9 +199,9 @@
         .badge.selection { background: #f1f5f9; color: var(--text-muted); }
 
         .file-name-display {
-            font-size: 10.5px;
+            font-size: 10px;
             color: var(--text-muted);
-            max-width: 130px;
+            max-width: 110px;
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
@@ -241,14 +213,14 @@
             flex-direction: column;
             overflow: hidden;
             min-height: 0;
-            padding: 8px;
+            padding: 4px 6px;
         }
 
         .grid-container {
             flex: 1;
             background: var(--bg-card);
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 6px;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -271,17 +243,11 @@
             min-width: 100%;
         }
 
-        table.auto-fit {
-            table-layout: auto;
-            width: auto;
-            min-width: 0;
-        }
-
         thead { position: sticky; top: 0; z-index: 20; }
 
         th {
             background: #f1f5f9;
-            padding: 5px 7px;
+            padding: 4px 7px;
             text-align: left;
             border-bottom: 2px solid var(--border);
             border-right: 1px solid var(--border);
@@ -330,14 +296,14 @@
         .filter-icon.filtered { background: var(--primary); color: white; }
 
         td {
-            padding: 4px 7px;
+            padding: 3px 7px;
             border-bottom: 1px solid var(--border);
             border-right: 1px solid var(--border);
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
             height: var(--row-height);
-            line-height: calc(var(--row-height) - 12px);
+            line-height: calc(var(--row-height) - 10px);
             cursor: cell;
             font-size: 12px;
         }
@@ -349,10 +315,10 @@
             font-weight: 600;
         }
 
-        .checkbox-col { width: 32px; text-align: center; padding: 0; cursor: default; }
+        .checkbox-col { width: 30px; text-align: center; padding: 0; cursor: default; }
 
         .row-num-col {
-            width: 42px;
+            width: 40px;
             text-align: center;
             color: var(--text-muted);
             font-size: 10.5px;
@@ -411,7 +377,7 @@
         .editable-header-input {
             width: 100%;
             border: 2px solid var(--primary);
-            padding: 2px 5px;
+            padding: 1px 4px;
             border-radius: 3px;
             font-family: inherit;
             font-size: inherit;
@@ -423,7 +389,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 6px 11px;
+            padding: 4px 10px;
             background: #fafafa;
             border-top: 1px solid var(--border);
             flex-shrink: 0;
@@ -448,12 +414,12 @@
 
         .bottom-left input[type="checkbox"] { cursor: pointer; accent-color: var(--primary); }
 
-        .fill-hint { font-size: 9px; color: var(--text-muted); font-style: italic; }
+        .fill-hint { font-size: 9.5px; color: var(--text-muted); font-style: italic; }
 
         .pagination {
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 3px;
             font-size: 11px;
             user-select: none;
             flex-wrap: wrap;
@@ -462,7 +428,7 @@
         .pagination .page-info {
             font-size: 10.5px;
             color: var(--text-muted);
-            margin-right: 8px;
+            margin-right: 6px;
             font-weight: 600;
         }
 
@@ -471,9 +437,9 @@
             border: 1px solid var(--border);
             background: white;
             border-radius: 4px;
-            min-width: 26px;
-            height: 26px;
-            padding: 0 7px;
+            min-width: 24px;
+            height: 24px;
+            padding: 0 6px;
             font-family: inherit;
             font-size: 11px;
             font-weight: 600;
@@ -481,7 +447,6 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: all 0.12s;
         }
 
         .pagination button:hover:not(:disabled):not(.active) {
@@ -502,16 +467,8 @@
             cursor: not-allowed;
         }
 
-        .pagination .nav-btn {
-            font-size: 13px;
-            padding: 0 6px;
-        }
-
-        .pagination .ellipsis {
-            padding: 0 3px;
-            color: var(--text-muted);
-            font-weight: 700;
-        }
+        .pagination .nav-btn { font-size: 13px; padding: 0 5px; }
+        .pagination .ellipsis { padding: 0 3px; color: var(--text-muted); font-weight: 700; }
 
         .log-section {
             background: #0f172a;
@@ -523,7 +480,7 @@
             max-height: 0;
             overflow: hidden;
         }
-        .log-section.expanded { max-height: 70px; overflow-y: auto; padding: 4px 11px; }
+        .log-section.expanded { max-height: 60px; overflow-y: auto; padding: 3px 10px; }
 
         .log-header {
             background: #0f172a;
@@ -531,7 +488,7 @@
             font-size: 9px;
             font-weight: 700;
             text-transform: uppercase;
-            padding: 3px 11px;
+            padding: 2px 10px;
             cursor: pointer;
             display: flex;
             align-items: center;
@@ -675,7 +632,6 @@
         .filter-cancel-btn { background: white; color: var(--text-dark); border: 1px solid var(--border); }
         .filter-cancel-btn:hover { background: #f1f5f9; }
 
-        /* ★ Preview hint inside popup */
         .filter-preview-hint {
             padding: 4px 8px;
             background: #eff6ff;
@@ -711,14 +667,7 @@
             border-radius: 50%;
             animation: spin 0.7s linear infinite;
         }
-        @keyframes spin { transform: rotate(360deg); }
-        @keyframes spin2 { to { transform: rotate(360deg); } }
-        .spinner { animation: spin2 0.7s linear infinite; }
-
-        @media (max-width: 1100px) {
-            .action-group-label { display: none; }
-            .brand h1 { display: none; }
-        }
+        @keyframes spin { to { transform: rotate(360deg); } }
     </style>
 </head>
 
@@ -727,39 +676,33 @@
 
         <div class="top-toolbar">
             <div class="brand">
-                <span class="icon">📐</span>
-                <h1>Table Editor</h1>
+                <span>📊</span>
             </div>
 
             <div class="action-groups">
                 <div class="action-group">
-                    <span class="action-group-label">File</span>
                     <label for="excelFile" class="file-label-btn">📁 Upload</label>
                     <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="display:none;">
                     <button id="exportBtn" class="tb-btn primary" disabled>💾 Export</button>
                 </div>
 
                 <div class="action-group">
-                    <span class="action-group-label">Search</span>
                     <input type="text" id="globalSearchInput" class="global-search-input"
-                        placeholder="🔍 Search all columns..." autocomplete="off" spellcheck="false">
+                        placeholder="🔍 Search..." autocomplete="off" spellcheck="false">
                     <button type="button" id="clearSearchBtn" class="clear-search-btn" title="Clear search">✕</button>
                 </div>
 
                 <div class="action-group">
-                    <span class="action-group-label">Columns</span>
-                    <button id="addColumnBtn" class="tb-btn success" disabled>➕ Add</button>
-                    <button id="deleteSelectedColsBtn" class="tb-btn danger" disabled>🗑️ Delete</button>
+                    <button id="addColumnBtn" class="tb-btn success" disabled>➕ Col</button>
+                    <button id="deleteSelectedColsBtn" class="tb-btn danger" disabled>🗑️ Col</button>
                 </div>
 
                 <div class="action-group">
-                    <span class="action-group-label">Rows</span>
-                    <button id="addRowBtn" class="tb-btn success" disabled>➕ Add</button>
-                    <button id="deleteSelectedRowsBtn" class="tb-btn danger" disabled>🗑️ Delete</button>
+                    <button id="addRowBtn" class="tb-btn success" disabled>➕ Row</button>
+                    <button id="deleteSelectedRowsBtn" class="tb-btn danger" disabled>🗑️ Row</button>
                 </div>
 
                 <div class="action-group">
-                    <span class="action-group-label">Filters</span>
                     <button id="clearAllFiltersBtn" class="tb-btn info" disabled>🧹 Clear</button>
                 </div>
             </div>
@@ -791,7 +734,7 @@
                             <input type="checkbox" id="selectAllCheckbox">
                             <span>Select Page</span>
                         </label>
-                        <span class="fill-hint">💡 500 rows per page · Columns auto-fit · Drag row # bottom to resize rows</span>
+                        <span class="fill-hint">💡 100 rows/page · Drag row # bottom to resize</span>
                     </div>
 
                     <div class="pagination" id="paginationControls"></div>
@@ -837,16 +780,16 @@
 
     <script>
         /* ============================================================
-           CONSTANTS
+           CONSTANTS (Optimized for low-end / older PCs)
            ============================================================ */
-        let ROW_HEIGHT = 32;
-        const ROWS_PER_PAGE = 500;
-        const MIN_COL_WIDTH = 40;
-        const MAX_COL_WIDTH = 700;
+        let ROW_HEIGHT = 30;
+        const ROWS_PER_PAGE = 100;
+        const MIN_COL_WIDTH = 50;
+        const MAX_COL_WIDTH = 450;
         const MIN_ROW_HEIGHT = 20;
         const MAX_ROW_HEIGHT = 200;
-        const FILTER_LIST_CAP = 300;
-        const SEARCH_DEBOUNCE_MS = 200;
+        const FILTER_LIST_CAP = 200;
+        const SEARCH_DEBOUNCE_MS = 220;
 
         /* ============================================================
            STATE
@@ -878,12 +821,7 @@
 
         let currentFilterValues = [];
         let currentFilterCounts = null;
-
-        /* ★ NEW: snapshot of active filters when popup opens (for Cancel) */
         let filterOriginalState = null;
-
-        /* ★ NEW: live text filter while in popup — separate from checkbox filters */
-        let pendingFilterSearchText = '';
 
         /* ============================================================
            DOM
@@ -897,7 +835,6 @@
         const clearAllFiltersBtn = document.getElementById("clearAllFiltersBtn");
         const selectAllCheckbox = document.getElementById("selectAllCheckbox");
         const exportBtn = document.getElementById("exportBtn");
-        const editableTable = document.getElementById("editableTable");
         const tableHeader = document.getElementById("tableHeader");
         const tableBody = document.getElementById("tableBody");
         const tableWrapper = document.getElementById("tableWrapper");
@@ -936,7 +873,7 @@
             entry.textContent = `> ${new Date().toLocaleTimeString()} — ${msg}`;
             logSection.appendChild(entry);
             logSection.scrollTop = logSection.scrollHeight;
-            while (logSection.children.length > 30) logSection.removeChild(logSection.firstChild);
+            while (logSection.children.length > 25) logSection.removeChild(logSection.firstChild);
         }
 
         function toggleLog() {
@@ -966,40 +903,33 @@
         }
         function hideLoading() { loadingOverlay.classList.remove('active'); }
 
-        function ensureFontsLoaded() {
-            if (!document.fonts || !document.fonts.ready) return Promise.resolve();
-            return Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]);
-        }
-
         /* ============================================================
-           AUTO-FIT COLUMNS
+           FAST CANVAS-BASED AUTO-FIT (No DOM Layout Reflow Freeze)
            ============================================================ */
+        const measureCanvas = document.createElement('canvas');
+        const measureCtx = measureCanvas.getContext('2d');
+
         function autoFitColumns() {
             if (!currentHeaders.length) return;
-            const previousColgroup = tableColgroup.innerHTML;
-            editableTable.classList.add('auto-fit');
-            tableColgroup.innerHTML = '';
-            void editableTable.offsetWidth;
+            measureCtx.font = '600 12px system-ui, -apple-system, sans-serif';
+            const sampleLimit = Math.min(currentGridData.length, 50);
 
-            const thEls = tableHeader.querySelectorAll('th');
-            if (thEls.length < 3) {
-                editableTable.classList.remove('auto-fit');
-                tableColgroup.innerHTML = previousColgroup;
-                return;
-            }
-
-            const newWidths = [];
-            for (let i = 2; i < thEls.length; i++) {
-                const w = thEls[i].offsetWidth;
-                newWidths.push(Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, w)));
-            }
-            editableTable.classList.remove('auto-fit');
-            columnWidths = newWidths;
+            columnWidths = currentHeaders.map((h) => {
+                let maxW = measureCtx.measureText(h).width + 42;
+                for (let r = 0; r < sampleLimit; r++) {
+                    const val = currentGridData[r][h];
+                    if (val !== undefined && val !== null && val !== "") {
+                        const w = measureCtx.measureText(String(val)).width + 18;
+                        if (w > maxW) maxW = w;
+                    }
+                }
+                return Math.max(MIN_COL_WIDTH, Math.min(MAX_COL_WIDTH, Math.ceil(maxW)));
+            });
             applyColumnWidths();
         }
 
         function applyColumnWidths() {
-            const parts = ['<col style="width: 32px;">', '<col style="width: 42px;">'];
+            const parts = ['<col style="width: 30px;">', '<col style="width: 40px;">'];
             for (let i = 0; i < columnWidths.length; i++) parts.push('<col style="width:' + columnWidths[i] + 'px;">');
             tableColgroup.innerHTML = parts.join('');
         }
@@ -1293,9 +1223,9 @@
             tableBody.innerHTML = parts.join('');
 
             if (filteredRowIndices !== null) {
-                vscrollInfo.textContent = totalRows.toLocaleString() + ' filtered · page ' + currentPage + '/' + totalPages;
+                vscrollInfo.textContent = totalRows.toLocaleString() + ' filtered · p.' + currentPage + '/' + totalPages;
             } else {
-                vscrollInfo.textContent = totalRows.toLocaleString() + ' rows · page ' + currentPage + '/' + totalPages;
+                vscrollInfo.textContent = totalRows.toLocaleString() + ' rows · p.' + currentPage + '/' + totalPages;
             }
 
             updateSelectAllState();
@@ -1391,14 +1321,12 @@
         }
 
         /* ============================================================
-           ★★★ FILTER POPUP WITH LIVE PREVIEW ★★★
+           FILTER POPUP WITH LIVE PREVIEW
            ============================================================ */
-
         function openFilter(colIdx, anchorEl) {
             closeFilterPopup(false);
             openFilterCol = colIdx;
 
-            /* Save original state for Cancel */
             filterOriginalState = new Map();
             activeFilters.forEach((set, k) => filterOriginalState.set(k, new Set(set)));
 
@@ -1409,13 +1337,11 @@
             const existing = activeFilters.get(colIdx);
             pendingFilterValues = existing ? new Set(existing) : new Set(data.values);
 
-            pendingFilterSearchText = '';
             filterSearch.value = '';
             filterColName.textContent = currentHeaders[colIdx];
             filterCount.textContent = data.values.length + ' value' + (data.values.length !== 1 ? 's' : '');
             renderFilterList();
 
-            /* Show preview hint */
             if (filterPreviewHint) filterPreviewHint.classList.add('active');
 
             const rect = anchorEl.getBoundingClientRect();
@@ -1430,10 +1356,6 @@
             setTimeout(() => filterSearch.focus(), 30);
         }
 
-        /**
-         * Close the popup.
-         * @param {boolean} revert - if true, revert filters to the saved snapshot (Cancel behavior)
-         */
         function closeFilterPopup(revert) {
             if (revert && filterOriginalState) {
                 activeFilters = new Map();
@@ -1448,7 +1370,6 @@
             pendingFilterValues = new Set();
             currentFilterValues = [];
             currentFilterCounts = null;
-            pendingFilterSearchText = '';
             filterOriginalState = null;
             if (filterPreviewHint) filterPreviewHint.classList.remove('active');
         }
@@ -1493,11 +1414,6 @@
             filterList.innerHTML = parts.join('');
         }
 
-        /**
-         * ★ LIVE PREVIEW — the heart of the change.
-         * Combines checkbox selection + popup search text into an effective filter set
-         * for the current column, applies it to activeFilters, and re-renders the main table.
-         */
         function applyLivePreview() {
             if (openFilterCol === null) return;
             const colIdx = openFilterCol;
@@ -1505,56 +1421,38 @@
             const valuesCount = currentFilterValues.length;
             const keptCount = pendingFilterValues.size;
 
-            /* Determine effective filter set for this column */
             let effectiveSet = null;
 
             if (searchTerm !== '') {
-                /* Search text is active → intersect with checked values */
                 const matched = new Set();
                 for (const v of currentFilterValues) {
                     if (v.toLowerCase().includes(searchTerm) && pendingFilterValues.has(v)) {
                         matched.add(v);
                     }
                 }
-                /* If everything is checked AND all match the search, that's effectively "all" — no filter needed */
                 if (matched.size === 0) {
-                    /* No matches → filter shows nothing. Use empty set to signal "0 rows" */
                     effectiveSet = new Set();
                 } else if (matched.size === valuesCount && keptCount === valuesCount) {
-                    /* Everything checked, everything matches — but only if all values match the search. Else it's a real filter. */
-                    /* Actually if all values match the search, effectiveSet === all values === valuesCount → no filter needed */
-                    effectiveSet = null; /* no filter */
+                    effectiveSet = null;
                 } else {
                     effectiveSet = matched;
                 }
             } else {
-                /* No search — checkbox filter only */
-                if (keptCount === 0) {
-                    /* Nothing checked → no filter (show all) */
-                    effectiveSet = null;
-                } else if (keptCount === valuesCount) {
-                    /* All checked → no filter */
+                if (keptCount === 0 || keptCount === valuesCount) {
                     effectiveSet = null;
                 } else {
-                    /* Partial → filter to those */
                     effectiveSet = new Set(pendingFilterValues);
                 }
             }
 
-            /* Apply to activeFilters */
-            if (effectiveSet === null) {
-                activeFilters.delete(colIdx);
-            } else {
-                activeFilters.set(colIdx, effectiveSet);
-            }
+            if (effectiveSet === null) activeFilters.delete(colIdx);
+            else activeFilters.set(colIdx, effectiveSet);
 
-            /* Recompute everything and re-render */
             recomputeFilteredIndices();
             currentPage = 1;
             tableWrapper.scrollTop = 0;
             renderTable();
 
-            /* Update the header filter-icon state */
             const icon = tableHeader.querySelector('.filter-icon[data-col="' + colIdx + '"]');
             if (icon) {
                 if (activeFilters.has(colIdx)) icon.classList.add('filtered');
@@ -1562,12 +1460,9 @@
             }
         }
 
-        /* Filter checkbox toggle → live preview */
         filterList.addEventListener('change', (e) => {
             if (e.target.type !== 'checkbox') return;
-            const idxAttr = e.target.dataset.valIdx;
-            if (idxAttr === undefined) return;
-            const idx = parseInt(idxAttr);
+            const idx = parseInt(e.target.dataset.valIdx);
             if (isNaN(idx) || idx < 0 || idx >= currentFilterValues.length) return;
             const realVal = currentFilterValues[idx];
             if (e.target.checked) pendingFilterValues.add(realVal);
@@ -1575,74 +1470,53 @@
             applyLivePreview();
         });
 
-        /* Filter search typing → live preview + update value list */
         filterSearch.addEventListener('input', () => {
             if (openFilterCol === null) return;
-            pendingFilterSearchText = filterSearch.value;
             renderFilterList();
             applyLivePreview();
         });
 
-        /* "All" → check all visible, apply live */
         filterSelectAllBtn.addEventListener('click', () => {
             if (openFilterCol === null) return;
             const searchTerm = (filterSearch.value || "").trim().toLowerCase();
             for (let i = 0; i < currentFilterValues.length; i++) {
                 const v = currentFilterValues[i];
-                if (!searchTerm || v.toLowerCase().includes(searchTerm)) {
-                    pendingFilterValues.add(v);
-                }
+                if (!searchTerm || v.toLowerCase().includes(searchTerm)) pendingFilterValues.add(v);
             }
             renderFilterList();
             applyLivePreview();
         });
 
-        /* "None" → uncheck all visible, apply live */
         filterClearBtn.addEventListener('click', () => {
             if (openFilterCol === null) return;
             const searchTerm = (filterSearch.value || "").trim().toLowerCase();
             for (let i = 0; i < currentFilterValues.length; i++) {
                 const v = currentFilterValues[i];
-                if (!searchTerm || v.toLowerCase().includes(searchTerm)) {
-                    pendingFilterValues.delete(v);
-                }
+                if (!searchTerm || v.toLowerCase().includes(searchTerm)) pendingFilterValues.delete(v);
             }
             renderFilterList();
             applyLivePreview();
         });
 
-        /* Done → just close (state already applied live) */
         filterApplyBtn.addEventListener('click', () => {
             if (openFilterCol === null) return;
             const colIdx = openFilterCol;
             if (activeFilters.has(colIdx)) {
-                const count = activeFilters.get(colIdx).size;
-                addLog(`✓ Filter active on "${currentHeaders[colIdx]}" — ${count} value(s) selected`, "success");
+                addLog(`✓ Filter active on "${currentHeaders[colIdx]}"`, "success");
             } else {
                 addLog(`Filter cleared on "${currentHeaders[colIdx]}"`, "info");
             }
             closeFilterPopup(false);
         });
 
-        /* Cancel → revert to snapshot and close */
-        filterCancelBtn.addEventListener('click', () => {
-            closeFilterPopup(true);
-        });
+        filterCancelBtn.addEventListener('click', () => closeFilterPopup(true));
 
-        /* Click outside → treat as "cancel" */
         document.addEventListener('mousedown', (e) => {
             if (!filterPopup.classList.contains('open')) return;
             if (filterPopup.contains(e.target)) return;
             if (e.target.classList.contains('filter-icon')) return;
             closeFilterPopup(true);
         });
-
-        tableWrapper.addEventListener('scroll', () => {
-            if (filterPopup.classList.contains('open')) {
-                /* Don't cancel on scroll — just reposition or close without revert */
-                /* Actually keep it simple: do nothing on scroll, popup stays in place */
-            }
-        }, { passive: true });
 
         window.addEventListener('resize', () => {
             if (filterPopup.classList.contains('open')) closeFilterPopup(true);
@@ -1711,8 +1585,8 @@
                     invalidateUniqueCache(cIdx);
                     addLog(`Renamed to "${newName}"`, "success");
                 }
+                autoFitColumns();
                 renderTable();
-                setTimeout(autoFitColumns, 0);
             };
             input.onblur = save;
             input.onkeydown = (e) => {
@@ -1828,7 +1702,7 @@
             }
             invalidateUniqueCache(fillSource.col);
             if (activeFilters.size > 0 || globalSearchTerm) recomputeFilteredIndices();
-            addLog(`Filled ${count} cell(s) ▼ with "${value === "" ? "(empty)" : value}"`, "success");
+            addLog(`Filled ${count} cell(s) ▼`, "success");
         }
 
         function applyFillHorizontal(targetCol) {
@@ -1845,13 +1719,12 @@
                 count++;
             }
             if (activeFilters.size > 0 || globalSearchTerm) recomputeFilteredIndices();
-            addLog(`Filled ${count} cell(s) ▶ with "${value === "" ? "(empty)" : value}"`, "success");
+            addLog(`Filled ${count} cell(s) ▶`, "success");
         }
 
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape' && !fillDragging) {
                 if (filterPopup.classList.contains('open')) {
-                    /* Close filter popup with revert (cancel behavior) */
                     closeFilterPopup(true);
                     return;
                 }
@@ -1868,7 +1741,7 @@
             if (selectedRows.size > 0) parts.push(selectedRows.size + ' row(s)');
             if (selectedCols.size > 0) parts.push(selectedCols.size + ' col(s)');
             if (parts.length) {
-                selectionInfo.textContent = 'Selected: ' + parts.join(' · ');
+                selectionInfo.textContent = 'Sel: ' + parts.join(' · ');
                 selectionInfo.style.display = 'inline-flex';
             } else {
                 selectionInfo.style.display = 'none';
@@ -1904,13 +1777,12 @@
             const name = 'Col_' + (currentHeaders.length + 1);
             currentHeaders.push(name);
             currentGridData.forEach(r => r[name] = "");
-            columnWidths.push(120);
+            columnWidths.push(110);
             invalidateUniqueCache();
             activeFilters.clear();
             recomputeFilteredIndices();
             addLog(`Added "${name}"`, "success");
             renderTable();
-            setTimeout(autoFitColumns, 0);
         };
 
         deleteSelectedColsBtn.onclick = () => {
@@ -1934,7 +1806,6 @@
             deselectFill();
             addLog(`Deleted ${deletedCount} col(s)`, "danger");
             renderTable();
-            setTimeout(autoFitColumns, 0);
         };
 
         addRowBtn.onclick = () => {
@@ -1978,6 +1849,10 @@
         };
 
         exportBtn.onclick = () => {
+            if (typeof XLSX === 'undefined') {
+                addLog("Excel library still loading, try again in a second", "warning");
+                return;
+            }
             showLoading("Exporting...");
             setTimeout(() => {
                 try {
@@ -1993,7 +1868,7 @@
                     addLog("Export failed: " + err.message, "error");
                 }
                 hideLoading();
-            }, 50);
+            }, 30);
         };
 
         clearAllFiltersBtn.onclick = clearAllFilters;
@@ -2048,17 +1923,20 @@
         }
 
         /* ============================================================
-           FILE LOAD
+           FILE LOAD (Non-blocking & fast)
            ============================================================ */
         fileInput.onchange = async (e) => {
             const file = e.target.files[0];
             if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                addLog("Excel library still loading, please wait a moment", "warning");
+                return;
+            }
             fileNameSpan.textContent = file.name;
             fileNameSpan.title = file.name;
             showLoading(`Loading ${file.name}...`);
 
-            await ensureFontsLoaded();
-            await new Promise(r => requestAnimationFrame(r));
+            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
 
             try {
                 const data = await file.arrayBuffer();
@@ -2103,17 +1981,13 @@
                 if (clearSearchBtn) clearSearchBtn.classList.remove('visible');
 
                 currentPage = 1;
-                columnWidths = currentHeaders.map(() => 120);
                 applyRowHeight();
-
+                autoFitColumns();
                 renderTable();
 
-                setTimeout(() => {
-                    autoFitColumns();
-                    const totalRows = currentGridData.length;
-                    const pages = Math.ceil(totalRows / ROWS_PER_PAGE);
-                    addLog(`Loaded "${file.name}" — ${totalRows.toLocaleString()} rows × ${headersLen} cols · ${pages} page${pages !== 1 ? 's' : ''}`, "success");
-                }, 20);
+                const totalRows = currentGridData.length;
+                const pages = Math.ceil(totalRows / ROWS_PER_PAGE);
+                addLog(`Loaded "${file.name}" — ${totalRows.toLocaleString()} rows × ${headersLen} cols · ${pages} page${pages !== 1 ? 's' : ''}`, "success");
 
             } catch (err) {
                 addLog("Error: " + err.message, "error");
@@ -2124,7 +1998,6 @@
         };
 
         applyRowHeight();
-        ensureFontsLoaded();
     </script>
 </body>
 
