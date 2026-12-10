@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title> تسجيل فحص بيانات عداد المعمل الهندسي </title>
+  <title>تسجيل فحص بيانات عداد المعمل الهندسي</title>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
   <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
@@ -22,7 +22,7 @@
       background: linear-gradient(135deg, #eef2f7 0%, #e0e7ef 100%);
       padding: 20px;
       min-height: 100vh;
-      transition: all 0.3s ease;
+      transition: background 0.3s ease, color 0.3s ease;
       color: #1e293b;
     }
 
@@ -136,10 +136,6 @@
       transition: 0.2s;
     }
 
-    .header-date-input::placeholder {
-      color: rgba(255, 255, 255, 0.7);
-    }
-
     .header-date-input:focus {
       background: rgba(255, 255, 255, 0.35);
       border-color: #fff;
@@ -165,7 +161,7 @@
       border-radius: 28px;
       padding: 28px 32px;
       box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.15);
-      transition: all 0.3s;
+      transition: background 0.3s, border-color 0.3s;
       border: 1px solid rgba(255, 255, 255, 0.5);
       min-width: 0;
     }
@@ -289,7 +285,7 @@
       font-family: 'Cairo', sans-serif;
       font-size: 0.9rem;
       background: white;
-      transition: all 0.25s ease;
+      transition: all 0.2s ease;
       font-weight: 500;
       color: #1e293b;
       outline: none;
@@ -357,7 +353,7 @@
       min-width: 200px;
     }
 
-    .btn-save-row:hover {
+    .btn-save-row:hover:not(:disabled) {
       transform: translateY(-2px);
       box-shadow: 0 10px 20px rgba(16, 185, 129, 0.35);
       background: linear-gradient(135deg, #059669, #047857);
@@ -549,7 +545,7 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 0.8rem;
-      min-width: 1300px;
+      min-width: 1420px;
     }
 
     #dataTable th {
@@ -620,7 +616,7 @@
       gap: 4px;
     }
 
-    .action-buttons {
+    .action-buttons-cell {
       display: flex;
       gap: 6px;
       justify-content: center;
@@ -889,7 +885,7 @@
         <button class="btn-header" onclick="window.promptPassword()">
           <i class="fas fa-file-upload"></i> رفع Excel
         </button>
-        <input type="date" id="enter_date" class="header-date-input" />
+        <input type="date" id="enter_date" class="header-date-input" title="تاريخ التسجيل / دخول المعمل" disabled />
       </div>
     </div>
 
@@ -916,6 +912,19 @@
             <label><i class="fas fa-building"></i> الهندسة</label>
             <select id="handsa" class="inline-select">
               <option value="">اختر الهندسة</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label><i class="fas fa-industry"></i> الشركة المصنعة</label>
+            <select id="manufacturer" class="inline-select" onchange="window.checkNewOption(this)">
+              <option value="">اختر الشركة المصنعة</option>
+              <option>السويدي</option>
+              <option>إسكرا</option>
+              <option>المصرية</option>
+              <option>جلوبال</option>
+              <option>أخرى</option>
+              <option value="ADD_NEW" style="color:#10b981;font-weight:bold;">➕ إضافة جديد</option>
             </select>
           </div>
 
@@ -1052,11 +1061,6 @@
             <i class="fas fa-chart-simple"></i> إجمالي السجلات:
             <b id="rowCount" style="color:#0f766e; font-size:1.1rem;">0</b>
           </span>
-          <select id="duplicateReferenceSelect" onchange="window.setDuplicateReferenceMode(this.value)"
-            style="padding: 8px 14px; border-radius: 12px; border: 1.5px solid #e2e8f0; background: white; font-family:'Cairo',sans-serif; font-size:0.85rem;">
-            <option value="metercode">حسب كود المشترك</option>
-            <option value="meternumber">حسب رقم العداد</option>
-          </select>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
           <button class="btn-excel" onclick="window.exportExcel()">
@@ -1077,8 +1081,9 @@
               <th>م</th>
               <th>القطاع</th>
               <th>الهندسة</th>
-              <th>تاريخ الفحص</th>
+              <th>الشركة المصنعة</th>
               <th>تاريخ التسجيل</th>
+              <th>تاريخ الفحص</th>
               <th>اسم المشترك</th>
               <th>كود المشترك</th>
               <th>النشاط</th>
@@ -1104,25 +1109,26 @@
                   <option value="">الكل</option>
                 </select>
               </th>
+              <th><input type="text" id="f_manufacturer" placeholder="🔍 الشركة" oninput="window.debouncedFilterTable()" /></th>
               <th>
                 <div class="date-filter-container">
-                  <input type="date" id="f2" placeholder="من" onchange="window.filterTable()" />
-                  <input type="date" id="f3" placeholder="إلى" onchange="window.filterTable()" />
+                  <input type="date" id="f11" title="من تاريخ التسجيل" onchange="window.filterTable()" />
+                  <input type="date" id="f12" title="إلى تاريخ التسجيل" onchange="window.filterTable()" />
                 </div>
               </th>
               <th>
                 <div class="date-filter-container">
-                  <input type="date" id="f11" placeholder="من" onchange="window.filterTable()" />
-                  <input type="date" id="f12" placeholder="إلى" onchange="window.filterTable()" />
+                  <input type="date" id="f2" title="من تاريخ الفحص" onchange="window.filterTable()" />
+                  <input type="date" id="f3" title="إلى تاريخ الفحص" onchange="window.filterTable()" />
                 </div>
               </th>
-              <th><input type="text" id="f4" placeholder="🔍" oninput="window.filterTable()" /></th>
-              <th><input type="text" id="f5" placeholder="🔍" oninput="window.filterTable()" /></th>
-              <th><input type="text" id="f6" placeholder="🔍" oninput="window.filterTable()" /></th>
-              <th><input type="text" id="f7" placeholder="🔍" oninput="window.filterTable()" /></th>
-              <th><input type="text" id="f8" placeholder="🔍" oninput="window.filterTable()" /></th>
-              <th><input type="text" id="f9" placeholder="🔍" oninput="window.filterTable()" /></th>
-              <th><input type="text" id="f10" placeholder="🔍" oninput="window.filterTable()" /></th>
+              <th><input type="text" id="f4" placeholder="🔍" oninput="window.debouncedFilterTable()" /></th>
+              <th><input type="text" id="f5" placeholder="🔍" oninput="window.debouncedFilterTable()" /></th>
+              <th><input type="text" id="f6" placeholder="🔍" oninput="window.debouncedFilterTable()" /></th>
+              <th><input type="text" id="f7" placeholder="🔍" oninput="window.debouncedFilterTable()" /></th>
+              <th><input type="text" id="f8" placeholder="🔍" oninput="window.debouncedFilterTable()" /></th>
+              <th><input type="text" id="f9" placeholder="🔍" oninput="window.debouncedFilterTable()" /></th>
+              <th><input type="text" id="f10" placeholder="🔍" oninput="window.debouncedFilterTable()" /></th>
               <th>-</th>
             </tr>
           </thead>
@@ -1153,34 +1159,98 @@
       messagingSenderId: "490438031865",
       appId: "1:490438031865:web:a4a69335989f30cd13a528"
     };
+
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
-
-    let allData = [], filteredData = [], ayatEnterData = [];
-    let currentPage = 1, currentEditIndex = null;
+    const DB_PATH = "Ayat/meterdata";
     const ITEMS_PER_PAGE = 20;
 
-    function cleanNumber(v) { return v ? String(v).replace(/\D/g, '').trim() : ""; }
-    function normalizeCode(v) { return v ? String(v).replace(/\s/g, '').trim() : ""; }
-    function escapeHtml(s) { if (!s) return ""; return s.replace(/[&<>]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[m])); }
-    function formatDate(d) { if (!d) return "—"; try { let dt = new Date(d); if (!isNaN(dt)) return `${String(dt.getDate()).padStart(2, '0')}-${String(dt.getMonth() + 1).padStart(2, '0')}-${dt.getFullYear()}`; } catch (e) { } return d; }
+    let allData = [];
+    let filteredData = [];
+    let ayatEnterData = [];
+    let currentPage = 1;
+    let currentEditIndex = null;
+    let filterTimer = null;
+    let sidebarFilterTimer = null;
 
-    // Dark mode
-    window.toggleDarkMode = function () {
-      const cb = document.getElementById('darkModeToggle');
-      if (cb.checked) {
-        document.body.classList.add('dark-mode');
-        localStorage.setItem('darkMode', 'enabled');
-      } else {
-        document.body.classList.remove('dark-mode');
-        localStorage.setItem('darkMode', 'disabled');
+    // ========== DATE & STRING HELPERS ==========
+    function cleanNumber(v) {
+      return v ? String(v).replace(/\D/g, "").trim() : "";
+    }
+
+    function normalizeCode(v) {
+      return v ? String(v).replace(/\s/g, "").trim() : "";
+    }
+
+    function escapeHtml(s) {
+      if (s === null || s === undefined) return "";
+      return String(s).replace(/[&<>"']/g, m => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+      }[m]));
+    }
+
+    function formatDate(d) {
+      if (!d) return "—";
+      const parts = String(d).split("-");
+      if (parts.length === 3 && parts[0].length === 4) {
+        return `${parts[2]}-${parts[1]}-${parts[0]}`;
       }
+      const dt = new Date(d);
+      if (!isNaN(dt)) {
+        return `${String(dt.getDate()).padStart(2, "0")}-${String(dt.getMonth() + 1).padStart(2, "0")}-${dt.getFullYear()}`;
+      }
+      return d;
+    }
+
+    function getTodayIso() {
+      return new Date().toISOString().split("T")[0];
+    }
+
+    /**
+     * Returns YYYY-MM-DD that is `daysOffset` days away from `isoDateStr` (YYYY-MM-DD).
+     * Uses UTC calendar arithmetic to avoid DST off-by-one bugs.
+     */
+    function shiftIsoDate(isoDateStr, daysOffset) {
+      if (!isoDateStr) return "";
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDateStr).trim());
+      if (!match) return "";
+      const utcMs = Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+      const shifted = new Date(utcMs + daysOffset * 86400000);
+      const y = shifted.getUTCFullYear();
+      const m = String(shifted.getUTCMonth() + 1).padStart(2, "0");
+      const d = String(shifted.getUTCDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    /**
+     * Keeps record date (enter_date) strictly 2 days before calibration date (calib_date).
+     */
+    function syncRecordDateFromCalibration(calibDateStr) {
+      const enterDateEl = document.getElementById("enter_date");
+      if (!enterDateEl) return "";
+      const recordDate = shiftIsoDate(calibDateStr, -2);
+      if (recordDate) {
+        enterDateEl.value = recordDate;
+      }
+      return enterDateEl.value;
+    }
+
+    // ========== DARK MODE ==========
+    window.toggleDarkMode = function () {
+      const cb = document.getElementById("darkModeToggle");
+      const enabled = Boolean(cb?.checked);
+      document.body.classList.toggle("dark-mode", enabled);
+      localStorage.setItem("darkMode", enabled ? "enabled" : "disabled");
     };
 
     function checkDark() {
-      if (localStorage.getItem('darkMode') === 'enabled') {
-        document.body.classList.add('dark-mode');
-        const cb = document.getElementById('darkModeToggle');
+      if (localStorage.getItem("darkMode") === "enabled") {
+        document.body.classList.add("dark-mode");
+        const cb = document.getElementById("darkModeToggle");
         if (cb) cb.checked = true;
       }
     }
@@ -1188,60 +1258,93 @@
     // ========== SIDEBAR ==========
     async function loadAyatEnter() {
       try {
-        const snap = await get(ref(db, 'Ayat_Enter'));
+        const snap = await get(ref(db, "Ayat_Enter"));
         ayatEnterData = [];
         if (snap.exists()) {
           const data = snap.val();
-          Object.keys(data).forEach(k => { if (data[k]) ayatEnterData.push(data[k]); });
-          ayatEnterData.sort((a, b) => (b.enter_date || '').localeCompare(a.enter_date || ''));
+          ayatEnterData = Object.values(data).filter(Boolean);
+          ayatEnterData.sort((a, b) => String(b.enter_date || "").localeCompare(String(a.enter_date || "")));
         }
         updateNotesDropdown();
         applySidebarFilter();
-      } catch (e) { console.error(e); }
+      } catch (e) {
+        console.error(e);
+      }
     }
 
     window.refreshAyatEnterData = async () => {
-      Swal.fire({ title: 'تحديث...', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
+      Swal.fire({ title: "تحديث...", allowOutsideClick: false, didOpen: () => Swal.showLoading() });
       await loadAyatEnter();
       Swal.close();
-      Swal.fire({ icon: 'success', title: 'تم التحديث', toast: true, timer: 1800, showConfirmButton: false });
+      Swal.fire({ icon: "success", title: "تم التحديث", toast: true, timer: 1800, showConfirmButton: false });
     };
 
     function updateNotesDropdown() {
-      let dropdown = document.getElementById("sidebarNotesFilter");
+      const dropdown = document.getElementById("sidebarNotesFilter");
       if (!dropdown) return;
-      let notes = new Set();
-      ayatEnterData.forEach(i => { if (i.notes?.trim()) notes.add(i.notes.trim()); });
-      dropdown.innerHTML = '<option value="">كل الملاحظات</option>' + Array.from(notes).sort().map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+      const notes = new Set();
+      ayatEnterData.forEach(i => {
+        if (i.notes?.trim()) notes.add(i.notes.trim());
+      });
+      dropdown.innerHTML =
+        '<option value="">كل الملاحظات</option>' +
+        Array.from(notes).sort().map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join("");
     }
 
     function applySidebarFilter() {
-      let filtered = [...ayatEnterData];
-      let search = document.getElementById("sidebarSearchInput")?.value.trim().toLowerCase() || "";
-      if (search) filtered = filtered.filter(i => String(i.mno || "").toLowerCase().includes(search));
-      let note = document.getElementById("sidebarNotesFilter")?.value || "";
-      if (note) filtered = filtered.filter(i => (i.notes || "") === note);
+      let filtered = ayatEnterData;
+      const search = document.getElementById("sidebarSearchInput")?.value.trim().toLowerCase() || "";
+      const note = document.getElementById("sidebarNotesFilter")?.value || "";
+
+      if (search || note) {
+        filtered = ayatEnterData.filter(i => {
+          if (search && !String(i.mno || "").toLowerCase().includes(search)) return false;
+          if (note && String(i.notes || "") !== note) return false;
+          return true;
+        });
+      }
       renderSidebar(filtered);
     }
 
     function renderSidebar(items) {
-      let tbody = document.getElementById("sidebarTableBody");
+      const tbody = document.getElementById("sidebarTableBody");
       if (!tbody) return;
-      if (items.length === 0) { tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:25px;">📭 لا توجد بيانات</td></tr>'; return; }
-      tbody.innerHTML = items.map(i => `<tr onclick="window.fillForm('${escapeHtml(i.mno || '')}')"><td><strong>${escapeHtml(i.mno || '—')}</strong></td><td style="color:#0d9488;">${escapeHtml(i.notes || '—')}</td></tr>`).join('');
+      if (!items.length) {
+        tbody.innerHTML = '<tr><td colspan="2" style="text-align:center; padding:25px;">📭 لا توجد بيانات</td></tr>';
+        return;
+      }
+      tbody.innerHTML = items.map(i => `
+        <tr onclick="window.fillForm('${escapeHtml(i.mno || "")}')">
+          <td><strong>${escapeHtml(i.mno || "—")}</strong></td>
+          <td style="color:#0d9488;">${escapeHtml(i.notes || "—")}</td>
+        </tr>
+      `).join("");
     }
 
     window.fillForm = (mno) => {
-      let rec = ayatEnterData.find(r => r.mno === mno);
-      if (rec) {
-        document.getElementById("mno").value = rec.mno || "";
-        if (rec.keta3) document.getElementById("keta3").value = rec.keta3;
-        if (rec.handsa) document.getElementById("handsa").value = rec.handsa;
-        if (rec.nashattype) document.getElementById("nashattype").value = rec.nashattype;
-        if (rec.mtype) document.getElementById("mtype").value = rec.mtype;
-        Swal.fire({ toast: true, icon: 'success', title: 'تم جلب البيانات', timer: 1800, showConfirmButton: false });
-      }
+      const rec = ayatEnterData.find(r => r.mno === mno);
+      if (!rec) return;
+      document.getElementById("mno").value = rec.mno || "";
+      if (rec.keta3) document.getElementById("keta3").value = rec.keta3;
+      if (rec.handsa) document.getElementById("handsa").value = rec.handsa;
+      if (rec.manufacturer) ensureOptionAndSet("manufacturer", rec.manufacturer);
+      if (rec.nashattype) ensureOptionAndSet("nashattype", rec.nashattype);
+      if (rec.mtype) ensureOptionAndSet("mtype", rec.mtype);
+      Swal.fire({ toast: true, icon: "success", title: "تم جلب البيانات", timer: 1800, showConfirmButton: false });
     };
+
+    function ensureOptionAndSet(selectId, value) {
+      const sel = document.getElementById(selectId);
+      if (!sel || !value) return;
+      const exists = Array.from(sel.options).some(opt => opt.value === value);
+      if (!exists) {
+        const addNewIdx = Array.from(sel.options).findIndex(opt => opt.value === "ADD_NEW");
+        const newOpt = new Option(value, value);
+        if (addNewIdx >= 0) sel.add(newOpt, sel.options[addNewIdx]);
+        else sel.add(newOpt);
+      }
+      sel.value = value;
+    }
 
     window.clearSidebarNotesFilter = () => {
       document.getElementById("sidebarNotesFilter").value = "";
@@ -1249,16 +1352,38 @@
       applySidebarFilter();
     };
 
-    document.getElementById("sidebarSearchInput")?.addEventListener("input", () => applySidebarFilter());
-    document.getElementById("sidebarNotesFilter")?.addEventListener("change", () => applySidebarFilter());
+    document.getElementById("sidebarSearchInput")?.addEventListener("input", () => {
+      clearTimeout(sidebarFilterTimer);
+      sidebarFilterTimer = setTimeout(applySidebarFilter, 120);
+    });
+    document.getElementById("sidebarNotesFilter")?.addEventListener("change", applySidebarFilter);
+
+    // Keep record date always 2 days before calibration date
+    const calibDateInput = document.getElementById("calib_date");
+    calibDateInput?.addEventListener("change", (e) => {
+      syncRecordDateFromCalibration(e.target.value);
+    });
 
     // ========== SAVE ==========
+    async function fetchMeterList() {
+      const snap = await get(ref(db, DB_PATH));
+      if (!snap.exists()) return [];
+      const val = snap.val();
+      return (Array.isArray(val) ? val : Object.values(val)).filter(Boolean);
+    }
+
     window.quickSave = async () => {
-      let record = {
+      const calibDate = document.getElementById("calib_date").value;
+      const enterDate = calibDate
+        ? syncRecordDateFromCalibration(calibDate)
+        : document.getElementById("enter_date").value;
+
+      const record = {
         keta3: document.getElementById("keta3").value,
         handsa: document.getElementById("handsa").value,
-        calibrationdate: document.getElementById("calib_date").value,
-        enterdate: document.getElementById("enter_date").value,
+        manufacturer: document.getElementById("manufacturer").value.trim(),
+        calibrationdate: calibDate,
+        enterdate: enterDate,
         metername: document.getElementById("mname").value.trim(),
         metercode: normalizeCode(document.getElementById("mco").value),
         nashattype: document.getElementById("nashattype").value,
@@ -1267,239 +1392,362 @@
         result: document.getElementById("munip").value,
         notes: document.getElementById("notes").value.trim()
       };
+
       if (!record.meternumber || !record.keta3 || !record.handsa || !record.result) {
         return Swal.fire("تنبيه", "يرجى ملء الحقول الأساسية", "warning");
       }
-      let btn = document.getElementById("saveBtn");
+
+      const btn = document.getElementById("saveBtn");
       if (btn) btn.disabled = true;
+
       try {
-        let snap = await get(ref(db, "Ayat/meterdata"));
-        let list = snap.exists() ? (Array.isArray(snap.val()) ? snap.val() : Object.values(snap.val())) : [];
-        if (currentEditIndex !== null) {
+        const list = await fetchMeterList();
+        const isEditing = currentEditIndex !== null && currentEditIndex >= 0 && currentEditIndex < list.length;
+
+        if (isEditing) {
           list[currentEditIndex] = record;
-          await set(ref(db, "Ayat/meterdata"), list);
-          Swal.fire("تم التحديث", "", "success");
-          currentEditIndex = null;
         } else {
           list.push(record);
-          await set(ref(db, "Ayat/meterdata"), list);
-          Swal.fire("تم الحفظ", "", "success");
         }
-        document.getElementById("saveBtn").innerHTML = '<i class="fas fa-save"></i> حفظ البيانات';
-        ["keta3", "handsa", "calib_date", "mname", "mco", "nashattype", "mtype", "mno", "munip", "notes"].forEach(id => {
-          if (document.getElementById(id)) document.getElementById(id).value = "";
+
+        await set(ref(db, DB_PATH), list);
+        allData = list;
+        currentEditIndex = null;
+
+        Swal.fire(isEditing ? "تم التحديث" : "تم الحفظ", "", "success");
+        if (btn) btn.innerHTML = '<i class="fas fa-save"></i> حفظ البيانات';
+
+        ["keta3", "handsa", "manufacturer", "calib_date", "mname", "mco", "nashattype", "mtype", "mno", "munip", "notes"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
         });
-        document.getElementById("enter_date").value = new Date().toISOString().split('T')[0];
+        document.getElementById("enter_date").value = getTodayIso();
+
         await loadAyatEnter();
-      } catch (e) { Swal.fire("خطأ", "فشل الحفظ", "error"); }
-      finally { if (btn) btn.disabled = false; }
+      } catch (e) {
+        console.error(e);
+        Swal.fire("خطأ", "فشل الحفظ", "error");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     };
 
     window.checkNewOption = async (selectEl) => {
       if (selectEl.value === "ADD_NEW") {
-        let { value: newVal } = await Swal.fire({ title: "إضافة خيار جديد", input: "text", showCancelButton: true });
+        const { value: newVal } = await Swal.fire({ title: "إضافة خيار جديد", input: "text", showCancelButton: true });
         if (newVal && newVal.trim()) {
-          selectEl.add(new Option(newVal.trim(), newVal.trim()), selectEl.options[selectEl.options.length - 1]);
-          selectEl.value = newVal.trim();
-        } else selectEl.value = "";
+          const trimmed = newVal.trim();
+          selectEl.add(new Option(trimmed, trimmed), selectEl.options[selectEl.options.length - 1]);
+          selectEl.value = trimmed;
+        } else {
+          selectEl.value = "";
+        }
       }
     };
 
     // ========== MAIN TABLE ==========
     window.showData = async () => {
-      Swal.fire({ title: 'جاري التحميل...', didOpen: () => Swal.showLoading(), allowOutsideClick: false });
+      Swal.fire({ title: "جاري التحميل...", didOpen: () => Swal.showLoading(), allowOutsideClick: false });
       try {
-        let snap = await get(ref(db, "Ayat/meterdata"));
-        allData = snap.exists() ? (Array.isArray(snap.val()) ? snap.val() : Object.values(snap.val())).filter(v => v) : [];
+        allData = await fetchMeterList();
         Swal.fire({
-          title: '📋 سجل البيانات',
+          title: "📋 سجل البيانات",
           html: document.getElementById("tableTemplate").innerHTML,
-          customClass: { popup: 'swal-large-popup' },
+          customClass: { popup: "swal-large-popup" },
           showCloseButton: true,
           showConfirmButton: false,
           didOpen: () => {
             loadEngineeringFilter();
-            loadDataForModal();
+            filterTable();
           }
         });
-      } catch (e) { Swal.fire("خطأ", "فشل التحميل", "error"); }
+      } catch (e) {
+        console.error(e);
+        Swal.fire("خطأ", "فشل التحميل", "error");
+      }
     };
 
     window.loadDataForModal = async () => {
-      let snap = await get(ref(db, "Ayat/meterdata"));
-      allData = snap.exists() ? (Array.isArray(snap.val()) ? snap.val() : Object.values(snap.val())).filter(v => v) : [];
+      allData = await fetchMeterList();
       filterTable();
+    };
+
+    window.debouncedFilterTable = () => {
+      clearTimeout(filterTimer);
+      filterTimer = setTimeout(window.filterTable, 140);
     };
 
     window.filterTable = () => {
       if (!document.getElementById("modalBody")) return;
-      let f = (id) => document.getElementById(id)?.value || "";
-      let f4 = f("f4").toLowerCase(), f5 = f("f5").toLowerCase(), f6 = f("f6").toLowerCase();
-      let f7 = f("f7").toLowerCase(), f8 = f("f8").toLowerCase(), f9 = f("f9").toLowerCase(), f10 = f("f10").toLowerCase();
+      const f = (id) => document.getElementById(id)?.value || "";
+      const fMan = f("f_manufacturer").toLowerCase();
+      const f4 = f("f4").toLowerCase();
+      const f5 = f("f5").toLowerCase();
+      const f6 = f("f6").toLowerCase();
+      const f7 = f("f7").toLowerCase();
+      const f8 = f("f8").toLowerCase();
+      const f9 = f("f9").toLowerCase();
+      const f10 = f("f10").toLowerCase();
 
       filteredData = allData.filter(item => {
         if (f("f0") && item.keta3 !== f("f0")) return false;
         if (f("f1") && item.handsa !== f("f1")) return false;
-        if (f("f2") && item.calibrationdate && item.calibrationdate < f("f2")) return false;
-        if (f("f3") && item.calibrationdate && item.calibrationdate > f("f3")) return false;
+        if (fMan && !String(item.manufacturer || "").toLowerCase().includes(fMan)) return false;
         if (f("f11") && item.enterdate && item.enterdate < f("f11")) return false;
         if (f("f12") && item.enterdate && item.enterdate > f("f12")) return false;
-        if (f4 && !(item.metername || "").toLowerCase().includes(f4)) return false;
-        if (f5 && !(item.metercode || "").toLowerCase().includes(f5)) return false;
-        if (f6 && !(item.nashattype || "").toLowerCase().includes(f6)) return false;
-        if (f7 && !(item.metertype || "").toLowerCase().includes(f7)) return false;
-        if (f8 && !(item.meternumber || "").toLowerCase().includes(f8)) return false;
-        if (f9 && !(item.result || "").toLowerCase().includes(f9)) return false;
-        if (f10 && !(item.notes || "").toLowerCase().includes(f10)) return false;
+        if (f("f2") && item.calibrationdate && item.calibrationdate < f("f2")) return false;
+        if (f("f3") && item.calibrationdate && item.calibrationdate > f("f3")) return false;
+        if (f4 && !String(item.metername || "").toLowerCase().includes(f4)) return false;
+        if (f5 && !String(item.metercode || "").toLowerCase().includes(f5)) return false;
+        if (f6 && !String(item.nashattype || "").toLowerCase().includes(f6)) return false;
+        if (f7 && !String(item.metertype || "").toLowerCase().includes(f7)) return false;
+        if (f8 && !String(item.meternumber || "").toLowerCase().includes(f8)) return false;
+        if (f9 && !String(item.result || "").toLowerCase().includes(f9)) return false;
+        if (f10 && !String(item.notes || "").toLowerCase().includes(f10)) return false;
         return true;
       });
+
       currentPage = 1;
       renderModalTable();
     };
 
     function renderModalTable() {
-      let tbody = document.getElementById("modalBody");
+      const tbody = document.getElementById("modalBody");
       if (!tbody) return;
-      let start = (currentPage - 1) * ITEMS_PER_PAGE;
-      let pageData = filteredData.slice(start, start + ITEMS_PER_PAGE);
+      const start = (currentPage - 1) * ITEMS_PER_PAGE;
+      const pageData = filteredData.slice(start, start + ITEMS_PER_PAGE);
 
       tbody.innerHTML = pageData.map((item, idx) => `
-            <tr>
-                <td>${start + idx + 1}</td>
-                <td>${escapeHtml(item.keta3 || '—')}</td>
-                <td>${escapeHtml(item.handsa || '—')}</td>
-                <td>${formatDate(item.calibrationdate)}</td>
-                <td>${formatDate(item.enterdate)}</td>
-                <td>${escapeHtml(item.metername || '—')}</td>
-                <td>${escapeHtml(item.metercode || '—')}</td>
-                <td>${escapeHtml(item.nashattype || '—')}</td>
-                <td>${escapeHtml(item.metertype || '—')}</td>
-                <td>${escapeHtml(item.meternumber || '—')}</td>
-                <td>${escapeHtml(item.result || '—')}</td>
-                <td>${escapeHtml(item.notes || '—')}</td>
-                <td><div class="action-buttons"><button class="btn-edit" onclick="window.editRecord(${start + idx})"><i class="fas fa-edit"></i> تعديل</button><button class="btn-del" onclick="window.deleteRecord(${start + idx})"><i class="fas fa-trash"></i> حذف</button></div></td>
-            </tr>
-        `).join("");
+        <tr>
+          <td>${start + idx + 1}</td>
+          <td>${escapeHtml(item.keta3 || "—")}</td>
+          <td>${escapeHtml(item.handsa || "—")}</td>
+          <td>${escapeHtml(item.manufacturer || "—")}</td>
+          <td>${formatDate(item.enterdate)}</td>
+          <td>${formatDate(item.calibrationdate)}</td>
+          <td>${escapeHtml(item.metername || "—")}</td>
+          <td>${escapeHtml(item.metercode || "—")}</td>
+          <td>${escapeHtml(item.nashattype || "—")}</td>
+          <td>${escapeHtml(item.metertype || "—")}</td>
+          <td>${escapeHtml(item.meternumber || "—")}</td>
+          <td>${escapeHtml(item.result || "—")}</td>
+          <td>${escapeHtml(item.notes || "—")}</td>
+          <td>
+            <div class="action-buttons-cell">
+              <button class="btn-edit" onclick="window.editRecord(${start + idx})"><i class="fas fa-edit"></i> تعديل</button>
+              <button class="btn-del" onclick="window.deleteRecord(${start + idx})"><i class="fas fa-trash"></i> حذف</button>
+            </div>
+          </td>
+        </tr>
+      `).join("");
 
       document.getElementById("rowCount").innerText = filteredData.length;
-      let total = Math.ceil(filteredData.length / ITEMS_PER_PAGE) || 1;
+      const total = Math.ceil(filteredData.length / ITEMS_PER_PAGE) || 1;
       document.getElementById("pageInfo").innerText = `الصفحة ${currentPage} من ${total}`;
       document.getElementById("prevBtn").disabled = currentPage === 1;
       document.getElementById("nextBtn").disabled = currentPage === total;
     }
 
-    window.prevPage = () => { if (currentPage > 1) { currentPage--; renderModalTable(); } };
-    window.nextPage = () => { let total = Math.ceil(filteredData.length / ITEMS_PER_PAGE); if (currentPage < total) { currentPage++; renderModalTable(); } };
-    window.clearFilters = () => { for (let i = 0; i <= 12; i++) { let el = document.getElementById(`f${i}`); if (el) el.value = ""; } filterTable(); };
-    window.setDuplicateReferenceMode = (v) => { };
-
-    window.exportExcel = () => {
-      if (!filteredData.length) return Swal.fire("لا توجد بيانات", "", "warning");
-      let ws = XLSX.utils.json_to_sheet(filteredData.map((d, i) => ({ "م": i + 1, "القطاع": d.keta3, "الهندسة": d.handsa, "تاريخ الفحص": d.calibrationdate, "تاريخ التسجيل": d.enterdate, "اسم المشترك": d.metername, "كود المشترك": d.metercode, "النشاط": d.nashattype, "نوع العداد": d.metertype, "رقم العداد": d.meternumber, "نتيجة الفحص": d.result, "ملاحظات": d.notes })));
-      let wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, "البيانات");
-      XLSX.writeFile(wb, `تقرير_التلاعبات_${new Date().toISOString().slice(0, 10)}.xlsx`);
-    };
-
-    window.editRecord = (idx) => {
-      let rec = filteredData[idx];
-      let masterIdx = allData.findIndex(d => d.metercode === rec.metercode && d.meternumber === rec.meternumber);
-      if (masterIdx !== -1) {
-        currentEditIndex = masterIdx;
-        document.getElementById("keta3").value = rec.keta3 || "";
-        document.getElementById("handsa").value = rec.handsa || "";
-        document.getElementById("calib_date").value = rec.calibrationdate || "";
-        document.getElementById("mname").value = rec.metername || "";
-        document.getElementById("mco").value = rec.metercode || "";
-        document.getElementById("nashattype").value = rec.nashattype || "";
-        document.getElementById("mtype").value = rec.metertype || "";
-        document.getElementById("mno").value = rec.meternumber || "";
-        document.getElementById("munip").value = rec.result || "";
-        document.getElementById("notes").value = rec.notes || "";
-        document.getElementById("saveBtn").innerHTML = '<i class="fas fa-edit"></i> تحديث البيانات';
-        Swal.fire("وضع التعديل", "قم بالتعديل ثم حفظ", "info");
-        Swal.close();
+    window.prevPage = () => {
+      if (currentPage > 1) {
+        currentPage--;
+        renderModalTable();
       }
     };
 
+    window.nextPage = () => {
+      const total = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
+      if (currentPage < total) {
+        currentPage++;
+        renderModalTable();
+      }
+    };
+
+    window.clearFilters = () => {
+      ["f0", "f1", "f_manufacturer", "f2", "f3", "f4", "f5", "f6", "f7", "f8", "f9", "f10", "f11", "f12"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      window.filterTable();
+    };
+
+    window.exportExcel = () => {
+      if (!filteredData.length) return Swal.fire("لا توجد بيانات", "", "warning");
+      const rows = filteredData.map((d, i) => ({
+        "م": i + 1,
+        "القطاع": d.keta3 || "",
+        "الهندسة": d.handsa || "",
+        "الشركة المصنعة": d.manufacturer || "",
+        "تاريخ التسجيل": d.enterdate || "",
+        "تاريخ الفحص": d.calibrationdate || "",
+        "اسم المشترك": d.metername || "",
+        "كود المشترك": d.metercode || "",
+        "النشاط": d.nashattype || "",
+        "نوع العداد": d.metertype || "",
+        "رقم العداد": d.meternumber || "",
+        "نتيجة الفحص": d.result || "",
+        "ملاحظات": d.notes || ""
+      }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "البيانات");
+      XLSX.writeFile(wb, `تقرير_التلاعبات_${getTodayIso()}.xlsx`);
+    };
+
+    window.editRecord = (idx) => {
+      const rec = filteredData[idx];
+      const masterIdx = allData.indexOf(rec);
+      if (masterIdx === -1) return;
+
+      currentEditIndex = masterIdx;
+      document.getElementById("keta3").value = rec.keta3 || "";
+      document.getElementById("handsa").value = rec.handsa || "";
+      ensureOptionAndSet("manufacturer", rec.manufacturer || "");
+      document.getElementById("calib_date").value = rec.calibrationdate || "";
+
+      // In edit mode, always lag the record date (enter_date) by 2 days behind calibration date
+      if (rec.calibrationdate) {
+        syncRecordDateFromCalibration(rec.calibrationdate);
+      } else {
+        const baseDate = rec.enterdate || getTodayIso();
+        document.getElementById("enter_date").value = shiftIsoDate(baseDate, -2) || baseDate;
+      }
+
+      document.getElementById("mname").value = rec.metername || "";
+      document.getElementById("mco").value = rec.metercode || "";
+      ensureOptionAndSet("nashattype", rec.nashattype || "");
+      ensureOptionAndSet("mtype", rec.metertype || "");
+      document.getElementById("mno").value = rec.meternumber || "";
+      ensureOptionAndSet("munip", rec.result || "");
+      document.getElementById("notes").value = rec.notes || "";
+
+      const saveBtn = document.getElementById("saveBtn");
+      if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-edit"></i> تحديث البيانات';
+
+      Swal.close();
+      Swal.fire({ toast: true, icon: "info", title: "وضع التعديل — قم بالتعديل ثم حفظ", timer: 2200, showConfirmButton: false });
+    };
+
     window.deleteRecord = async (idx) => {
-      let rec = filteredData[idx];
-      let confirm = await Swal.fire({ title: "تأكيد الحذف", text: `حذف العداد ${rec.meternumber}؟`, icon: "warning", showCancelButton: true });
+      const rec = filteredData[idx];
+      const masterIdx = allData.indexOf(rec);
+      if (masterIdx === -1) return;
+
+      const confirm = await Swal.fire({
+        title: "تأكيد الحذف",
+        text: `حذف العداد ${rec.meternumber || ""}؟`,
+        icon: "warning",
+        showCancelButton: true
+      });
+
       if (confirm.isConfirmed) {
-        let masterIdx = allData.findIndex(d => d.metercode === rec.metercode && d.meternumber === rec.meternumber);
-        if (masterIdx !== -1) {
-          allData.splice(masterIdx, 1);
-          await set(ref(db, "Ayat/meterdata"), allData);
-          await loadDataForModal();
-          Swal.fire("تم الحذف", "", "success");
-        }
+        allData.splice(masterIdx, 1);
+        await set(ref(db, DB_PATH), allData);
+        window.filterTable();
+        Swal.fire({ toast: true, icon: "success", title: "تم الحذف", timer: 1600, showConfirmButton: false });
       }
     };
 
     function loadEngineeringFilter() {
-      let engFilter = document.getElementById("f1");
-      if (engFilter && document.getElementById("handsa")) {
-        let options = document.getElementById("handsa").options;
+      const engFilter = document.getElementById("f1");
+      const handsaSelect = document.getElementById("handsa");
+      if (engFilter && handsaSelect) {
         engFilter.innerHTML = '<option value="">الكل</option>';
-        for (let i = 1; i < options.length; i++) engFilter.add(new Option(options[i].value, options[i].value));
+        for (let i = 1; i < handsaSelect.options.length; i++) {
+          const val = handsaSelect.options[i].value;
+          engFilter.add(new Option(val, val));
+        }
       }
     }
 
     // Excel upload
     window.promptPassword = () => {
       Swal.fire({ title: "كلمة المرور", input: "password", showCancelButton: true }).then(res => {
-        if (res.isConfirmed && res.value === "1") {
-          let inp = document.createElement("input");
-          inp.type = "file";
-          inp.accept = ".xlsx, .xls";
-          inp.onchange = async (e) => {
-            let file = e.target.files[0];
-            if (!file) return;
-            let reader = new FileReader();
-            reader.onload = async (ev) => {
-              let wb = XLSX.read(ev.target.result, { type: 'array' });
-              let rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-              if (rows.length) {
-                let snap = await get(ref(db, "Ayat/meterdata"));
-                let list = snap.exists() ? (Array.isArray(snap.val()) ? snap.val() : Object.values(snap.val())) : [];
-                for (let row of rows) {
-                  let mco = normalizeCode(row["كود المشترك"] || row["كود"] || row["metercode"] || "");
-                  let mno = cleanNumber(row["رقم العداد"] || row["meternumber"] || "");
-                  if (!mco || !mno) continue;
-                  let newRec = {
-                    keta3: row["القطاع"] || row["keta3"] || "",
-                    handsa: row["الهندسة"] || row["handsa"] || "",
-                    calibrationdate: row["تاريخ الفحص"] || "",
-                    enterdate: row["تاريخ الإدخال"] || new Date().toISOString().split('T')[0],
-                    metername: row["اسم المشترك"] || "",
-                    metercode: mco,
-                    nashattype: row["النشاط"] || "",
-                    metertype: row["نوع العداد"] || "",
-                    meternumber: mno,
-                    result: row["نتيجة الفحص"] || "",
-                    notes: row["ملاحظات"] || ""
-                  };
-                  let existIdx = list.findIndex(i => normalizeCode(i.metercode) === mco && cleanNumber(i.meternumber) === mno);
-                  if (existIdx >= 0) list[existIdx] = { ...list[existIdx], ...newRec };
-                  else list.push(newRec);
-                }
-                await set(ref(db, "Ayat/meterdata"), list);
-                Swal.fire("تم الرفع", "تم تحديث البيانات", "success");
+        if (!res.isConfirmed || res.value !== "1") return;
+
+        const inp = document.createElement("input");
+        inp.type = "file";
+        inp.accept = ".xlsx, .xls";
+        inp.onchange = async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          const reader = new FileReader();
+          reader.onload = async (ev) => {
+            try {
+              const wb = XLSX.read(ev.target.result, { type: "array" });
+              const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+              if (!rows.length) return;
+
+              const list = await fetchMeterList();
+              for (const row of rows) {
+                const mco = normalizeCode(row["كود المشترك"] || row["كود"] || row["metercode"] || "");
+                const mno = cleanNumber(row["رقم العداد"] || row["meternumber"] || "");
+                if (!mco || !mno) continue;
+
+                const calibDate = row["تاريخ الفحص"] || "";
+                const enterDate = calibDate
+                  ? shiftIsoDate(calibDate, -2)
+                  : (row["تاريخ التسجيل"] || row["تاريخ دخول المعمل"] || getTodayIso());
+
+                const newRec = {
+                  keta3: row["القطاع"] || row["keta3"] || "",
+                  handsa: row["الهندسة"] || row["handsa"] || "",
+                  manufacturer: row["الشركة المصنعة"] || row["manufacturer"] || "",
+                  calibrationdate: calibDate,
+                  enterdate: enterDate,
+                  metername: row["اسم المشترك"] || "",
+                  metercode: mco,
+                  nashattype: row["النشاط"] || "",
+                  metertype: row["نوع العداد"] || "",
+                  meternumber: mno,
+                  result: row["نتيجة الفحص"] || "",
+                  notes: row["ملاحظات"] || ""
+                };
+
+                const existIdx = list.findIndex(
+                  i => normalizeCode(i.metercode) === mco && cleanNumber(i.meternumber) === mno
+                );
+                if (existIdx >= 0) list[existIdx] = { ...list[existIdx], ...newRec };
+                else list.push(newRec);
               }
-            };
-            reader.readAsArrayBuffer(file);
+
+              await set(ref(db, DB_PATH), list);
+              allData = list;
+              Swal.fire("تم الرفع", "تم تحديث البيانات", "success");
+            } catch (err) {
+              console.error(err);
+              Swal.fire("خطأ", "فشل قراءة ملف Excel", "error");
+            }
           };
-          inp.click();
-        }
+          reader.readAsArrayBuffer(file);
+        };
+        inp.click();
       });
     };
 
     // Engineering list
-    const engineeringList = ["هندسة شمال دمياط", "هندسة جنوب دمياط", "هندسة عزبة البرج", "هندسة كفر سعد", "هندسة كفر البطيخ", "هندسة راس البر", "هندسة دمياط الجديدة", "هندسة الزرقا", "هندسة فارسكور", "هندسة الروضة", "هندسة الشعراء", "هندسة مدينة شربين", "هندسة قري شربين", "هندسة دكرنس", "هندسة جمصة", "هندسة قري بلقاس", "هندسة مدينة بلقاس", "هندسة الستاموني", "هندسة بني عبيد", "هندسة منية النصر", "هندسة ميت سلسيل", "هندسة الجمالية", "هندسة قري المنزلة", "هندسة مدينة المنزلة", "هندسة المطرية", "هندسة شرق المنصورة", "هندسة غرب المنصورة", "هندسة طلخا", "هندسة نبروه", "هندسة قري المنصورة 1", "هندسة قري المنصورة 2", "هندسة اجا", "هندسة مدينة السنبلاوين", "هندسة قري السنبلاوين", "هندسة تمي الامديد", "هندسة مدينة ميت غمر", "هندسة قري ميت غمر", "هندسة كوم النور", "هندسة مدينة كفر الشيخ", "هندسة غرب كفر الشيخ", "هندسة شرق كفر الشيخ", "هندسة قلين", "هندسة قرى سيدي سالم", "هندسة مدينة سيدي سالم", "هندسة الرياض", "هندسة مدينة دسوق", "هندسة قرى شمال دسوق", "هندسة قرى جنوب دسوق", "هندسة فوه", "هندسة مطوبس", "هندسة مدينة الحامول", "هندسة قرى الحامول", "هندسة بيلا", "هندسة بلطيم", "هندسة برج البرلس"];
-    let handsaSelect = document.getElementById("handsa");
-    if (handsaSelect) { engineeringList.forEach(e => handsaSelect.add(new Option(e, e))); handsaSelect.value = ""; }
+    const engineeringList = [
+      "هندسة شمال دمياط", "هندسة جنوب دمياط", "هندسة عزبة البرج", "هندسة كفر سعد", "هندسة كفر البطيخ",
+      "هندسة راس البر", "هندسة دمياط الجديدة", "هندسة الزرقا", "هندسة فارسكور", "هندسة الروضة",
+      "هندسة الشعراء", "هندسة مدينة شربين", "هندسة قري شربين", "هندسة دكرنس", "هندسة جمصة",
+      "هندسة قري بلقاس", "هندسة مدينة بلقاس", "هندسة الستاموني", "هندسة بني عبيد", "هندسة منية النصر",
+      "هندسة ميت سلسيل", "هندسة الجمالية", "هندسة قري المنزلة", "هندسة مدينة المنزلة", "هندسة المطرية",
+      "هندسة شرق المنصورة", "هندسة غرب المنصورة", "هندسة طلخا", "هندسة نبروه", "هندسة قري المنصورة 1",
+      "هندسة قري المنصورة 2", "هندسة اجا", "هندسة مدينة السنبلاوين", "هندسة قري السنبلاوين", "هندسة تمي الامديد",
+      "هندسة مدينة ميت غمر", "هندسة قري ميت غمر", "هندسة كوم النور", "هندسة مدينة كفر الشيخ", "هندسة غرب كفر الشيخ",
+      "هندسة شرق كفر الشيخ", "هندسة قلين", "هندسة قرى سيدي سالم", "هندسة مدينة سيدي سالم", "هندسة الرياض",
+      "هندسة مدينة دسوق", "هندسة قرى شمال دسوق", "هندسة قرى جنوب دسوق", "هندسة فوه", "هندسة مطوبس",
+      "هندسة مدينة الحامول", "هندسة قرى الحامول", "هندسة بيلا", "هندسة بلطيم", "هندسة برج البرلس"
+    ];
 
-    document.getElementById("enter_date").value = new Date().toISOString().split('T')[0];
+    const handsaSelect = document.getElementById("handsa");
+    if (handsaSelect) {
+      engineeringList.forEach(e => handsaSelect.add(new Option(e, e)));
+      handsaSelect.value = "";
+    }
+
+    document.getElementById("enter_date").value = getTodayIso();
     checkDark();
     loadAyatEnter();
   </script>
