@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Custom Extension File Creator & Exporter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    .editor-scroll::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    .editor-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.4);
+      border-radius: 9999px;
+    }
+    .editor-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.65);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased selection:bg-indigo-500/20 selection:text-indigo-600 dark:selection:text-indigo-300">
+  <div class="mx-auto max-w-5xl px-3 py-4 sm:px-6 sm:py-6">
+    <!-- Compact Header with Theme Toggle and Single Download Button -->
+    <header class="mb-4 flex items-center justify-between gap-2 rounded-2xl border border-slate-200/80 bg-white px-4 py-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <h1 class="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white sm:text-lg">
+        File Creator &amp; Exporter
+      </h1>
+
+      <div class="flex shrink-0 items-center gap-2">
+        <button
+          id="themeToggleBtn"
+          type="button"
+          aria-label="Toggle light or dark theme"
+          class="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-2 text-slate-700 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <svg id="sunIcon" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg id="moonIcon" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+
+        <button
+          id="downloadFileBtn"
+          type="button"
+          class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-500 active:scale-[0.99] sm:text-sm"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          <span>Download</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Banner -->
+    <div
+      id="statusBanner"
+      role="status"
+      aria-live="polite"
+      class="mb-4 hidden rounded-xl border px-3.5 py-2 text-xs font-medium transition-all sm:text-sm"
+    >
+      <div class="flex items-center justify-between gap-2">
+        <span id="statusMessage"></span>
+        <button
+          id="dismissStatusBtn"
+          type="button"
+          class="rounded-lg px-1.5 py-0.5 text-xs opacity-75 hover:opacity-100"
+          aria-label="Dismiss status"
+        >
+          &times;
+        </button>
+      </div>
+    </div>
+
+    <!-- Hidden active UTF-8 BOM flag -->
+    <input id="utf8BomActive" type="checkbox" checked class="hidden" aria-hidden="true" />
+
+    <!-- Compact Two-Column Layout -->
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <!-- Left Column: Filename & Smart Extension Combobox -->
+      <section class="lg:col-span-5" aria-label="File Name and Extension">
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div class="mb-3">
+            <label for="baseNameInput" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              File Name
+            </label>
+            <input
+              id="baseNameInput"
+              type="text"
+              value=""
+              placeholder="Enter file name"
+              autocomplete="off"
+              spellcheck="false"
+              class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 font-mono text-sm text-slate-900 placeholder-slate-400 transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:placeholder-slate-500 dark:focus:border-indigo-400 dark:focus:bg-slate-800"
+            />
+          </div>
+
+          <!-- Smart Dropdown (Editable Input + Filterable Preset List) -->
+          <div class="relative mb-3">
+            <label for="extensionInput" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              Extension
+            </label>
+            <div class="relative flex items-center">
+              <input
+                id="extensionInput"
+                type="text"
+                value=""
+                placeholder=".text.svc.jpg.png"
+                autocomplete="off"
+                spellcheck="false"
+                role="combobox"
+                aria-expanded="false"
+                aria-controls="extensionDropdownMenu"
+                class="w-full rounded-xl border border-slate-300 bg-slate-50 py-2 pl-3 pr-9 font-mono text-sm text-slate-900 placeholder-slate-400 transition focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 dark:bg-slate-800/80 dark:text-white dark:placeholder-slate-500 dark:focus:border-indigo-400 dark:focus:bg-slate-800"
+              />
+              <button
+                id="extensionDropdownToggle"
+                type="button"
+                aria-label="Toggle extension options"
+                class="absolute right-1.5 inline-flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-700 dark:hover:text-white"
+              >
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
+
+            <div
+              id="extensionDropdownMenu"
+              role="listbox"
+              aria-label="Extension presets"
+              class="absolute z-20 mt-1.5 hidden max-h-56 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-800"
+            ></div>
+          </div>
+
+          <!-- Output Preview + Copy Name -->
+          <div class="mb-3 rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-3 dark:border-indigo-900/60 dark:bg-indigo-950/40">
+            <div class="flex items-center justify-between gap-2">
+              <span id="liveFilenamePreview" class="break-all font-mono text-xs font-semibold text-slate-900 dark:text-white sm:text-sm">
+                example.text.svc.jpg.png
+              </span>
+              <button
+                id="copyFilenameBtn"
+                type="button"
+                class="shrink-0 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-indigo-700 shadow-xs transition hover:bg-indigo-100 dark:bg-slate-900 dark:text-indigo-300 dark:hover:bg-slate-800"
+              >
+                Copy Name
+              </button>
+            </div>
+          </div>
+
+          <!-- Upload Photo & Extract Code into Editor -->
+          <div class="rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <label for="photoUploadInput" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Upload File / Photo
+              </label>
+              <label for="photoCodeFormat" class="sr-only">Code extraction format</label>
+              <select
+                id="photoCodeFormat"
+                aria-label="Code extraction format"
+                class="rounded-lg border border-slate-300 bg-white px-2 py-1 font-mono text-xs text-slate-700 focus:border-indigo-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+              >
+                <option value="auto" selected>Auto (Text / Data URL)</option>
+                <option value="text">Plain Text</option>
+                <option value="dataurl">Base64 Data URL</option>
+                <option value="base64">Raw Base64</option>
+                <option value="hex">Hex Bytes</option>
+              </select>
+            </div>
+
+            <input
+              id="photoUploadInput"
+              type="file"
+              accept="image/*,.png,.jpg,.jpeg,.jfif,.pjpeg,.pjp,.gif,.webp,.bmp,.ico,.cur,.icon,.avif,.heic,.heif,.tif,.tiff,.svg,.html,.json,.csv,.txt,.py,.sh,.bat,.md,.log"
+              class="block w-full cursor-pointer rounded-lg border border-dashed border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-600 file:mr-2.5 file:cursor-pointer file:rounded-md file:border-0 file:bg-indigo-600 file:px-2.5 file:py-1 file:text-xs file:font-medium file:text-white hover:border-indigo-400 hover:file:bg-indigo-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:file:bg-indigo-500 dark:hover:file:bg-indigo-400"
+            />
+          </div>
+
+          <!-- Live Image / SVG Preview -->
+          <div id="imagePreviewPanel" class="mt-3 rounded-xl border border-slate-200/90 bg-slate-50/90 p-3 dark:border-slate-800 dark:bg-slate-800/50">
+            <div class="mb-2 flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Image Preview
+              </span>
+              <span id="imagePreviewInfo" class="truncate font-mono text-[11px] text-slate-500 dark:text-slate-400">
+                No image loaded
+              </span>
+            </div>
+
+            <div class="flex min-h-[120px] items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-950">
+              <img
+                id="imagePreviewImg"
+                alt="Uploaded or editor image preview"
+                class="hidden max-h-40 max-w-full rounded object-contain"
+              />
+              <span id="imagePreviewEmpty" class="text-center text-xs text-slate-400 dark:text-slate-500">
+                Upload an image or enter SVG / image Data URL / Base64 in the editor to preview.
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Plain File Content Editor -->
+      <section class="lg:col-span-7" aria-label="File Content Editor">
+        <div class="flex h-full flex-col rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div class="mb-2.5 flex items-center justify-between gap-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              File Content Editor
+            </h2>
+            <div class="flex items-center gap-2">
+              <button
+                id="clearContentBtn"
+                type="button"
+                class="rounded-xl border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 transition hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/70"
+              >
+                Clear
+              </button>
+              <button
+                id="copyContentBtn"
+                type="button"
+                class="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                Copy
+              </button>
+            </div>
+          </div>
+
+          <textarea
+            id="fileContentInput"
+            spellcheck="false"
+            aria-label="File content"
+            placeholder="Type inside the file or upload a file/photo to extract its code..."
+            class="editor-scroll min-h-[320px] w-full flex-1 resize-none rounded-xl border border-slate-300 bg-slate-950 p-3 font-mono text-xs leading-6 text-slate-100 placeholder-slate-600 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 dark:border-slate-700 sm:min-h-[360px] sm:text-sm"
+          ></textarea>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const EXTENSION_OPTIONS = [
+        '.icon',
+        '.ico',
+        '.cur',
+        '.png',
+        '.jpg',
+        '.jpeg',
+        '.jfif',
+        '.gif',
+        '.webp',
+        '.bmp',
+        '.avif',
+        '.heic',
+        '.heif',
+        '.tif',
+        '.tiff',
+        '.bat',
+        '.txt',
+        '.csv',
+        '.json',
+        '.svg',
+        '.md',
+        '.html',
+        '.py',
+        '.sh',
+        '.log'
+      ];
+
+      const IMAGE_EXTENSIONS = new Set([
+        '.icon',
+        '.ico',
+        '.cur',
+        '.png',
+        '.jpg',
+        '.jpeg',
+        '.jfif',
+        '.pjpeg',
+        '.pjp',
+        '.gif',
+        '.webp',
+        '.bmp',
+        '.avif',
+        '.heic',
+        '.heif',
+        '.tif',
+        '.tiff',
+        '.svg'
+      ]);
+
+      const TEXT_SOURCE_EXTENSIONS = new Set([
+        '.svg',
+        '.html',
+        '.htm',
+        '.json',
+        '.csv',
+        '.txt',
+        '.py',
+        '.sh',
+        '.bat',
+        '.md',
+        '.log',
+        '.xml',
+        '.css',
+        '.js'
+      ]);
+
+      const THEME_STORAGE_KEY = 'custom_ext_creator_theme';
+
+      const baseNameInput = document.getElementById('baseNameInput');
+      const extensionInput = document.getElementById('extensionInput');
+      const extensionDropdownToggle = document.getElementById('extensionDropdownToggle');
+      const extensionDropdownMenu = document.getElementById('extensionDropdownMenu');
+      const liveFilenamePreview = document.getElementById('liveFilenamePreview');
+      const copyFilenameBtn = document.getElementById('copyFilenameBtn');
+      const downloadFileBtn = document.getElementById('downloadFileBtn');
+      const utf8BomActive = document.getElementById('utf8BomActive');
+
+      const fileContentInput = document.getElementById('fileContentInput');
+      const clearContentBtn = document.getElementById('clearContentBtn');
+      const copyContentBtn = document.getElementById('copyContentBtn');
+
+      const photoUploadInput = document.getElementById('photoUploadInput');
+      const photoCodeFormat = document.getElementById('photoCodeFormat');
+      const imagePreviewImg = document.getElementById('imagePreviewImg');
+      const imagePreviewEmpty = document.getElementById('imagePreviewEmpty');
+      const imagePreviewInfo = document.getElementById('imagePreviewInfo');
+      let lastUploadedFile = null;
+      let uploadedObjectUrl = null;
+      let previewObjectUrl = null;
+
+      const themeToggleBtn = document.getElementById('themeToggleBtn');
+      const sunIcon = document.getElementById('sunIcon');
+      const moonIcon = document.getElementById('moonIcon');
+
+      const statusBanner = document.getElementById('statusBanner');
+      const statusMessage = document.getElementById('statusMessage');
+      const dismissStatusBtn = document.getElementById('dismissStatusBtn');
+
+      /**
+       * Applies light or dark mode to <html> and updates the toggle icon.
+       * @param {'light'|'dark'} theme
+       */
+      function applyTheme(theme) {
+        const isDark = theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        sunIcon.classList.toggle('hidden', !isDark);
+        moonIcon.classList.toggle('hidden', isDark);
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, theme);
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+      }
+
+      /**
+       * Initializes theme from saved preference or system color scheme.
+       */
+      function initTheme() {
+        let saved = null;
+        try {
+          saved = localStorage.getItem(THEME_STORAGE_KEY);
+        } catch (err) {
+          saved = null;
+        }
+        if (saved === 'light' || saved === 'dark') {
+          applyTheme(saved);
+          return;
+        }
+        const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        applyTheme(prefersDark ? 'dark' : 'light');
+      }
+
+      /**
+       * Displays a concise status notification.
+       * @param {string} msg
+       * @param {'success'|'info'|'warn'} variant
+       */
+      function showStatus(msg, variant = 'info') {
+        statusBanner.classList.remove(
+          'hidden',
+          'border-emerald-200', 'bg-emerald-50', 'text-emerald-900', 'dark:border-emerald-900/70', 'dark:bg-emerald-950/50', 'dark:text-emerald-200',
+          'border-amber-200', 'bg-amber-50', 'text-amber-900', 'dark:border-amber-900/70', 'dark:bg-amber-950/50', 'dark:text-amber-200',
+          'border-indigo-200', 'bg-indigo-50', 'text-indigo-900', 'dark:border-indigo-900/70', 'dark:bg-indigo-950/50', 'dark:text-indigo-200'
+        );
+
+        if (variant === 'success') {
+          statusBanner.classList.add(
+            'border-emerald-200', 'bg-emerald-50', 'text-emerald-900',
+            'dark:border-emerald-900/70', 'dark:bg-emerald-950/50', 'dark:text-emerald-200'
+          );
+        } else if (variant === 'warn') {
+          statusBanner.classList.add(
+            'border-amber-200', 'bg-amber-50', 'text-amber-900',
+            'dark:border-amber-900/70', 'dark:bg-amber-950/50', 'dark:text-amber-200'
+          );
+        } else {
+          statusBanner.classList.add(
+            'border-indigo-200', 'bg-indigo-50', 'text-indigo-900',
+            'dark:border-indigo-900/70', 'dark:bg-indigo-950/50', 'dark:text-indigo-200'
+          );
+        }
+
+        statusMessage.textContent = msg;
+      }
+
+      function hideStatus() {
+        statusBanner.classList.add('hidden');
+      }
+
+      /**
+       * Cleans base filename while preserving intended name.
+       * @param {string} raw
+       * @returns {string}
+       */
+      function sanitizeBaseName(raw) {
+        return (raw || '')
+          .trim()
+          .replace(/[\\/:*?"<>|]/g, '_')
+          .replace(/\.+$/g, '');
+      }
+
+      /**
+       * Normalizes file extension by stripping only illegal filesystem characters and ensuring a leading dot.
+       * @param {string} rawExt
+       * @returns {string}
+       */
+      function normalizeExtension(rawExt) {
+        const trimmed = (rawExt || '').trim();
+        if (!trimmed) return '';
+        const safe = trimmed.replace(/[\\/:*?"<>|]/g, '_');
+        return safe.startsWith('.') ? safe : '.' + safe;
+      }
+
+      /**
+       * Returns full output filename (exact baseName + ext).
+       * @returns {string}
+       */
+      function getFullFilename() {
+        return `${sanitizeBaseName(baseNameInput.value)}${normalizeExtension(extensionInput.value)}`;
+      }
+
+      /**
+       * Updates the live filename preview badge.
+       */
+      function updateFilenamePreview() {
+        const fullName = getFullFilename();
+        liveFilenamePreview.textContent = fullName || 'No file name';
+        updateImagePreviewFromContext();
+      }
+
+      /**
+       * Releases any previously created object URL so browser memory does not leak.
+       * @param {'upload'|'preview'} slot
+       */
+      function revokeObjectUrlSlot(slot) {
+        if (slot === 'upload' && uploadedObjectUrl) {
+          URL.revokeObjectURL(uploadedObjectUrl);
+          uploadedObjectUrl = null;
+        } else if (slot === 'preview' && previewObjectUrl) {
+          URL.revokeObjectURL(previewObjectUrl);
+          previewObjectUrl = null;
+        }
+      }
+
+      /**
+       * Updates the visual image preview element and label.
+       * @param {string|null} src
+       * @param {string} infoLabel
+       */
+      function setImagePreviewSource(src, infoLabel) {
+        if (src) {
+          imagePreviewImg.src = src;
+          imagePreviewImg.classList.remove('hidden');
+          imagePreviewEmpty.classList.add('hidden');
+          imagePreviewInfo.textContent = infoLabel;
+        } else {
+          imagePreviewImg.removeAttribute('src');
+          imagePreviewImg.classList.add('hidden');
+          imagePreviewEmpty.classList.remove('hidden');
+          imagePreviewInfo.textContent = infoLabel || 'No image loaded';
+        }
+      }
+
+      /**
+       * Checks whether a filename or extension represents an image format.
+       * @param {string} nameOrExt
+       * @returns {boolean}
+       */
+      function isImageExtension(nameOrExt) {
+        const lower = (nameOrExt || '').trim().toLowerCase();
+        if (!lower) return false;
+        for (const ext of IMAGE_EXTENSIONS) {
+          if (lower === ext || lower.endsWith(ext)) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      /**
+       * Infers an image MIME type from a filename, extension, or raw Base64 signature.
+       * @param {string} nameOrExt
+       * @param {string} base64Body
+       * @returns {string}
+       */
+      function inferImageMimeType(nameOrExt, base64Body = '') {
+        const lower = (nameOrExt || '').trim().toLowerCase();
+        if (lower.endsWith('.svg')) return 'image/svg+xml';
+        if (lower.endsWith('.png')) return 'image/png';
+        if (lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.jfif') || lower.endsWith('.pjpeg') || lower.endsWith('.pjp')) return 'image/jpeg';
+        if (lower.endsWith('.gif')) return 'image/gif';
+        if (lower.endsWith('.webp')) return 'image/webp';
+        if (lower.endsWith('.bmp')) return 'image/bmp';
+        if (lower.endsWith('.ico') || lower.endsWith('.cur') || lower.endsWith('.icon')) return 'image/x-icon';
+        if (lower.endsWith('.avif')) return 'image/avif';
+        if (lower.endsWith('.heic')) return 'image/heic';
+        if (lower.endsWith('.heif')) return 'image/heif';
+        if (lower.endsWith('.tif') || lower.endsWith('.tiff')) return 'image/tiff';
+
+        const cleanB64 = (base64Body || '').replace(/\s+/g, '');
+        if (cleanB64.startsWith('iVBORw0KGgo')) return 'image/png';
+        if (cleanB64.startsWith('/9j/')) return 'image/jpeg';
+        if (cleanB64.startsWith('R0lGODlh') || cleanB64.startsWith('R0lGODdh')) return 'image/gif';
+        if (cleanB64.startsWith('UklGR')) return 'image/webp';
+        if (cleanB64.startsWith('PHN2Zy') || cleanB64.startsWith('PD94bWw')) return 'image/svg+xml';
+        if (cleanB64.startsWith('AAABAA')) return 'image/x-icon';
+        return 'image/png';
+      }
+
+      /**
+       * Attempts to render an image from the current editor text (SVG markup,
+       * data:image/... URL, or raw image Base64) or falls back to the last uploaded image.
+       */
+      function updateImagePreviewFromContext() {
+        const rawText = (fileContentInput.value || '').trim();
+
+        if (rawText) {
+          // 1. Direct data:image/* URL in editor
+          if (/^data:image\/[a-zA-Z0-9.+-]+(?:;[^,]+)?,/i.test(rawText)) {
+            revokeObjectUrlSlot('preview');
+            setImagePreviewSource(rawText, 'Editor Data URL');
+            return;
+          }
+
+          // 2. Raw <svg ...> markup in editor
+          const svgMatch = rawText.match(/<svg[\s\S]*<\/svg>/i);
+          if (svgMatch) {
+            revokeObjectUrlSlot('preview');
+            const svgBlob = new Blob([svgMatch[0]], { type: 'image/svg+xml;charset=utf-8' });
+            previewObjectUrl = URL.createObjectURL(svgBlob);
+            setImagePreviewSource(previewObjectUrl, 'Editor SVG');
+            return;
+          }
+
+          // 3. Raw Base64 image payload when extension or magic header indicates an image
+          const compactB64 = rawText.replace(/\s+/g, '');
+          const extOrFile = getFullFilename();
+          const mime = inferImageMimeType(extOrFile, compactB64);
+          const looksLikeImageBase64 =
+            compactB64.length >= 24 &&
+            /^[A-Za-z0-9+/=]+$/.test(compactB64) &&
+            (isImageExtension(extOrFile) ||
+              compactB64.startsWith('iVBORw0KGgo') ||
+              compactB64.startsWith('/9j/') ||
+              compactB64.startsWith('R0lGODlh') ||
+              compactB64.startsWith('R0lGODdh') ||
+              compactB64.startsWith('UklGR') ||
+              compactB64.startsWith('PHN2Zy') ||
+              compactB64.startsWith('AAABAA'));
+
+          if (looksLikeImageBase64) {
+            setImagePreviewSource(`data:${mime};base64,${compactB64}`, `Editor Base64 (${mime})`);
+            return;
+          }
+        }
+
+        // 4. Fallback to uploaded file object URL if available
+        if (uploadedObjectUrl && lastUploadedFile) {
+          setImagePreviewSource(uploadedObjectUrl, `Uploaded: ${lastUploadedFile.name}`);
+          return;
+        }
+
+        revokeObjectUrlSlot('preview');
+        setImagePreviewSource(null, 'No image loaded');
+      }
+
+      /**
+       * Determines whether an uploaded file should default to plain text extraction.
+       * @param {File} file
+       * @returns {boolean}
+       */
+      function isPlainTextUpload(file) {
+        const name = (file && file.name ? file.name : '').toLowerCase();
+        const mime = (file && file.type ? file.type : '').toLowerCase();
+
+        if (mime === 'image/svg+xml' || mime.startsWith('text/')) {
+          return true;
+        }
+
+        for (const ext of TEXT_SOURCE_EXTENSIONS) {
+          if (name.endsWith(ext)) {
+            return true;
+          }
+        }
+
+        return false;
+      }
+
+      /**
+       * Converts an ArrayBuffer into formatted lowercase hex bytes.
+       * @param {ArrayBuffer} buffer
+       * @returns {string}
+       */
+      function bufferToHex(buffer) {
+        const bytes = new Uint8Array(buffer);
+        const hexParts = new Array(bytes.length);
+        for (let i = 0; i < bytes.length; i++) {
+          hexParts[i] = bytes[i].toString(16).padStart(2, '0');
+        }
+        return hexParts.join(' ');
+      }
+
+      /**
+       * Reads a selected file or photo via FileReader and loads the chosen code format
+       * into fileContentInput. Defaults to plain text for text/vector files and Base64
+       * Data URL for binary images when set to "auto".
+       * @param {File} file
+       */
+      function extractCodeFromPhoto(file) {
+        if (!file) return;
+        revokeObjectUrlSlot('upload');
+        if (file.type.startsWith('image/') || isImageExtension(file.name)) {
+          uploadedObjectUrl = URL.createObjectURL(file);
+          setImagePreviewSource(uploadedObjectUrl, `Uploaded: ${file.name}`);
+        }
+
+        const selectedFormat = photoCodeFormat.value || 'auto';
+        const effectiveFormat = selectedFormat === 'auto'
+          ? (isPlainTextUpload(file) ? 'text' : 'dataurl')
+          : selectedFormat;
+
+        try {
+          if (effectiveFormat === 'text') {
+            const textReader = new FileReader();
+            textReader.onload = function (event) {
+              const textResult = event.target && typeof event.target.result === 'string'
+                ? event.target.result
+                : '';
+              fileContentInput.value = textResult;
+              updateImagePreviewFromContext();
+              showStatus(`Loaded Plain Text from "${file.name}".`, 'success');
+            };
+            textReader.onerror = function () {
+              showStatus(`Failed to read text from "${file.name}".`, 'warn');
+            };
+            textReader.readAsText(file);
+            return;
+          }
+
+          if (effectiveFormat === 'hex') {
+            const reader = new FileReader();
+            reader.onload = function (event) {
+              const result = event.target && event.target.result;
+              if (!result) {
+                showStatus('Could not read file bytes.', 'warn');
+                return;
+              }
+              fileContentInput.value = bufferToHex(result);
+              updateImagePreviewFromContext();
+              showStatus(`Loaded Hex Bytes from "${file.name}".`, 'success');
+            };
+            reader.onerror = function () {
+              showStatus(`Failed to read "${file.name}".`, 'warn');
+            };
+            reader.readAsArrayBuffer(file);
+            return;
+          }
+
+          const dataReader = new FileReader();
+          dataReader.onload = function (event) {
+            const dataUrl = event.target && typeof event.target.result === 'string'
+              ? event.target.result
+              : '';
+            if (!dataUrl) {
+              showStatus('Could not read file data.', 'warn');
+              return;
+            }
+
+            if (effectiveFormat === 'base64') {
+              const commaIndex = dataUrl.indexOf(',');
+              fileContentInput.value = commaIndex >= 0 ? dataUrl.slice(commaIndex + 1) : dataUrl;
+              updateImagePreviewFromContext();
+              showStatus(`Loaded Raw Base64 from "${file.name}".`, 'success');
+            } else {
+              fileContentInput.value = dataUrl;
+              updateImagePreviewFromContext();
+              showStatus(`Loaded Base64 Data URL from "${file.name}".`, 'success');
+            }
+          };
+          dataReader.onerror = function () {
+            showStatus(`Failed to read "${file.name}".`, 'warn');
+          };
+          dataReader.readAsDataURL(file);
+        } catch (err) {
+          const message = err && err.message ? err.message : 'Code extraction failed.';
+          showStatus(message, 'warn');
+        }
+      }
+
+      /**
+       * Renders filtered extension options inside the smart dropdown menu.
+       * @param {string} filterQuery
+       */
+      function renderDropdownOptions(filterQuery = '') {
+        const q = filterQuery.trim().toLowerCase();
+
+        const matches = EXTENSION_OPTIONS.filter((opt) => {
+          if (!q) return true;
+          return opt.toLowerCase().includes(q);
+        });
+
+        extensionDropdownMenu.innerHTML = '';
+
+        if (matches.length === 0) {
+          const customNote = document.createElement('div');
+          const normalizedCustom = normalizeExtension(filterQuery);
+          customNote.className = 'px-3 py-2 font-mono text-xs text-slate-500 dark:text-slate-400';
+          customNote.textContent = normalizedCustom
+            ? `Custom extension: ${normalizedCustom}`
+            : 'Type an extension';
+          extensionDropdownMenu.appendChild(customNote);
+          return;
+        }
+
+        const currentNorm = normalizeExtension(extensionInput.value);
+
+        matches.forEach((ext) => {
+          const itemBtn = document.createElement('button');
+          itemBtn.type = 'button';
+          itemBtn.setAttribute('role', 'option');
+          const isSelected = ext === currentNorm;
+          itemBtn.setAttribute('aria-selected', String(isSelected));
+          itemBtn.className = isSelected
+            ? 'flex w-full items-center justify-between rounded-lg bg-indigo-600 px-3 py-1.5 text-left font-mono text-xs font-medium text-white'
+            : 'flex w-full items-center justify-between rounded-lg px-3 py-1.5 text-left font-mono text-xs text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700 dark:text-slate-200 dark:hover:bg-slate-700 dark:hover:text-white';
+          itemBtn.textContent = ext;
+
+          itemBtn.addEventListener('click', () => {
+            extensionInput.value = ext;
+            updateFilenamePreview();
+            closeDropdown();
+            extensionInput.focus();
+          });
+
+          extensionDropdownMenu.appendChild(itemBtn);
+        });
+      }
+
+      function openDropdown() {
+        renderDropdownOptions(extensionInput.value);
+        extensionDropdownMenu.classList.remove('hidden');
+        extensionInput.setAttribute('aria-expanded', 'true');
+      }
+
+      function closeDropdown() {
+        extensionDropdownMenu.classList.add('hidden');
+        extensionInput.setAttribute('aria-expanded', 'false');
+      }
+
+      /**
+       * Copies any text using iFrame-safe execCommand fallback first.
+       * @param {string} text
+       * @param {string} successLabel
+       */
+      function copyTextToClipboard(text, successLabel) {
+        const temp = document.createElement('textarea');
+        temp.value = text;
+        temp.setAttribute('readonly', '');
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(temp);
+
+        if (ok) {
+          showStatus(successLabel, 'success');
+        } else if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(text).then(
+            () => showStatus(successLabel, 'success'),
+            () => showStatus('Copy unavailable in this browser context.', 'warn')
+          );
+        } else {
+          showStatus('Copy unavailable in this browser context.', 'warn');
+        }
+      }
+
+      /**
+       * Exports the file with active UTF-8 BOM (\uFEFF) to the user's PC.
+       */
+      function downloadFile() {
+        try {
+          utf8BomActive.checked = true;
+          const filename = getFullFilename();
+          if (!filename) {
+            showStatus('Enter a file name or extension before downloading.', 'warn');
+            return;
+          }
+          const exportText = fileContentInput.value;
+          const bom = '\uFEFF';
+          const blob = new Blob([bom + exportText], { type: 'text/plain;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          link.style.display = 'none';
+          document.body.appendChild(link);
+          link.click();
+
+          setTimeout(() => {
+            if (link.parentNode) {
+              link.parentNode.removeChild(link);
+            }
+            URL.revokeObjectURL(url);
+          }, 250);
+
+          showStatus(`Downloaded "${filename}".`, 'success');
+        } catch (err) {
+          const message = err && err.message ? err.message : 'Download failed.';
+          showStatus(message, 'warn');
+        }
+      }
+
+      // Event Listeners
+      themeToggleBtn.addEventListener('click', () => {
+        const nextTheme = document.documentElement.classList.contains('dark') ? 'light' : 'dark';
+        applyTheme(nextTheme);
+      });
+
+      baseNameInput.addEventListener('input', updateFilenamePreview);
+
+      extensionInput.addEventListener('focus', openDropdown);
+      extensionInput.addEventListener('input', () => {
+        updateFilenamePreview();
+        openDropdown();
+      });
+
+      extensionDropdownToggle.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const isOpen = !extensionDropdownMenu.classList.contains('hidden');
+        if (isOpen) {
+          closeDropdown();
+        } else {
+          openDropdown();
+          extensionInput.focus();
+        }
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!extensionDropdownMenu.contains(event.target) && event.target !== extensionInput && !extensionDropdownToggle.contains(event.target)) {
+          closeDropdown();
+        }
+      });
+
+      extensionInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          closeDropdown();
+        }
+      });
+
+      fileContentInput.addEventListener('keydown', (event) => {
+        if (event.key === 'Tab') {
+          event.preventDefault();
+          const start = fileContentInput.selectionStart;
+          const end = fileContentInput.selectionEnd;
+          const val = fileContentInput.value;
+          fileContentInput.value = val.substring(0, start) + '  ' + val.substring(end);
+          fileContentInput.selectionStart = fileContentInput.selectionEnd = start + 2;
+          updateImagePreviewFromContext();
+        }
+      });
+
+      fileContentInput.addEventListener('input', updateImagePreviewFromContext);
+
+      photoUploadInput.addEventListener('change', (event) => {
+        const file = event.target && event.target.files && event.target.files[0];
+        if (file) {
+          lastUploadedFile = file;
+          extractCodeFromPhoto(file);
+          event.target.value = '';
+        }
+      });
+
+      photoCodeFormat.addEventListener('change', () => {
+        const file = (photoUploadInput.files && photoUploadInput.files[0]) || lastUploadedFile;
+        if (file) {
+          extractCodeFromPhoto(file);
+        }
+      });
+
+      clearContentBtn.addEventListener('click', () => {
+        fileContentInput.value = '';
+        revokeObjectUrlSlot('upload');
+        revokeObjectUrlSlot('preview');
+        lastUploadedFile = null;
+        setImagePreviewSource(null, 'No image loaded');
+        showStatus('Editor cleared.', 'info');
+      });
+
+      copyContentBtn.addEventListener('click', () => {
+        copyTextToClipboard(fileContentInput.value, 'Copied file content.');
+      });
+
+      copyFilenameBtn.addEventListener('click', () => {
+        copyTextToClipboard(getFullFilename(), `Copied "${getFullFilename()}".`);
+      });
+
+      downloadFileBtn.addEventListener('click', downloadFile);
+      dismissStatusBtn.addEventListener('click', hideStatus);
+
+      // Initialize
+      initTheme();
+      updateFilenamePreview();
+    })();
+  </script>
+</body>
+</html>

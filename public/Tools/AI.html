@@ -1,0 +1,2125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Chat</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --panel: #171a23;
+      --card: #1d2230;
+      --text: #eef1f7;
+      --muted: #9aa3b8;
+      --border: #2b3144;
+      --accent: #4f8cff;
+    }
+    [data-theme="light"] {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --card: #f0f4fa;
+      --text: #161a24;
+      --muted: #5c667a;
+      --border: #dce2ee;
+      --accent: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    }
+    aside {
+      width: 265px;
+      min-width: 265px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow-y: auto;
+    }
+    .row-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .label {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+    #topicsList {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+      min-height: 60px;
+    }
+    .topic-item {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .topic-item:hover { border-color: var(--accent); }
+    .topic-item.active {
+      border-color: var(--accent);
+      background: rgba(79, 140, 255, 0.14);
+      font-weight: 600;
+    }
+    .topic-meta { font-size: 10px; color: var(--muted); }
+
+    main {
+      flex: 1;
+      width: calc(100vw - 265px);
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      min-width: 0;
+      position: relative;
+    }
+    header {
+      min-height: 54px;
+      width: 100%;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      padding: 8px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    #renewBarWrap {
+      position: relative;
+      display: none;
+    }
+    #renewBarWrap.has-items { display: inline-block; }
+
+    #renewDropdownBtn {
+      border-radius: 999px;
+      padding: 4px 13px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid rgba(239, 68, 68, 0.6);
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      cursor: pointer;
+      animation: renewPulse 2s infinite;
+    }
+    [data-theme="light"] #renewDropdownBtn {
+      color: #b91c1c;
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.5);
+    }
+    @keyframes renewPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+      50%      { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); }
+    }
+
+    #renewDropdownMenu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      width: 360px;
+      max-height: 360px;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      z-index: 50;
+    }
+    #renewDropdownMenu.open { display: block; }
+    .renew-entry {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      margin-bottom: 6px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.15s ease;
+    }
+    .renew-entry:hover { border-color: #ef4444; }
+    .renew-entry:last-child { margin-bottom: 0; }
+    .renew-ai-name {
+      font-weight: 700;
+      color: #fca5a5;
+      display: block;
+      margin-bottom: 2px;
+    }
+    [data-theme="light"] .renew-ai-name { color: #b91c1c; }
+    .renew-reason { color: var(--muted); word-break: break-word; }
+    .renew-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .renew-open-link {
+      font-size: 11px;
+      font-weight: 600;
+      text-decoration: none;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    [data-theme="light"] .renew-open-link { color: #b91c1c; }
+    .renew-open-link:hover { background: rgba(239, 68, 68, 0.28); }
+    .renew-clear-btn {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .renew-clear-btn:hover { color: var(--text); border-color: var(--accent); }
+    .renew-hint {
+      font-size: 10px;
+      color: var(--muted);
+      padding: 4px 6px 0;
+      text-align: center;
+    }
+
+    #messages {
+      flex: 1;
+      width: 100%;
+      overflow-y: auto;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .msg {
+      width: 100%;
+      max-width: 100%;
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      line-height: 1.6;
+      word-break: break-word;
+    }
+    .msg.assistant {
+      align-self: stretch;
+      width: 100%;
+      max-width: 100%;
+    }
+    .msg table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 13px; }
+    .msg th, .msg td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+    .msg th { background: var(--card); }
+    .msg.user {
+      align-self: flex-end;
+      width: fit-content;
+      max-width: 78%;
+      background: var(--accent);
+      color: #fff;
+      border-color: transparent;
+    }
+    .msg-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+    .code-wrap { position: relative; margin: 10px 0; }
+    .code-wrap pre {
+      background: #0b0d12;
+      color: #e6edf3;
+      padding: 34px 12px 12px;
+      border-radius: 8px;
+      overflow-x: auto;
+      margin: 0;
+    }
+    .copy-code-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(255,255,255,0.08);
+      color: #e6edf3;
+      cursor: pointer;
+    }
+
+    #composerWrap {
+      width: 100%;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      padding: 12px 20px 14px;
+      z-index: 10;
+    }
+    #attachedList {
+      display: none;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+    .file-chip {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    #composer { display: flex; gap: 10px; align-items: flex-end; width: 100%; }
+
+    #prompt {
+      flex: 1;
+      resize: none;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 12px 14px;
+      min-height: 90px;
+      max-height: 260px;
+      line-height: 1.5;
+      font-size: 14px;
+      overflow-y: auto;
+    }
+    #prompt:focus { outline: none; border-color: var(--accent); }
+    .form-control, .form-select {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border);
+    }
+    .form-control:focus, .form-select:focus {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--accent);
+      box-shadow: none;
+    }
+
+    #aiPickerWrap { position: relative; width: 100%; }
+    #floatAiBtn {
+      width: 100%;
+      border-radius: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    #floatAiBtn:hover { border-color: var(--accent); }
+    #floatAiBtn.active-mode { border-color: var(--accent); }
+    #floatAiBtn .ai-btn-content {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+    #floatAiBtn .ai-btn-label {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      font-weight: 600;
+    }
+    #floatAiBtn .ai-btn-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #floatAiBtn.active-mode .ai-btn-value { color: var(--accent); }
+    #floatAiBtn .ai-btn-chevron { font-size: 10px; color: var(--muted); flex-shrink: 0; }
+
+    #floatAiMenu {
+      display: none;
+      position: fixed;
+      width: 295px;
+      max-height: 420px;
+      overflow-y: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      z-index: 40;
+    }
+    #floatAiMenu.open { display: block; }
+    .float-ai-item {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text);
+      text-align: left;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .float-ai-item:hover { background: var(--card); }
+    .float-ai-item.selected {
+      background: rgba(79, 140, 255, 0.16);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .float-ai-meta { font-size: 11px; color: var(--muted); }
+    .float-ai-sep { height: 1px; background: var(--border); margin: 6px 4px; }
+
+    #sendBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+
+  <aside>
+    <div class="row-between">
+      <strong>AI Chat</strong>
+      <button id="themeBtn" type="button" class="btn btn-sm btn-outline-secondary">Theme</button>
+    </div>
+
+    <div>
+      <input id="keysFileInput" type="file" accept=".txt,text/plain" multiple class="d-none" />
+      <button id="uploadKeysBtn" type="button" class="btn btn-sm btn-outline-info w-100"
+              title="Upload .txt file(s) containing provider names and API keys. Keys are synced to Firebase and cached locally.">
+        Upload Keys (.txt)
+      </button>
+    </div>
+
+    <div class="row-between">
+      <span class="label m-0">Chat Topics</span>
+    </div>
+
+    <div id="topicsList"></div>
+
+    <div id="aiPickerWrap">
+      <button id="floatAiBtn" type="button" title="Choose specific AI or Auto Task Routing">
+        <span class="ai-btn-content">
+          <span class="ai-btn-label">AI Model</span>
+          <span class="ai-btn-value">Auto (Classify)</span>
+        </span>
+        <span class="ai-btn-chevron">▾</span>
+      </button>
+      <div id="floatAiMenu" role="menu" aria-label="Select AI"></div>
+    </div>
+
+    <button id="removeHistoryBtn" type="button" class="btn btn-sm btn-outline-danger">Remove History</button>
+  </aside>
+
+  <main>
+    <header>
+      <div class="header-left">
+        <span id="activeInfo" class="small text-secondary">Loading keys automatically…</span>
+        <div id="renewBarWrap">
+          <button id="renewDropdownBtn" type="button" aria-expanded="false">🔴 Renew (0)</button>
+          <div id="renewDropdownMenu" role="menu" aria-label="AIs needing renewal"></div>
+        </div>
+      </div>
+      <div class="d-flex gap-2">
+        <button id="syncDbBtn" type="button" class="btn btn-sm btn-outline-info" title="Sync keys from Firebase AI-AE">Sync DB</button>
+        <button id="stopBtn" type="button" class="btn btn-sm btn-warning" disabled>Stop</button>
+        <button id="clearBtn" type="button" class="btn btn-sm btn-outline-danger">Clear</button>
+      </div>
+    </header>
+    <div id="messages"></div>
+
+    <div id="composerWrap">
+      <div id="attachedList"></div>
+      <form id="composer">
+        <input id="fileInput" type="file" multiple class="d-none" />
+        <button id="uploadBtn" type="button" class="btn btn-outline-secondary"
+                title="Upload Excel, Word, PDF, photos, videos, MP3, or chat files">Upload</button>
+        <textarea id="prompt" rows="4" placeholder="Type your message… (Enter to send, Shift+Enter for new line)" required></textarea>
+        <button id="sendBtn" type="submit" class="btn btn-primary" disabled
+                title="Loading API keys…">Send</button>
+      </form>
+    </div>
+  </main>
+
+  <script type="module">
+    const firebaseConfig = {
+      apiKey: "AIzaSyCFXLCWmwrAQIrmRvnus3yJlTpra9Rv69k",
+      authDomain: "trial-85.firebaseapp.com",
+      databaseURL: "https://trial-85-default-rtdb.firebaseio.com",
+      projectId: "trial-85",
+      storageBucket: "trial-85.firebasestorage.app",
+      messagingSenderId: "660343156279",
+      appId: "1:660343156279:web:3275f5d3da7721a35259b2",
+      measurementId: "G-RLMVPCLZW3"
+    };
+
+    const COOLDOWN_STORAGE_KEY = "ai_registry_pair_cooldowns_v1";
+    const TOPICS_STORAGE_KEY = "ai_chat_topics_v1";
+    const KEYS_CACHE_STORAGE_KEY = "ai_cached_providers_v2";
+    const SYNC_TIMEOUT_MS = 12000;
+
+    const PROVIDER_KEY_PAGES = {
+      Gemini: "https://aistudio.google.com/app/apikey",
+      DeepSeek: "https://platform.deepseek.com/api_keys",
+      Kimi: "https://platform.moonshot.ai/console/api-keys",
+      Groq: "https://console.groq.com/keys",
+      OpenRouter: "https://openrouter.ai/settings/keys",
+      Cloudflare: "https://dash.cloudflare.com/profile/api-tokens",
+      Mistral: "https://console.mistral.ai/api-keys",
+      Cohere: "https://dashboard.cohere.com/api-keys",
+      SambaNova: "https://cloud.sambanova.ai/apis",
+      Cerebras: "https://cloud.cerebras.ai/",
+      Kilo: "https://kilocode.ai/profile/keys",
+      MegaNova: "https://meganova.ai/",
+      Horde: "https://aihorde.net/",
+      Ollama: "https://ollama.com/settings/keys"
+    };
+
+    const PROVIDER_ALIASES = {
+      gemini: "Gemini",
+      kimi: "Kimi",
+      deepseek: "DeepSeek",
+      "deep seek": "DeepSeek",
+      groq: "Groq",
+      openrouter: "OpenRouter",
+      "open router": "OpenRouter",
+      cloudflare: "Cloudflare",
+      mistral: "Mistral",
+      cohere: "Cohere",
+      sambanova: "SambaNova",
+      samba: "SambaNova",
+      cerebras: "Cerebras",
+      kilo: "Kilo",
+      meganova: "MegaNova",
+      "mega nova": "MegaNova",
+      horde: "Horde",
+      hodre: "Horde",
+      ollama: "Ollama"
+    };
+
+    const PROVIDER_PRESETS = {
+      Gemini: { format: "gemini", endpoint: "", models: ["gemini-2.5-flash","gemini-2.5-flash-lite","gemini-2.0-flash","gemma-3-27b-it"], keys: [] },
+      DeepSeek: { format: "openai", endpoint: "https://api.deepseek.com/chat/completions", models: ["deepseek-chat","deepseek-reasoner"], keys: [] },
+      Kimi: { format: "openai", endpoint: "https://api.moonshot.ai/v1/chat/completions", models: ["moonshot-v1-8k","moonshot-v1-32k"], keys: [] },
+      Groq: { format: "openai", endpoint: "https://api.groq.com/openai/v1/chat/completions", models: ["llama-3.3-70b-versatile","llama-3.1-8b-instant"], keys: [] },
+      OpenRouter: { format: "openai", endpoint: "https://openrouter.ai/api/v1/chat/completions", models: ["openrouter/auto","meta-llama/llama-3.3-70b-instruct:free","google/gemma-2-9b-it:free","mistralai/mistral-7b-instruct:free"], keys: [] },
+      Cloudflare: { format: "openai", endpoint: "https://api.cloudflare.com/client/v4/accounts/default/ai/v1/chat/completions", models: ["@cf/meta/llama-3.1-8b-instruct"], keys: [] },
+      Mistral: { format: "openai", endpoint: "https://api.mistral.ai/v1/chat/completions", models: ["mistral-small-latest","open-mistral-nemo"], keys: [] },
+      Cohere: { format: "openai", endpoint: "https://api.cohere.com/compatibility/v1/chat/completions", models: ["command-r-plus","command-r"], keys: [] },
+      SambaNova: { format: "openai", endpoint: "https://api.sambanova.ai/v1/chat/completions", models: ["Meta-Llama-3.3-70B-Instruct","Meta-Llama-3.1-8B-Instruct"], keys: [] },
+      Cerebras: { format: "openai", endpoint: "https://api.cerebras.ai/v1/chat/completions", models: ["llama3.1-8b","gpt-oss-120b"], keys: [] },
+      Kilo: { format: "openai", endpoint: "https://ai-gateway.kilo.ai/api/v1/chat/completions", models: ["kilo-auto/free","kilo-auto/efficient"], keys: [] },
+      MegaNova: { format: "openai", endpoint: "https://api.meganova.ai/v1/chat/completions", models: ["default"], keys: [] },
+      Horde: { format: "openai", endpoint: "https://oai.aihorde.net/v1/chat/completions", models: ["default"], keys: [] },
+      Ollama: { format: "openai", endpoint: "https://ollama.com/v1/chat/completions", models: ["gpt-oss:120b","qwen3:32b"], keys: [] }
+    };
+
+    const TASK_PROVIDER_CLASSIFICATION = {
+      document: ["Gemini","DeepSeek","Kimi","Groq","OpenRouter","Mistral","Cohere","SambaNova","Cerebras","Kilo","Ollama","MegaNova","Cloudflare","Horde"],
+      code: ["DeepSeek","Groq","Cerebras","Gemini","Kimi","OpenRouter","Mistral","SambaNova","Kilo","Ollama","Cohere","MegaNova","Cloudflare","Horde"],
+      media: ["Gemini","OpenRouter","Kimi","Groq","Mistral","DeepSeek","SambaNova","Cerebras","Kilo","Ollama","Cohere","MegaNova","Cloudflare","Horde"],
+      fast: ["Gemini","DeepSeek","Groq","Cerebras","OpenRouter","Kimi","Mistral","SambaNova","Kilo","Ollama","Cohere","MegaNova","Cloudflare","Horde"]
+    };
+
+    const SPREADSHEET_EXTENSIONS = new Set(["xlsx","xls","xlsm","csv","tsv"]);
+    const DOC_EXTENSIONS = new Set(["pdf","doc","docx","xlsx","xls","xlsm","csv","tsv","ppt","pptx","txt","md","json","xml"]);
+    const MEDIA_EXTENSIONS = new Set(["jpg","jpeg","png","gif","webp","bmp","svg","mp4","mov","webm","avi","mkv","mp3","wav","ogg","m4a","aac","flac"]);
+    const TEXT_EXTENSIONS = new Set([
+      "txt","csv","tsv","json","jsonl","md","markdown","log",
+      "js","mjs","cjs","ts","tsx","jsx","html","htm","css","scss",
+      "py","java","c","cpp","h","hpp","cs","go","rs","php","rb",
+      "sh","ps1","bat","sql","xml","yaml","yml","toml","ini","cfg","env"
+    ]);
+    const EXT_MIME_MAP = {
+      mp3:"audio/mpeg", wav:"audio/wav", ogg:"audio/ogg", m4a:"audio/mp4",
+      aac:"audio/aac", flac:"audio/flac", mp4:"video/mp4", mov:"video/quicktime",
+      webm:"video/webm", avi:"video/x-msvideo", mkv:"video/x-matroska",
+      pdf:"application/pdf", doc:"application/msword",
+      docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      xls:"application/vnd.ms-excel",
+      xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ppt:"application/vnd.ms-powerpoint",
+      pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",
+      jpg:"image/jpeg", jpeg:"image/jpeg", png:"image/png", gif:"image/gif", webp:"image/webp"
+    };
+
+    const CONNECT_TIMEOUT_MS = 25000;
+    const OVERALL_TIMEOUT_MS = 240000;
+    const COOLDOWN_AUTH_MS = 10 * 60 * 1000;
+    const COOLDOWN_RATE_LIMIT_MS = 65 * 1000;
+    const COOLDOWN_SERVER_MS = 2 * 60 * 1000;
+    const COOLDOWN_OTHER_MS = 3 * 60 * 1000;
+    const MAX_FILE_TEXT_CHARS = 20000;
+    const MAX_HISTORY_MSG_CHARS = 8000;
+
+    const providers = {};
+    for (const [name, cfg] of Object.entries(PROVIDER_PRESETS)) {
+      providers[name] = { format: cfg.format, endpoint: cfg.endpoint, models: [...cfg.models], keys: [], keyIndex: 0 };
+    }
+
+    let fb = null;
+    let keysSyncInFlight = false;
+
+    let selectedProviderMode = "auto";
+    let pairCooldowns = loadCooldownsFromStorage();
+    const renewalMap = new Map();
+    let history = [];
+    let attachedFiles = [];
+    let topics = loadTopicsFromStorage();
+    let currentTopicId = topics[0]?.id || null;
+    let activeAbortController = null;
+    let stopRequested = false;
+    let busy = false;
+
+    /* ---------- DOM ---------- */
+    const activeInfoEl = document.getElementById("activeInfo");
+    const messagesEl = document.getElementById("messages");
+    const composerEl = document.getElementById("composer");
+    const promptEl = document.getElementById("prompt");
+    const keysFileInputEl = document.getElementById("keysFileInput");
+    const uploadKeysBtnEl = document.getElementById("uploadKeysBtn");
+    const syncDbBtnEl = document.getElementById("syncDbBtn");
+    const fileInputEl = document.getElementById("fileInput");
+    const uploadBtnEl = document.getElementById("uploadBtn");
+    const attachedListEl = document.getElementById("attachedList");
+    const aiPickerWrapEl = document.getElementById("aiPickerWrap");
+    const floatAiBtnEl = document.getElementById("floatAiBtn");
+    const floatAiMenuEl = document.getElementById("floatAiMenu");
+    const floatAiValueEl = floatAiBtnEl.querySelector(".ai-btn-value");
+    const topicsListEl = document.getElementById("topicsList");
+    const stopBtnEl = document.getElementById("stopBtn");
+    const sendBtnEl = document.getElementById("sendBtn");
+    const renewBarWrapEl = document.getElementById("renewBarWrap");
+    const renewDropdownBtnEl = document.getElementById("renewDropdownBtn");
+    const renewDropdownMenuEl = document.getElementById("renewDropdownMenu");
+
+    /* ================= small helpers ================= */
+
+    function normalizeProviderName(raw) {
+      if (!raw) return null;
+      const key = String(raw).trim().toLowerCase().replace(/\s+/g, " ");
+      return PROVIDER_ALIASES[key] || null;
+    }
+
+    function isChatEligibleModel(modelId) {
+      if (!modelId) return false;
+      const l = String(modelId).toLowerCase();
+      if (l.includes("transcribe")||l.includes("whisper")||l.includes("tts")||
+          l.includes("embedding")||l.includes("imagen")||l.includes("veo")||
+          l.includes("live")||l.includes("audio")) return false;
+      return true;
+    }
+
+    function looksLikeToken(tok) {
+      if (!tok || tok.length < 12 || /\s/.test(tok)) return false;
+      if (/^https?:\/\//i.test(tok)) return false;
+      if (/^(openai|gemini|anthropic|cohere|default)$/i.test(tok)) return false;
+      return /^[A-Za-z0-9._\-:=+/]+$/.test(tok);
+    }
+
+    function parseProviderKeysTextFile(text) {
+      let currentProvider = null;
+      const parsed = {};
+      const lines = String(text || "").split(/\r?\n/);
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        const canonical = normalizeProviderName(line);
+        if (canonical) {
+          currentProvider = canonical;
+          if (!parsed[currentProvider]) parsed[currentProvider] = [];
+          continue;
+        }
+        if (currentProvider) {
+          const tokens = line.split(/[\s,]+/).map(t => t.trim()).filter(looksLikeToken);
+          for (const tok of tokens) if (!parsed[currentProvider].includes(tok)) parsed[currentProvider].push(tok);
+        }
+      }
+      return parsed;
+    }
+
+    function getExt(name) {
+      const idx = name.lastIndexOf(".");
+      return idx >= 0 ? name.slice(idx + 1).toLowerCase() : "";
+    }
+
+    function resolveMimeType(file) {
+      if (file.type && file.type.trim()) return file.type.trim();
+      return EXT_MIME_MAP[getExt(file.name)] || "application/octet-stream";
+    }
+
+    function isSpreadsheetFile(file) { return SPREADSHEET_EXTENSIONS.has(getExt(file.name)); }
+    function isTextLikeFile(file) {
+      const ext = getExt(file.name);
+      if (TEXT_EXTENSIONS.has(ext)) return true;
+      return file.type.startsWith("text/") || file.type === "application/json" ||
+             file.type === "application/xml" || file.type === "application/javascript";
+    }
+
+    function capText(s, max = MAX_FILE_TEXT_CHARS) {
+      if (typeof s !== "string") return "";
+      if (s.length <= max) return s;
+      return s.slice(0, max) + `\n...[truncated ${s.length - max} chars]`;
+    }
+
+    function buildSystemInstruction(task) {
+      const base = [
+        "You are a sharp, practical engineering and data assistant.",
+        "Give the most important answer or summary first, use clear headings and bullet points or Markdown tables when helpful, and avoid fluff.",
+        "Never invent numbers or facts not present in the user's data or prompt."
+      ];
+      if (task === "document") base.push("For Excel/spreadsheet/document data: start with a concise summary table of counts, totals/ranges, and key categories, then list notable patterns, blanks/anomalies, and a clear dashboard layout or ready-to-use HTML/Chart.js or Excel/Python dashboard code if requested.");
+      else if (task === "code") base.push("For coding tasks: provide clean, complete, copy-paste-ready code blocks first, followed by concise notes on how it works, key edge cases, and how to verify it.");
+      return base.join(" ");
+    }
+
+    function createTimeoutSignal(externalSignal, timeoutMs) {
+      const ctrl = new AbortController();
+      let timer = null;
+      const fire = () => { try { ctrl.abort(new DOMException("Request timed out","TimeoutError")); } catch {} };
+      const onExternalAbort = () => { try { ctrl.abort(externalSignal?.reason); } catch {} };
+      if (externalSignal) {
+        if (externalSignal.aborted) onExternalAbort();
+        else externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+      }
+      timer = setTimeout(fire, timeoutMs);
+      return {
+        signal: ctrl.signal,
+        reset(ms) { clearTimeout(timer); timer = setTimeout(fire, ms); },
+        dispose() {
+          clearTimeout(timer);
+          if (externalSignal) externalSignal.removeEventListener("abort", onExternalAbort);
+        }
+      };
+    }
+
+    /* ================= Key cache & Send button gating ================= */
+
+    function hasAnyKeys() {
+      return Object.values(providers).some(p => p.keys.length > 0);
+    }
+
+    function countTotalKeys() {
+      return Object.values(providers).reduce((sum, p) => sum + (p.keys?.length || 0), 0);
+    }
+
+    function updateSendButton() {
+      const keysPresent = hasAnyKeys();
+      sendBtnEl.disabled = busy || !keysPresent;
+      if (busy) sendBtnEl.title = "";
+      else if (!keysPresent) sendBtnEl.title = "No API keys found in Firebase AI-AE — click Sync DB or Upload Keys (.txt)";
+      else sendBtnEl.title = "";
+    }
+
+    function saveProvidersCacheToStorage() {
+      try {
+        const compact = {};
+        for (const [name, cfg] of Object.entries(providers)) {
+          if (cfg.keys?.length || (cfg.endpoint && cfg.endpoint !== PROVIDER_PRESETS[name]?.endpoint)) {
+            compact[name] = {
+              format: cfg.format,
+              endpoint: cfg.endpoint,
+              models: cfg.models,
+              keys: cfg.keys
+            };
+          }
+        }
+        localStorage.setItem(KEYS_CACHE_STORAGE_KEY, JSON.stringify(compact));
+      } catch {}
+    }
+
+    function extractKeysFromValue(raw) {
+      const found = [];
+      const addToken = (val) => {
+        if (typeof val !== "string") return;
+        val
+          .split(/[\n,]+/)
+          .map(part => part.trim().replace(/^["']|["']$/g, ""))
+          .filter(Boolean)
+          .forEach(tok => {
+            const cleaned = tok.includes("=") && !tok.startsWith("http")
+              ? tok.split("=").pop().trim()
+              : tok;
+            if (looksLikeToken(cleaned) && !found.includes(cleaned)) {
+              found.push(cleaned);
+            }
+          });
+      };
+
+      const walk = (node) => {
+        if (!node) return;
+        if (typeof node === "string") {
+          addToken(node);
+        } else if (Array.isArray(node)) {
+          node.forEach(walk);
+        } else if (typeof node === "object") {
+          if ("API KEYS" in node) walk(node["API KEYS"]);
+          if ("apiKey" in node) walk(node.apiKey);
+          if ("key" in node) walk(node.key);
+          for (const [k, v] of Object.entries(node)) {
+            if (k === "endpoint" || k === "format" || k === "models") continue;
+            walk(v);
+          }
+        }
+      };
+
+      walk(raw);
+      return found;
+    }
+
+    function mergeUniqueKeys(existingKeys, incomingKeys) {
+      const merged = [...existingKeys];
+      for (const k of incomingKeys) if (looksLikeToken(k) && !merged.includes(k)) merged.push(k);
+      return merged;
+    }
+
+    function applyParsedProvidersObject(data, { merge = false } = {}) {
+      if (!data || typeof data !== "object") return 0;
+
+      if (!merge) {
+        for (const name of Object.keys(providers)) {
+          providers[name].keys = [];
+          providers[name].keyIndex = 0;
+        }
+      }
+
+      let totalKeys = 0;
+      for (const [nodeName, nodeVal] of Object.entries(data)) {
+        const canonicalName = normalizeProviderName(nodeName) || nodeName;
+        if (!providers[canonicalName]) {
+          providers[canonicalName] = {
+            format: canonicalName === "Gemini" ? "gemini" : "openai",
+            endpoint: PROVIDER_PRESETS[canonicalName]?.endpoint || "",
+            models: [...(PROVIDER_PRESETS[canonicalName]?.models || ["default"])],
+            keys: [],
+            keyIndex: 0
+          };
+        }
+        const cfg = providers[canonicalName];
+        if (nodeVal && typeof nodeVal === "object") {
+          if (typeof nodeVal.endpoint === "string" && nodeVal.endpoint.trim()) cfg.endpoint = nodeVal.endpoint.trim();
+          if (typeof nodeVal.format === "string" && nodeVal.format.trim()) cfg.format = nodeVal.format.trim();
+          if (Array.isArray(nodeVal.models) && nodeVal.models.length) cfg.models = nodeVal.models.filter(isChatEligibleModel);
+          else if (typeof nodeVal.models === "string" && nodeVal.models.trim()) cfg.models = nodeVal.models.split(",").map(s => s.trim()).filter(isChatEligibleModel);
+        }
+        const extracted = extractKeysFromValue(nodeVal);
+        cfg.keys = merge ? mergeUniqueKeys(cfg.keys, extracted) : extracted;
+        if (!merge) cfg.keyIndex = 0;
+        totalKeys += cfg.keys.length;
+      }
+
+      saveProvidersCacheToStorage();
+      scanKeysForExpiryHints();
+      renderFloatingAiMenu();
+      updateSendButton();
+      return totalKeys;
+    }
+
+    function loadCachedKeysOnStartup() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(KEYS_CACHE_STORAGE_KEY) || "null");
+        if (raw && typeof raw === "object") {
+          const count = applyParsedProvidersObject(raw, { merge: false });
+          if (count > 0) {
+            activeInfoEl.textContent = `Loaded ${count} cached key(s) — syncing Firebase…`;
+            return count;
+          }
+        }
+      } catch {}
+      return 0;
+    }
+
+    /* ================= Firebase (SDK + REST fallback) ================= */
+
+    async function readFirebaseNodeViaRest() {
+      const baseUrl = (firebaseConfig.databaseURL || "").replace(/\/+$/, "");
+      if (!baseUrl) throw new Error("Missing databaseURL");
+      const url = `${baseUrl}/AI-AE.json`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), SYNC_TIMEOUT_MS);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`REST HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function ensureFirebaseSdk() {
+      if (fb) return fb;
+      const appMod = await import("https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js");
+      const dbMod = await import("https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js");
+      const app = appMod.initializeApp(firebaseConfig);
+      const db = dbMod.getDatabase(app);
+      fb = { db, ref: dbMod.ref, get: dbMod.get, set: dbMod.set };
+      return fb;
+    }
+
+    async function syncWithFirebase(isManual = false) {
+      if (keysSyncInFlight) return;
+      keysSyncInFlight = true;
+      syncDbBtnEl.disabled = true;
+      updateSendButton();
+
+      const hadKeysBefore = hasAnyKeys();
+      if (isManual || !hadKeysBefore) {
+        activeInfoEl.textContent = "Syncing API keys from Firebase (AI-AE)…";
+      }
+
+      let data = null;
+      let loadedFromDb = false;
+
+      try {
+        const sdk = await ensureFirebaseSdk();
+        const getPromise = sdk.get(sdk.ref(sdk.db, "AI-AE"));
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Firebase SDK read timed out")), SYNC_TIMEOUT_MS)
+        );
+        const snap = await Promise.race([getPromise, timeoutPromise]);
+        data = snap.exists() ? snap.val() : null;
+        loadedFromDb = true;
+      } catch (sdkErr) {
+        try {
+          data = await readFirebaseNodeViaRest();
+          loadedFromDb = true;
+        } catch (restErr) {
+          console.warn("Firebase sync error:", sdkErr?.message || sdkErr, "| REST:", restErr?.message || restErr);
+        }
+      } finally {
+        keysSyncInFlight = false;
+        syncDbBtnEl.disabled = false;
+      }
+
+      if (loadedFromDb && data && typeof data === "object") {
+        const totalKeys = applyParsedProvidersObject(data, { merge: false });
+        if (totalKeys > 0) {
+          activeInfoEl.textContent = `Loaded ${totalKeys} key(s) from Firebase AI-AE — ready`;
+          const validGeminiKey = (providers.Gemini?.keys || []).find(k => !String(k).startsWith("AQ."));
+          if (validGeminiKey) loadGeminiFreeModelsOnce(validGeminiKey);
+          updateSendButton();
+          return;
+        }
+      }
+
+      updateSendButton();
+      const currentCount = countTotalKeys();
+      if (currentCount > 0) {
+        activeInfoEl.textContent = `Using ${currentCount} cached key(s) — ready`;
+      } else {
+        activeInfoEl.textContent = "No valid keys found in Firebase AI-AE — click Sync DB or Upload Keys (.txt)";
+      }
+    }
+
+    async function writeProviderToFirebase(providerName) {
+      const cfg = providers[providerName];
+      if (!cfg) return;
+      saveProvidersCacheToStorage();
+
+      const payload = { format: cfg.format };
+      if (cfg.keys.length) payload["API KEYS"] = cfg.keys.length === 1 ? cfg.keys[0] : cfg.keys;
+      if (cfg.endpoint) payload.endpoint = cfg.endpoint;
+      if (cfg.models?.length) payload.models = cfg.models;
+
+      try {
+        const sdk = await ensureFirebaseSdk();
+        await sdk.set(sdk.ref(sdk.db, `AI-AE/${providerName}`), payload);
+      } catch (err) {
+        console.warn(`Could not write ${providerName} to Firebase:`, err?.message || err);
+      }
+    }
+
+    /* ================= keys / renewal tracking ================= */
+
+    function checkJwtExpiry(token) {
+      if (typeof token !== "string") return null;
+      const parts = token.split(".");
+      if (parts.length !== 3) return null;
+      try {
+        const b64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+        const padded = b64 + "=".repeat((4 - (b64.length % 4)) % 4);
+        const payload = JSON.parse(atob(padded));
+        if (typeof payload.exp === "number") {
+          const expMs = payload.exp * 1000;
+          const now = Date.now();
+          const dateStr = new Date(expMs).toLocaleDateString();
+          if (expMs <= now) return { expired: true, expDate: dateStr };
+          if (expMs - now < 14 * 24 * 60 * 60 * 1000) return { expired: false, expiringSoon: true, expDate: dateStr };
+          return { expired: false, expiringSoon: false, expDate: dateStr };
+        }
+      } catch {}
+      return null;
+    }
+
+    function sanitizeReason(rawReason, status) {
+      const clean = String(rawReason || "").replace(/\(request_id:[^)]*\)/gi, "").replace(/\*{2,}/g, "").trim();
+      if (/api key not valid/i.test(clean)) return `Key #${status?.slot || 1} invalid format/token — pass valid API key`;
+      if (/missing authentication header/i.test(clean)) return "Check API key / Authorization header";
+      if (/token format is not supported|invalid api token|invalid api key|invalid authentication|authentication fails|authentication token is invalid/i.test(clean)) return `Key #${status?.slot || 1} invalid or expired — renew key`;
+      if (/no user matching/i.test(clean)) return "Account/key not registered — renew or register";
+      if (/insufficient balance|quota|credit/i.test(clean)) return "Balance/quota finished — recharge or renew";
+      if (clean.length > 90) return clean.slice(0, 90) + "...";
+      return clean || `HTTP ${status?.code || "error"} — check/renew`;
+    }
+
+    function recordRenewalHint(providerName, slot, reason, statusCode = null) {
+      const shortReason = sanitizeReason(reason, { slot, code: statusCode });
+      const prev = renewalMap.get(providerName);
+      const entry = prev ? `${prev} | ${shortReason}` : shortReason;
+      const uniqueParts = [...new Set(entry.split(" | "))];
+      renewalMap.set(providerName, uniqueParts.join(" | "));
+      renderRenewBarDropdown();
+      renderFloatingAiMenu();
+    }
+
+    function scanKeysForExpiryHints() {
+      renewalMap.clear();
+      for (const [pName, cfg] of Object.entries(providers)) {
+        (cfg.keys || []).forEach((k, idx) => {
+          if (pName === "Gemini" && typeof k === "string" && k.startsWith("AQ.")) {
+            recordRenewalHint(pName, idx + 1, "AQ token rejected by Gemini API — use AIza... key", 400);
+          }
+          const info = checkJwtExpiry(k);
+          if (info?.expired) recordRenewalHint(pName, idx + 1, `expired on ${info.expDate}`, 401);
+          else if (info?.expiringSoon) recordRenewalHint(pName, idx + 1, `expires ${info.expDate}`, 401);
+        });
+      }
+      renderRenewBarDropdown();
+      renderFloatingAiMenu();
+    }
+
+    /* ================= cooldowns ================= */
+
+    function loadCooldownsFromStorage() {
+      const now = Date.now();
+      const cleaned = {};
+      try {
+        const raw = JSON.parse(localStorage.getItem(COOLDOWN_STORAGE_KEY) || "{}");
+        for (const [pairId, entry] of Object.entries(raw)) {
+          const until = typeof entry === "number" ? entry : entry?.until;
+          if (until && until > now) {
+            cleaned[pairId] = { until, status: typeof entry === "object" && entry?.status ? entry.status : "cooldown" };
+          }
+        }
+      } catch {}
+      return cleaned;
+    }
+
+    function saveCooldownsToStorage() {
+      try { localStorage.setItem(COOLDOWN_STORAGE_KEY, JSON.stringify(pairCooldowns)); } catch {}
+    }
+
+    function clearCooldownsForProvider(providerName) {
+      let changed = false;
+      for (const k of Object.keys(pairCooldowns)) {
+        if (k.startsWith(`${providerName}::`)) { delete pairCooldowns[k]; changed = true; }
+      }
+      if (changed) saveCooldownsToStorage();
+    }
+
+    function pruneExpiredCooldowns() {
+      const now = Date.now();
+      let changed = false;
+      for (const [pairId, entry] of Object.entries(pairCooldowns)) {
+        if (!entry || !entry.until || entry.until <= now) { delete pairCooldowns[pairId]; changed = true; }
+      }
+      if (changed) saveCooldownsToStorage();
+    }
+
+    function getPairKey(providerName, apiKey, model) {
+      return `${providerName}::${apiKey}::${model}`;
+    }
+
+    function isPairCoolingDown(providerName, apiKey, model) {
+      const key = getPairKey(providerName, apiKey, model);
+      const entry = pairCooldowns[key];
+      if (!entry) return false;
+      if (entry.until <= Date.now()) { delete pairCooldowns[key]; saveCooldownsToStorage(); return false; }
+      return true;
+    }
+
+    function isAuthError(status, message) {
+      if (status === 401 || status === 402 || status === 403) return true;
+      return /expir|invalid api key|invalid api token|invalid authentication|authentication fails|authentication token is invalid|api key not valid|missing authentication|no user matching|insufficient balance|quota|credit/i.test(String(message || ""));
+    }
+
+    function setPairCooldown(providerName, apiKey, model, status, slot = 1, detailText = "") {
+      const now = Date.now();
+      const authLike = isAuthError(status, detailText);
+      const durationMs = authLike
+        ? COOLDOWN_AUTH_MS
+        : status === 429 ? COOLDOWN_RATE_LIMIT_MS
+        : status >= 500 ? COOLDOWN_SERVER_MS : COOLDOWN_OTHER_MS;
+      pairCooldowns[getPairKey(providerName, apiKey, model)] = { until: now + durationMs, status: status || "error" };
+      saveCooldownsToStorage();
+      if (authLike) recordRenewalHint(providerName, slot, detailText, status);
+    }
+
+    function markKeyCoolingAllModels(providerName, apiKey, status, slot, detailText) {
+      const cfg = providers[providerName];
+      if (!cfg) return;
+      const until = Date.now() + COOLDOWN_AUTH_MS;
+      for (const m of cfg.models) {
+        pairCooldowns[getPairKey(providerName, apiKey, m)] = { until, status: status || 401 };
+      }
+      saveCooldownsToStorage();
+      recordRenewalHint(providerName, slot, detailText, status);
+    }
+
+    /* ================= topics ================= */
+
+    function loadTopicsFromStorage() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(TOPICS_STORAGE_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch { return []; }
+    }
+
+    function saveTopicsToStorage() {
+      try { localStorage.setItem(TOPICS_STORAGE_KEY, JSON.stringify(topics)); } catch {}
+    }
+
+    function extractLastCodeBlock(text) {
+      if (!text) return "";
+      const matches = [...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)];
+      if (!matches.length) return "";
+      return matches[matches.length - 1][1].trim();
+    }
+
+    function getTopicLastCode(topic) {
+      const msgs = topic?.messages || [];
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        if (msgs[i].role === "assistant") {
+          const code = extractLastCodeBlock(msgs[i].text || "");
+          if (code) return code;
+        }
+      }
+      return "";
+    }
+
+    function renderTopicsList() {
+      topicsListEl.innerHTML = "";
+      if (!topics.length) {
+        const empty = document.createElement("div");
+        empty.className = "small text-secondary";
+        empty.textContent = "No saved topics yet.";
+        topicsListEl.appendChild(empty);
+        return;
+      }
+      topics.forEach(t => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `topic-item ${t.id === currentTopicId ? "active" : ""}`;
+        const title = document.createElement("div");
+        title.textContent = t.title || "Untitled Topic";
+        const meta = document.createElement("div");
+        meta.className = "topic-meta";
+        const lastCode = getTopicLastCode(t);
+        meta.textContent = lastCode ? "Has code · click to restore" : `${(t.messages || []).length} msgs`;
+        btn.appendChild(title);
+        btn.appendChild(meta);
+        btn.addEventListener("click", () => restoreTopic(t.id));
+        topicsListEl.appendChild(btn);
+      });
+    }
+
+    function restoreTopic(topicId) {
+      const topic = topics.find(t => t.id === topicId);
+      if (!topic) return;
+      currentTopicId = topic.id;
+      messagesEl.innerHTML = "";
+      history = [];
+      for (const m of topic.messages || []) {
+        appendMessage(m.role, m.text, false);
+        history.push({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.text }] });
+      }
+      const lastCode = getTopicLastCode(topic);
+      if (lastCode) {
+        promptEl.value = lastCode;
+        promptEl.focus();
+        autoResizePrompt();
+        activeInfoEl.textContent = `Restored "${topic.title}" & last code into input`;
+      } else {
+        activeInfoEl.textContent = `Restored "${topic.title}" (no code block found)`;
+      }
+      renderTopicsList();
+    }
+
+    function upsertCurrentTopic(userText, assistantText) {
+      if (!currentTopicId) currentTopicId = `topic_${Date.now()}`;
+      const cleanTitle = (userText || "Chat Topic").replace(/\s+/g, " ").trim().slice(0, 36) || "Chat Topic";
+      let topic = topics.find(t => t.id === currentTopicId);
+      if (!topic) {
+        topic = { id: currentTopicId, title: cleanTitle, updatedAt: Date.now(), messages: [] };
+        topics.unshift(topic);
+      } else {
+        topic.updatedAt = Date.now();
+        if (topic.title === "New Chat" && userText) topic.title = cleanTitle;
+      }
+      topic.messages.push({ role: "user", text: userText });
+      if (assistantText) topic.messages.push({ role: "assistant", text: assistantText });
+      saveTopicsToStorage();
+      renderTopicsList();
+    }
+
+    document.getElementById("removeHistoryBtn").addEventListener("click", () => {
+      topics = [];
+      currentTopicId = null;
+      history = [];
+      messagesEl.innerHTML = "";
+      localStorage.removeItem(TOPICS_STORAGE_KEY);
+      renderTopicsList();
+      activeInfoEl.textContent = "Chat history removed";
+    });
+
+    /* ================= UI: AI picker / renew bar ================= */
+
+    function openProviderKeyPage(providerName) {
+      const url = PROVIDER_KEY_PAGES[providerName];
+      if (url) window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function renderRenewBarDropdown() {
+      const entries = [...renewalMap.entries()];
+      renewDropdownBtnEl.textContent = `🔴 Renew (${entries.length})`;
+      renewBarWrapEl.classList.toggle("has-items", entries.length > 0);
+      renewDropdownMenuEl.innerHTML = "";
+
+      if (!entries.length) {
+        renewDropdownMenuEl.classList.remove("open");
+        renewDropdownBtnEl.setAttribute("aria-expanded", "false");
+        return;
+      }
+
+      for (const [aiName, reason] of entries) {
+        const card = document.createElement("div");
+        card.className = "renew-entry";
+        card.title = `Open ${aiName} key page`;
+
+        const title = document.createElement("span");
+        title.className = "renew-ai-name";
+        title.textContent = aiName;
+
+        const desc = document.createElement("div");
+        desc.className = "renew-reason";
+        desc.textContent = reason;
+
+        const actions = document.createElement("div");
+        actions.className = "renew-actions";
+
+        const url = PROVIDER_KEY_PAGES[aiName];
+        const link = document.createElement("a");
+        link.className = "renew-open-link";
+        if (url) {
+          link.href = url;
+          link.target = "_blank";
+          link.rel = "noopener noreferrer";
+          link.textContent = "Open key page ↗";
+        } else {
+          link.href = "#";
+          link.textContent = "No key page";
+          link.style.opacity = "0.5";
+          link.style.pointerEvents = "none";
+        }
+        link.addEventListener("click", (e) => e.stopPropagation());
+
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "renew-clear-btn";
+        clearBtn.textContent = "Clear";
+        clearBtn.title = "Dismiss this renewal warning";
+        clearBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          renewalMap.delete(aiName);
+          renderRenewBarDropdown();
+          renderFloatingAiMenu();
+        });
+
+        actions.appendChild(link);
+        actions.appendChild(clearBtn);
+
+        card.appendChild(title);
+        card.appendChild(desc);
+        card.appendChild(actions);
+
+        card.addEventListener("click", () => { if (url) openProviderKeyPage(aiName); });
+        renewDropdownMenuEl.appendChild(card);
+      }
+
+      const hint = document.createElement("div");
+      hint.className = "renew-hint";
+      hint.textContent = "Click a card to open that provider's key page — then upload the new key via Upload Keys (.txt).";
+      renewDropdownMenuEl.appendChild(hint);
+    }
+
+    renewDropdownBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = renewDropdownMenuEl.classList.toggle("open");
+      renewDropdownBtnEl.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!aiPickerWrapEl.contains(e.target) && !floatAiMenuEl.contains(e.target)) {
+        floatAiMenuEl.classList.remove("open");
+      }
+      if (!renewBarWrapEl.contains(e.target)) {
+        renewDropdownMenuEl.classList.remove("open");
+        renewDropdownBtnEl.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    function getProviderHealth(name) {
+      const cfg = providers[name];
+      if (!cfg) return { keys: 0, total: 0, cooling: 0, ready: 0 };
+      const total = Math.max(cfg.keys.length * Math.max(cfg.models.length, 1), 0);
+      if (!total) return { keys: cfg.keys.length, total: 0, cooling: 0, ready: 0 };
+      const now = Date.now();
+      let cooling = 0;
+      for (const k of cfg.keys) {
+        for (const m of (cfg.models.length ? cfg.models : ["default"])) {
+          const entry = pairCooldowns[getPairKey(name, k, m)];
+          if (entry && entry.until > now) cooling++;
+        }
+      }
+      return { keys: cfg.keys.length, total, cooling, ready: total - cooling };
+    }
+
+    function renderFloatingAiMenu(preferred = null) {
+      if (preferred) selectedProviderMode = preferred;
+      floatAiMenuEl.innerHTML = "";
+
+      const autoBtn = document.createElement("button");
+      autoBtn.type = "button";
+      autoBtn.className = `float-ai-item ${selectedProviderMode === "auto" ? "selected" : ""}`;
+      autoBtn.innerHTML = `<span>Auto (Classify)</span><span class="float-ai-meta">By chat type</span>`;
+      autoBtn.addEventListener("click", () => {
+        selectedProviderMode = "auto";
+        renderFloatingAiMenu();
+        floatAiMenuEl.classList.remove("open");
+        activeInfoEl.textContent = "Mode: Auto (Classifies chat & picks matching AI)";
+      });
+      floatAiMenuEl.appendChild(autoBtn);
+
+      pruneExpiredCooldowns();
+
+      for (const name of Object.keys(providers)) {
+        const health = getProviderHealth(name);
+        const needsRenew = renewalMap.has(name);
+        const coolingBadge = health.cooling > 0 ? ` · ${health.cooling}/${health.total} cooling` : "";
+        const renewBadge = needsRenew ? " · Renew" : "";
+
+        const itemBtn = document.createElement("button");
+        itemBtn.type = "button";
+        itemBtn.className = `float-ai-item ${selectedProviderMode === name ? "selected" : ""}`;
+        itemBtn.innerHTML = `<span>${name}${renewBadge}${coolingBadge}</span><span class="float-ai-meta">${health.ready} ready · ${health.keys} key${health.keys === 1 ? "" : "s"}</span>`;
+        itemBtn.addEventListener("click", () => {
+          selectedProviderMode = name;
+          renderFloatingAiMenu();
+          floatAiMenuEl.classList.remove("open");
+          activeInfoEl.textContent = `Selected AI: ${name} (${health.ready}/${health.total} model-key pairs ready)`;
+        });
+        itemBtn.addEventListener("dblclick", (e) => {
+          e.stopPropagation();
+          if (needsRenew) openProviderKeyPage(name);
+        });
+        itemBtn.title = needsRenew ? `${name} needs renewal — double-click to open its key page` : name;
+        floatAiMenuEl.appendChild(itemBtn);
+      }
+
+      const sep = document.createElement("div");
+      sep.className = "float-ai-sep";
+      floatAiMenuEl.appendChild(sep);
+
+      const resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.className = "float-ai-item";
+      resetBtn.innerHTML = `<span>Reset cool-downs</span><span class="float-ai-meta">Retry all</span>`;
+      resetBtn.addEventListener("click", () => {
+        pairCooldowns = {};
+        saveCooldownsToStorage();
+        renderFloatingAiMenu();
+        activeInfoEl.textContent = "Cool-downs cleared — every provider will be retried";
+      });
+      floatAiMenuEl.appendChild(resetBtn);
+
+      if (selectedProviderMode === "auto") {
+        floatAiValueEl.textContent = "Auto (Classify)";
+        floatAiBtnEl.classList.remove("active-mode");
+      } else {
+        floatAiValueEl.textContent = selectedProviderMode;
+        floatAiBtnEl.classList.add("active-mode");
+      }
+    }
+
+    floatAiBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      renderFloatingAiMenu();
+      const rect = floatAiBtnEl.getBoundingClientRect();
+      const menuWidth = 295;
+      const margin = 12;
+      const left = Math.max(margin, Math.min(rect.left, window.innerWidth - menuWidth - margin));
+      floatAiMenuEl.style.left = `${left}px`;
+      floatAiMenuEl.style.top = "auto";
+      floatAiMenuEl.style.bottom = `${window.innerHeight - rect.top + 8}px`;
+      floatAiMenuEl.classList.toggle("open");
+    });
+
+    /* ================= key .txt upload & chat file uploads ================= */
+
+    async function applyKeyText(content) {
+      const grouped = parseProviderKeysTextFile(content);
+      let imported = 0;
+      for (const [pName, keyList] of Object.entries(grouped)) {
+        if (!keyList.length) continue;
+        if (!providers[pName]) {
+          providers[pName] = {
+            format: pName === "Gemini" ? "gemini" : "openai",
+            endpoint: PROVIDER_PRESETS[pName]?.endpoint || "",
+            models: [...(PROVIDER_PRESETS[pName]?.models || ["default"])],
+            keys: [], keyIndex: 0
+          };
+        }
+        providers[pName].keys = [...new Set(keyList)];
+        providers[pName].keyIndex = 0;
+        clearCooldownsForProvider(pName);
+        renewalMap.delete(pName);
+        imported += providers[pName].keys.length;
+        await writeProviderToFirebase(pName);
+      }
+      if (imported > 0) {
+        saveProvidersCacheToStorage();
+        scanKeysForExpiryHints();
+        renderFloatingAiMenu();
+        updateSendButton();
+        activeInfoEl.textContent = `Saved ${imported} key(s) to Firebase AI-AE — ready`;
+      }
+      return imported;
+    }
+
+    uploadKeysBtnEl.addEventListener("click", () => keysFileInputEl.click());
+
+    keysFileInputEl.addEventListener("change", async () => {
+      const selected = Array.from(keysFileInputEl.files || []);
+      let totalImported = 0;
+      for (const f of selected) {
+        try {
+          const content = await f.text();
+          totalImported += await applyKeyText(content);
+        } catch (err) {
+          console.warn(`Failed reading key file ${f.name}:`, err);
+        }
+      }
+      if (selected.length && totalImported === 0) {
+        activeInfoEl.textContent = "No valid provider keys found in selected .txt file";
+      }
+      keysFileInputEl.value = "";
+    });
+
+    syncDbBtnEl.addEventListener("click", () => syncWithFirebase(true));
+
+    function renderAttachedFiles() {
+      if (!attachedFiles.length) {
+        attachedListEl.style.display = "none";
+        attachedListEl.innerHTML = "";
+        uploadBtnEl.textContent = "Upload";
+        return;
+      }
+      attachedListEl.style.display = "flex";
+      attachedListEl.innerHTML = "";
+      uploadBtnEl.textContent = `Upload (${attachedFiles.length})`;
+
+      attachedFiles.forEach((f, i) => {
+        const chip = document.createElement("span");
+        chip.className = "file-chip";
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = f.name;
+        const removeBtn = document.createElement("button");
+        removeBtn.type = "button";
+        removeBtn.className = "btn-close";
+        removeBtn.style.fontSize = "9px";
+        removeBtn.title = "Remove";
+        removeBtn.addEventListener("click", () => { attachedFiles.splice(i, 1); renderAttachedFiles(); });
+        chip.appendChild(nameSpan);
+        chip.appendChild(removeBtn);
+        attachedListEl.appendChild(chip);
+      });
+    }
+
+    uploadBtnEl.addEventListener("click", () => fileInputEl.click());
+
+    fileInputEl.addEventListener("change", () => {
+      const selected = Array.from(fileInputEl.files || []);
+      for (const f of selected) attachedFiles.push(f);
+      renderAttachedFiles();
+      fileInputEl.value = "";
+    });
+
+    function readAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function parseSpreadsheetToText(file) {
+      if (!window.XLSX) return `[Spreadsheet: ${file.name} (${file.size} bytes)]`;
+      const buf = await file.arrayBuffer();
+      const wb = window.XLSX.read(buf, { type: "array" });
+      const sheetChunks = [];
+      for (const sheetName of wb.SheetNames) {
+        const ws = wb.Sheets[sheetName];
+        const csv = window.XLSX.utils.sheet_to_csv(ws, { blankrows: false });
+        const trimmed = csv.split("\n").slice(0, 250).join("\n").trim();
+        if (trimmed) sheetChunks.push(`### Sheet: ${sheetName}\n\`\`\`csv\n${trimmed}\n\`\`\``);
+      }
+      return sheetChunks.length ? capText(`--- Excel Data: ${file.name} ---\n${sheetChunks.join("\n\n")}`) : `[Empty spreadsheet: ${file.name}]`;
+    }
+
+    async function uploadToFilesApi(file, mimeType, activeKey, signal) {
+      const initUrl = `https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=resumable&key=${encodeURIComponent(activeKey)}`;
+      const startRes = await fetch(initUrl, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Goog-Upload-Protocol": "resumable",
+          "X-Goog-Upload-Command": "start",
+          "X-Goog-Upload-Header-Content-Length": String(file.size),
+          "X-Goog-Upload-Header-Content-Type": mimeType
+        },
+        body: JSON.stringify({ file: { displayName: file.name } }),
+        signal
+      });
+      if (!startRes.ok) throw new Error(`Upload init failed (${startRes.status})`);
+      const uploadUrl = startRes.headers.get("X-Goog-Upload-URL");
+      if (!uploadUrl) throw new Error("Missing upload URL");
+      const uploadRes = await fetch(uploadUrl, {
+        method: "POST",
+        headers: {
+          "Content-Length": String(file.size),
+          "X-Goog-Upload-Offset": "0",
+          "X-Goog-Upload-Command": "upload, finalize"
+        },
+        body: file,
+        signal
+      });
+      if (!uploadRes.ok) throw new Error(`Upload failed (${uploadRes.status})`);
+      const data = await uploadRes.json();
+      const uri = data.file?.uri;
+      if (!uri) throw new Error("Missing file URI");
+      return { fileData: { fileUri: uri, mimeType: data.file?.mimeType || mimeType } };
+    }
+
+    async function buildGeminiParts(text, files, activeKey, signal) {
+      const parts = [];
+      const textBlocks = [];
+      for (const file of files) {
+        const mimeType = resolveMimeType(file);
+        if (isSpreadsheetFile(file)) textBlocks.push(await parseSpreadsheetToText(file));
+        else if (isTextLikeFile(file)) {
+          const content = await file.text();
+          textBlocks.push(capText(`--- File: ${file.name} ---\n${content}`));
+        } else if (file.size > 15 * 1024 * 1024 && activeKey) {
+          try {
+            activeInfoEl.textContent = `Uploading ${file.name}...`;
+            parts.push(await uploadToFilesApi(file, mimeType, activeKey, signal));
+          } catch {
+            parts.push({ inlineData: { mimeType, data: await readAsBase64(file) } });
+          }
+        } else {
+          parts.push({ inlineData: { mimeType, data: await readAsBase64(file) } });
+        }
+      }
+      const combinedText = textBlocks.length ? `${text}\n\n${textBlocks.join("\n\n")}` : text;
+      parts.unshift({ text: combinedText });
+      return parts;
+    }
+
+    async function buildTextPromptWithFiles(text, files) {
+      if (!files.length) return text;
+      const blocks = await Promise.all(files.map(async (file) => {
+        if (isSpreadsheetFile(file)) return parseSpreadsheetToText(file);
+        if (isTextLikeFile(file)) {
+          const content = await file.text();
+          return capText(`--- File: ${file.name} ---\n${content}`);
+        }
+        return `[Attached binary file: ${file.name} (${resolveMimeType(file)}, ${file.size} bytes)]`;
+      }));
+      return `${text}\n\n${blocks.join("\n\n")}`;
+    }
+
+    /* ================= routing ================= */
+
+    function detectChatTask(text, files = []) {
+      const t = text.toLowerCase();
+      const hasDocFile = files.some(f => DOC_EXTENSIONS.has(getExt(f.name)));
+      const hasMediaFile = files.some(f => {
+        const ext = getExt(f.name);
+        const mime = resolveMimeType(f);
+        return MEDIA_EXTENSIONS.has(ext) || mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/");
+      });
+      if (hasMediaFile || /\b(photo|image|picture|video|vedio|camera|frame|draw|logo|scene|clip)\b/.test(t)) return "media";
+      if (hasDocFile || /\b(excel|xlsx|xls|word|docx|doc|pdf|sheet|spreadsheet|table|dashboard|document|report|invoice|summary|extract)\b/.test(t)) return "document";
+      if (/\b(code|coding|html|css|javascript|js|python|sql|function|bug|script|api|json|regex|query)\b/.test(t)) return "code";
+      return "fast";
+    }
+
+    function getCandidateModels(providerName, activeKey) {
+      pruneExpiredCooldowns();
+      const cfg = providers[providerName];
+      if (!cfg) return [];
+      let list = [...cfg.models].filter(isChatEligibleModel);
+      if (!list.length) list = ["default"];
+      return list.filter(m => !isPairCoolingDown(providerName, activeKey, m));
+    }
+
+    function getProviderExecutionPlan(task) {
+      if (selectedProviderMode !== "auto" && providers[selectedProviderMode]) return [selectedProviderMode];
+      const classified = TASK_PROVIDER_CLASSIFICATION[task] || TASK_PROVIDER_CLASSIFICATION.fast;
+      const allNames = Object.keys(providers);
+      const ordered = [
+        ...classified.filter(n => providers[n]),
+        ...allNames.filter(n => !classified.includes(n))
+      ];
+      const clean = ordered.filter(n => !renewalMap.has(n));
+      const needsRenew = ordered.filter(n => renewalMap.has(n));
+      return [...clean, ...needsRenew];
+    }
+
+    /* ================= markdown / messages ================= */
+
+    async function copyToClipboard(text, btn) {
+      try {
+        await navigator.clipboard.writeText(text);
+        const old = btn.textContent;
+        btn.textContent = "Copied";
+        setTimeout(() => { btn.textContent = old; }, 1200);
+      } catch {}
+    }
+
+    function renderMarkdownInto(el, text) {
+      if (window.marked && typeof window.marked.parse === "function") {
+        try { el.innerHTML = window.marked.parse(text); return; } catch {}
+      }
+      el.textContent = text;
+      el.style.whiteSpace = "pre-wrap";
+    }
+
+    function enhanceMarkdown(container, rawText) {
+      renderMarkdownInto(container, rawText);
+      container.querySelectorAll("pre").forEach(pre => {
+        if (pre.parentElement?.classList.contains("code-wrap")) return;
+        const wrap = document.createElement("div");
+        wrap.className = "code-wrap";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "copy-code-btn";
+        btn.textContent = "Copy Code";
+        btn.addEventListener("click", () => copyToClipboard(pre.innerText, btn));
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.appendChild(btn);
+        wrap.appendChild(pre);
+      });
+    }
+
+    function appendMessage(role, text = "", shouldScroll = true) {
+      const div = document.createElement("div");
+      div.className = `msg ${role}`;
+      const body = document.createElement("div");
+      if (role === "user") body.textContent = text;
+      else enhanceMarkdown(body, text || "...");
+      div.appendChild(body);
+      if (role === "assistant") {
+        const actions = document.createElement("div");
+        actions.className = "msg-actions";
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "btn btn-sm btn-outline-secondary py-0 px-2";
+        copyBtn.textContent = "Copy";
+        copyBtn.addEventListener("click", () => copyToClipboard(body.innerText, copyBtn));
+        actions.appendChild(copyBtn);
+        div.appendChild(actions);
+      }
+      messagesEl.appendChild(div);
+      if (shouldScroll) messagesEl.scrollTop = messagesEl.scrollHeight;
+      return body;
+    }
+
+    async function loadGeminiFreeModelsOnce(key) {
+      if (!key || key.startsWith("AQ.")) return;
+      const cachedRaw = localStorage.getItem("gemini_free_models_once");
+      if (cachedRaw) {
+        try {
+          const parsed = JSON.parse(cachedRaw);
+          if (Array.isArray(parsed) && parsed.length) {
+            providers.Gemini.models = [...new Set([...providers.Gemini.models, ...parsed])].filter(isChatEligibleModel);
+            return;
+          }
+        } catch {}
+      }
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const filtered = (data.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+          .map(m => m.name.replace(/^models\//, ""))
+          .filter(id => {
+            if (!isChatEligibleModel(id)) return false;
+            const l = id.toLowerCase();
+            return l.startsWith("gemini-") || l.startsWith("gemma-");
+          });
+        if (filtered.length) {
+          providers.Gemini.models = [...new Set([...providers.Gemini.models, ...filtered])].filter(isChatEligibleModel);
+          localStorage.setItem("gemini_free_models_once", JSON.stringify(providers.Gemini.models));
+        }
+      } catch {}
+    }
+
+    /* ================= API calls ================= */
+
+    async function parseApiError(res) {
+      let detail = `HTTP ${res.status}`;
+      try {
+        const data = await res.json();
+        detail = data.error?.message || data.message || detail;
+      } catch {
+        try {
+          const txt = await res.text();
+          if (txt) detail = txt.slice(0, 140);
+        } catch {}
+      }
+      const err = new Error(detail);
+      err.status = res.status;
+      return err;
+    }
+
+    async function streamGemini(model, contents, botBodyEl, activeKey, signal, systemInstruction, flushNow) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(activeKey)}`;
+      const timer = createTimeoutSignal(signal, CONNECT_TIMEOUT_MS);
+      let res;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ systemInstruction: { parts: [{ text: systemInstruction }] }, contents }),
+          signal: timer.signal
+        });
+      } catch (e) { timer.dispose(); throw e; }
+      if (!res.ok) { const err = await parseApiError(res); timer.dispose(); throw err; }
+      timer.reset(OVERALL_TIMEOUT_MS);
+      try {
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.body || contentType.includes("application/json")) {
+          const data = await res.json();
+          const txt = (data.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("");
+          if (!txt.trim()) throw new Error("Empty Gemini response");
+          enhanceMarkdown(botBodyEl, txt);
+          return txt;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let fullText = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) {
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(payload);
+              const parts = parsed.candidates?.[0]?.content?.parts || [];
+              for (const p of parts) if (p.text) fullText += p.text;
+              flushNow(fullText, botBodyEl);
+            } catch {}
+          }
+        }
+        flushNow(fullText, botBodyEl, true);
+        if (!fullText.trim()) throw new Error("Empty Gemini stream");
+        return fullText;
+      } finally { timer.dispose(); }
+    }
+
+    async function streamOpenAICompatible(endpoint, model, messages, botBodyEl, activeKey, signal, flushNow) {
+      const timer = createTimeoutSignal(signal, CONNECT_TIMEOUT_MS);
+      let res;
+      try {
+        res = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${activeKey}` },
+          body: JSON.stringify({ model, messages, stream: true }),
+          signal: timer.signal
+        });
+      } catch (e) { timer.dispose(); throw e; }
+      if (!res.ok) { const err = await parseApiError(res); timer.dispose(); throw err; }
+      timer.reset(OVERALL_TIMEOUT_MS);
+      try {
+        const contentType = res.headers.get("content-type") || "";
+        if (!res.body || contentType.includes("application/json")) {
+          const data = await res.json();
+          const msg = data.choices?.[0]?.message?.content || data.choices?.[0]?.text || "";
+          if (!String(msg).trim()) throw new Error("Empty model response");
+          enhanceMarkdown(botBodyEl, String(msg));
+          return String(msg);
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let fullText = "";
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split("\n");
+          buffer = lines.pop() || "";
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith("data:")) continue;
+            const payload = trimmed.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              const parsed = JSON.parse(payload);
+              const delta = parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.text ?? "";
+              if (typeof delta === "string" && delta) fullText += delta;
+              flushNow(fullText, botBodyEl);
+            } catch {}
+          }
+        }
+        flushNow(fullText, botBodyEl, true);
+        if (!fullText.trim()) throw new Error("Empty stream response");
+        return fullText;
+      } finally { timer.dispose(); }
+    }
+
+    function makeThrottledRenderer() {
+      let timer = null;
+      let latestText = "";
+      let latestEl = null;
+      const render = () => {
+        timer = null;
+        if (!latestEl) return;
+        enhanceMarkdown(latestEl, latestText || "...");
+        messagesEl.scrollTop = messagesEl.scrollHeight;
+      };
+      return (text, el, forceNow = false) => {
+        latestText = text;
+        latestEl = el;
+        if (forceNow) { if (timer) { clearTimeout(timer); timer = null; } render(); return; }
+        if (timer) return;
+        timer = setTimeout(render, 90);
+      };
+    }
+
+    function truncateForHistory(text) {
+      if (typeof text !== "string") return "";
+      return text.length > MAX_HISTORY_MSG_CHARS ? text.slice(0, MAX_HISTORY_MSG_CHARS) + "…[truncated]" : text;
+    }
+
+    function buildOpenAIMessages(textPrompt, systemInstruction) {
+      const recent = [{ role: "system", content: systemInstruction }];
+      const histItems = history.slice(-6).map(item => {
+        const role = item.role === "model" ? "assistant" : "user";
+        const content = truncateForHistory(
+          (item.parts || []).map(p => p.text || (p.fileData ? `[File: ${p.fileData.fileUri}]` : "")).filter(Boolean).join("\n")
+        );
+        return { role, content };
+      });
+      recent.push(...histItems, { role: "user", content: textPrompt });
+      return recent;
+    }
+
+    function buildGeminiHistory(userParts) {
+      const recent = history.slice(-8).map(m => ({
+        role: m.role,
+        parts: (m.parts || []).map(p => p.text ? { text: truncateForHistory(p.text) } : p)
+      }));
+      while (recent.length && recent[0].role !== "user") recent.shift();
+      const cleaned = [];
+      for (const item of recent) {
+        const last = cleaned[cleaned.length - 1];
+        if (last && last.role === item.role) last.parts.push(...item.parts);
+        else cleaned.push({ role: item.role, parts: [...item.parts] });
+      }
+      return [...cleaned, { role: "user", parts: userParts }];
+    }
+
+    /* ================= main send flow ================= */
+
+    async function submitPrompt() {
+      if (busy) return;
+
+      if (!hasAnyKeys()) {
+        activeInfoEl.textContent = "No API keys loaded — click Sync DB or Upload Keys (.txt)";
+        return;
+      }
+
+      const text = promptEl.value.trim();
+      if (!text && !attachedFiles.length) return;
+
+      const isSpecificMode = selectedProviderMode !== "auto" && Boolean(providers[selectedProviderMode]);
+      if (isSpecificMode && (providers[selectedProviderMode]?.keys?.length || 0) === 0) {
+        activeInfoEl.textContent = `No API keys loaded for ${selectedProviderMode}`;
+        return;
+      }
+
+      busy = true;
+      updateSendButton();
+      stopBtnEl.disabled = false;
+      stopRequested = false;
+      activeAbortController = new AbortController();
+
+      try {
+        const currentFiles = [...attachedFiles];
+        attachedFiles = [];
+        renderAttachedFiles();
+
+        const promptText = text || "Analyze this file and build a clear dashboard summary and code.";
+        const task = detectChatTask(promptText, currentFiles);
+        const systemInstruction = buildSystemInstruction(task);
+
+        let textWithFiles;
+        try {
+          textWithFiles = await buildTextPromptWithFiles(promptText, currentFiles);
+        } catch (err) {
+          activeInfoEl.textContent = err.name === "AbortError" ? "Stopped" : (err.message || "File read error");
+          return;
+        }
+
+        promptEl.value = "";
+        autoResizePrompt();
+        const fileLabel = currentFiles.length ? ` [${currentFiles.map(f => f.name).join(", ")}]` : "";
+        const displayUserMsg = `${text}${fileLabel}`.trim();
+        appendMessage("user", displayUserMsg);
+
+        const openAIMessages = buildOpenAIMessages(textWithFiles, systemInstruction);
+        const botBodyEl = appendMessage("assistant", "");
+        const flushNow = makeThrottledRenderer();
+
+        let geminiPartsCache = null;
+        let geminiPartsError = null;
+        async function ensureGeminiParts() {
+          if (geminiPartsCache) return geminiPartsCache;
+          if (geminiPartsError) throw geminiPartsError;
+          try {
+            const geminiKey = (providers.Gemini?.keys || []).find(k => !String(k).startsWith("AQ.")) || null;
+            geminiPartsCache = await buildGeminiParts(promptText, currentFiles, geminiKey, activeAbortController.signal);
+            return geminiPartsCache;
+          } catch (err) { geminiPartsError = err; throw err; }
+        }
+
+        let replyText = "";
+        let usedProvider = "";
+        let usedModel = "";
+        let usedKeySlot = 0;
+        let lastErrorDetail = "";
+        const attemptedErrors = [];
+        let attemptedCount = 0;
+
+        const chainOrder = getProviderExecutionPlan(task);
+        const chainTotal = chainOrder.length;
+        let chainIndex = 0;
+
+        outerLoop:
+        for (const providerName of chainOrder) {
+          chainIndex++;
+          if (stopRequested) break;
+          const cfg = providers[providerName];
+          if (!cfg || !cfg.keys.length) continue;
+
+          for (let kAttempt = 0; kAttempt < cfg.keys.length; kAttempt++) {
+            if (stopRequested) break outerLoop;
+            const activeKey = cfg.keys[cfg.keyIndex % cfg.keys.length];
+            const activeSlot = (cfg.keyIndex % cfg.keys.length) + 1;
+
+            const jwtCheck = checkJwtExpiry(activeKey);
+            if (jwtCheck?.expired) recordRenewalHint(providerName, activeSlot, `expired on ${jwtCheck.expDate}`, 401);
+
+            const candidates = getCandidateModels(providerName, activeKey);
+            if (!candidates.length) { cfg.keyIndex = (cfg.keyIndex + 1) % cfg.keys.length; continue; }
+
+            for (const model of candidates) {
+              if (stopRequested) break outerLoop;
+              attemptedCount++;
+              const modePrefix = isSpecificMode ? `[${providerName} ONLY]` : `[${task}]`;
+              activeInfoEl.textContent = `${modePrefix} ${providerName} · ${model} (#${activeSlot}) · providers ${chainIndex}/${chainTotal}`;
+              try {
+                if (cfg.format === "gemini") {
+                  let parts;
+                  try { parts = await ensureGeminiParts(); }
+                  catch (prepErr) {
+                    lastErrorDetail = `Gemini prep failed: ${prepErr.message || prepErr}`;
+                    attemptedErrors.push(lastErrorDetail);
+                    continue outerLoop;
+                  }
+                  const gHist = buildGeminiHistory(parts);
+                  replyText = await streamGemini(model, gHist, botBodyEl, activeKey, activeAbortController.signal, systemInstruction, flushNow);
+                } else if (cfg.endpoint) {
+                  replyText = await streamOpenAICompatible(cfg.endpoint, model, openAIMessages, botBodyEl, activeKey, activeAbortController.signal, flushNow);
+                } else {
+                  throw new Error("Missing endpoint");
+                }
+                if (replyText && replyText.trim()) {
+                  usedProvider = providerName;
+                  usedModel = model;
+                  usedKeySlot = activeSlot;
+                  break outerLoop;
+                }
+              } catch (err) {
+                if (err.name === "AbortError" || stopRequested) break outerLoop;
+                const detail = `${providerName} (${model}) [Key #${activeSlot}]: ${err.status ? `HTTP ${err.status} - ` : ""}${err.message || "Failed to fetch / CORS"}`;
+                console.warn(detail);
+                attemptedErrors.push(detail);
+                lastErrorDetail = detail;
+                if (isAuthError(err.status, err.message)) {
+                  markKeyCoolingAllModels(providerName, activeKey, err.status, activeSlot, err.message || "");
+                  break;
+                }
+                setPairCooldown(providerName, activeKey, model, err.status, activeSlot, err.message || "");
+              }
+            }
+            cfg.keyIndex = (cfg.keyIndex + 1) % cfg.keys.length;
+          }
+        }
+
+        if (usedModel && replyText) {
+          if (renewalMap.has(usedProvider)) {
+            renewalMap.delete(usedProvider);
+            renderRenewBarDropdown();
+            renderFloatingAiMenu();
+          }
+          history.push({ role: "user", parts: [{ text: textWithFiles }] });
+          history.push({ role: "model", parts: [{ text: replyText }] });
+          upsertCurrentTopic(displayUserMsg, replyText);
+          activeInfoEl.textContent = `${isSpecificMode ? `[${usedProvider} ONLY]` : `[${task}]`} ${usedProvider} · ${usedModel} (Key #${usedKeySlot})`;
+        } else if (stopRequested) {
+          const partial = botBodyEl.innerText.trim();
+          if (partial && partial !== "...") upsertCurrentTopic(displayUserMsg, partial);
+          activeInfoEl.textContent = "Stopped";
+        } else if (attemptedCount === 0) {
+          const msg = "All providers are cooling down or have no ready key right now. Open **🔴 Renew** in the top bar to add keys, or click **Reset cool-downs** in the AI menu to retry immediately.";
+          enhanceMarkdown(botBodyEl, msg);
+          upsertCurrentTopic(displayUserMsg, botBodyEl.innerText);
+          activeInfoEl.textContent = "All providers cooling down — see Renew";
+        } else {
+          const summaryErrors = attemptedErrors.slice(-6).map(e => `- \`${e}\``).join("\n");
+          const errorBlock = summaryErrors ? `\n\nRecent errors (see Console for full log):\n${summaryErrors}` : "";
+          let coolingProviders = 0;
+          for (const name of Object.keys(providers)) {
+            const cfg = providers[name];
+            if (!cfg || !cfg.keys.length) continue;
+            const health = getProviderHealth(name);
+            if (health.total > 0 && health.ready === 0) coolingProviders++;
+          }
+          const coolingNote = coolingProviders > 0
+            ? `\n\n**${coolingProviders} provider(s) were skipped** because their keys or models are in cool-down. Open **🔴 Renew** in the top bar to open each provider's key page, or click **Reset cool-downs** in the AI menu to retry now.`
+            : "";
+          const scopeText = isSpecificMode
+            ? `Selected AI **${selectedProviderMode}** did not respond.`
+            : "No active model responded on this turn.";
+          enhanceMarkdown(botBodyEl, `${scopeText} Open the **🔴 Renew** dropdown in the top bar to jump to the provider's key page, or switch back to **AI: Auto**.${coolingNote}${errorBlock}`);
+          upsertCurrentTopic(displayUserMsg, botBodyEl.innerText);
+          activeInfoEl.textContent = lastErrorDetail || "No active model responded";
+        }
+      } finally {
+        busy = false;
+        updateSendButton();
+        stopBtnEl.disabled = true;
+        activeAbortController = null;
+      }
+    }
+
+    /* ================= events / boot ================= */
+
+    stopBtnEl.addEventListener("click", () => {
+      stopRequested = true;
+      if (activeAbortController) activeAbortController.abort();
+      stopBtnEl.disabled = true;
+      activeInfoEl.textContent = "Stopped";
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      currentTopicId = `topic_${Date.now()}`;
+      history = [];
+      messagesEl.innerHTML = "";
+      renderTopicsList();
+      activeInfoEl.textContent = "Cleared — started a new topic";
+    });
+
+    promptEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        submitPrompt();
+      }
+    });
+
+    composerEl.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitPrompt();
+    });
+
+    function autoResizePrompt() {
+      promptEl.style.height = "auto";
+      const target = Math.min(promptEl.scrollHeight, 260);
+      promptEl.style.height = target + "px";
+    }
+    promptEl.addEventListener("input", autoResizePrompt);
+
+    /* ---- Automatic load on open: local cache first, then Firebase AI-AE ---- */
+    renderTopicsList();
+    renderFloatingAiMenu();
+    renderRenewBarDropdown();
+    loadCachedKeysOnStartup();
+    updateSendButton();
+    autoResizePrompt();
+
+    syncWithFirebase(false);
+  </script>
+</body>
+</html>

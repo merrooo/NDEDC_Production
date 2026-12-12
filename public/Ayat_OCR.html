@@ -1602,7 +1602,11 @@
         window.normalizeList = (raw) => {
             if (!raw) return [];
             if (Array.isArray(raw)) return raw.filter(v => v && typeof v === 'object');
-            if (typeof raw === 'object') return Object.values(raw).filter(v => v && typeof v === 'object');
+            if (typeof raw === 'object') {
+                return Object.entries(raw)
+                    .filter(([, v]) => v && typeof v === 'object')
+                    .map(([k, v]) => ({ ...v, _fbKey: v._fbKey || k }));
+            }
             return [];
         };
 
@@ -1621,26 +1625,37 @@
         }, (error) => {
             console.error("❌ Firebase read error:", error);
             const tb = document.getElementById('dbTableBody');
-            if (tb) tb.innerHTML = `<tr><td colspan="14" style="text-align:center;color:red;">❌ خطأ في القراءة: ${error.message}</td></tr>`;
+            const safeMsg = String(error?.message || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            if (tb) tb.innerHTML = `<tr><td colspan="14" style="text-align:center;color:red;">❌ خطأ في القراءة: ${safeMsg}</td></tr>`;
         });
 
         window.deleteRecord = function (arrayIndex) {
-            if (arrayIndex == null) return;
+            if (arrayIndex == null || arrayIndex < 0) return;
             const record = window.dbRecordsCache[arrayIndex];
             if (!record) return;
 
+            const displayMeter = String(record.meternumber || record.metercode || '—').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
             Swal.fire({
                 title: 'تأكيد الحذف',
-                html: `حذف العداد رقم <b>${record.meternumber || record.metercode || '—'}</b>?`,
+                html: `حذف العداد رقم <b>${displayMeter}</b>?`,
                 icon: 'warning', showCancelButton: true,
                 confirmButtonText: 'نعم، احذف', cancelButtonText: 'إلغاء',
                 confirmButtonColor: '#b91c1c', cancelButtonColor: '#94a3b8'
             }).then(async (res) => {
                 if (!res.isConfirmed) return;
                 try {
-                    const list = [...window.dbRecordsCache];
-                    list.splice(arrayIndex, 1);
-                    await window.saveMeterdataList(list);
+                    const latest = await window.fetchMeterdataList();
+                    const targetIdx = latest.findIndex(item =>
+                        item === record ||
+                        (record.meternumber && String(item.meternumber || '') === String(record.meternumber) &&
+                         String(item.calibrationdate || '') === String(record.calibrationdate || '') &&
+                         String(item.metercode || '') === String(record.metercode || ''))
+                    );
+                    const removeIdx = targetIdx >= 0 ? targetIdx : arrayIndex;
+                    if (removeIdx < 0 || removeIdx >= latest.length) return;
+                    latest.splice(removeIdx, 1);
+                    await window.saveMeterdataList(latest);
                 } catch (err) {
                     console.error('Delete failed:', err);
                 }
@@ -1691,7 +1706,6 @@
                 if (el?.value) el.closest('.field')?.classList.add('highlight');
             });
 
-            // Keep headerRegistrationDate always 2 days behind reportDate (calibrationdate)
             if (record.calibrationdate) {
                 window.syncHeaderDateFromReportDate(window.toDisplay(record.calibrationdate));
             } else {
@@ -1730,8 +1744,8 @@
             const v = (el?.value || '').trim();
             return v !== '' && v !== '-';
         };
-        const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        const escapeAttr = (s) => String(s).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        const escapeHtml = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const escapeAttr = (s) => String(s ?? '').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         const cleanText = (t) => t.replace(/[\u00A0\r\t]/g, ' ').replace(/\s+/g, ' ').trim();
 
         const autoLockToggle = $('autoLockToggle');
@@ -1777,6 +1791,7 @@
         let hasRenderedDocument = false, editingRecordId = null;
         let ocrBusy = false, pendingOcrText = '';
         let ayatEnterData = [], selectedAyatRowId = null;
+        let ocrWorkerPromise = null;
 
         const canvas = $('imageCanvas'), ctx = canvas.getContext('2d');
         const container = $('imageContainer');
@@ -1810,7 +1825,7 @@
                 applyAyatEnterFilter();
             } catch (e) {
                 const tb = $('aeTableBody');
-                if (tb) tb.innerHTML = `<tr><td colspan="2" style="text-align:center;color:red;padding:20px;">❌ فشل التحميل: ${e.message}</td></tr>`;
+                if (tb) tb.innerHTML = `<tr><td colspan="2" style="text-align:center;color:red;padding:20px;">❌ فشل التحميل: ${escapeHtml(e.message)}</td></tr>`;
             }
         }
         window.loadAyatEnter = loadAyatEnter;
@@ -2021,24 +2036,25 @@
                     if (!result) result = p.visualResult || '';
                     if (!mfr) mfr = p.manufacturer || '';
                 }
+                const targetIndex = useIdx >= 0 ? useIdx : idx;
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td>${idx + 1}</td>
-                    <td>${record.keta3 || ''}</td>
-                    <td>${record.handsa || ''}</td>
-                    <td>${window.toDisplay(record.enterdate)}</td>
-                    <td>${window.toDisplay(record.calibrationdate)}</td>
-                    <td>${record.metername || ''}</td>
-                    <td>${record.metercode || ''}</td>
-                    <td>${record.nashattype || ''}</td>
-                    <td>${record.metertype || ''}</td>
-                    <td>${record.meternumber || ''}</td>
-                    <td>${mfr}</td>
-                    <td>${result}</td>
-                    <td class="cell-notes">${notes}</td>
+                    <td>${escapeHtml(record.keta3 || '')}</td>
+                    <td>${escapeHtml(record.handsa || '')}</td>
+                    <td>${escapeHtml(window.toDisplay(record.enterdate))}</td>
+                    <td>${escapeHtml(window.toDisplay(record.calibrationdate))}</td>
+                    <td>${escapeHtml(record.metername || '')}</td>
+                    <td>${escapeHtml(record.metercode || '')}</td>
+                    <td>${escapeHtml(record.nashattype || '')}</td>
+                    <td>${escapeHtml(record.metertype || '')}</td>
+                    <td>${escapeHtml(record.meternumber || '')}</td>
+                    <td>${escapeHtml(mfr)}</td>
+                    <td>${escapeHtml(result)}</td>
+                    <td class="cell-notes">${escapeHtml(notes)}</td>
                     <td><div class="action-group">
-                        <button class="edit-btn" onclick="window.editRecord(${useIdx >= 0 ? useIdx : idx})">✏️ تعديل</button>
-                        <button class="delete-btn" onclick="window.deleteRecord(${useIdx >= 0 ? useIdx : idx})">🗑 حذف</button>
+                        <button class="edit-btn" onclick="window.editRecord(${targetIndex})">✏️ تعديل</button>
+                        <button class="delete-btn" onclick="window.deleteRecord(${targetIndex})">🗑 حذف</button>
                     </div></td>`;
                 frag.appendChild(tr);
             });
@@ -2423,16 +2439,32 @@
             }
         }
 
+        async function getOcrWorker() {
+            if (!ocrWorkerPromise) {
+                ocrWorkerPromise = Tesseract.createWorker(['ara', 'eng']).catch(err => {
+                    ocrWorkerPromise = null;
+                    throw err;
+                });
+            }
+            return ocrWorkerPromise;
+        }
+
         async function runOCR() {
             if (!selectionRect || !hasRenderedDocument) return null;
             const cc = document.createElement('canvas');
             cc.width = selectionRect.width; cc.height = selectionRect.height;
             cc.getContext('2d').drawImage(canvas, selectionRect.x, selectionRect.y, selectionRect.width, selectionRect.height, 0, 0, selectionRect.width, selectionRect.height);
-            const worker = await Tesseract.createWorker(['ara', 'eng']);
+            const worker = await getOcrWorker();
             const result = await worker.recognize(cc);
-            await worker.terminate();
             return result.data.text;
         }
+
+        window.addEventListener('beforeunload', () => {
+            if (ocrWorkerPromise) {
+                ocrWorkerPromise.then(w => w?.terminate?.()).catch(() => {});
+                ocrWorkerPromise = null;
+            }
+        });
 
         function clearSelection() {
             selectionRect = null;
@@ -2460,6 +2492,10 @@
            ============================================================ */
         const ROLLBACK_BACKUP_KEY = 'deletedAyatEnterRecords';
 
+        function normalizeMeterDigits(val) {
+            return String(val ?? '').replace(/\D/g, '').trim();
+        }
+
         function getRollbackBackup() {
             try {
                 const raw = localStorage.getItem(ROLLBACK_BACKUP_KEY);
@@ -2484,15 +2520,14 @@
         }
         window.updateRollbackButtonState = updateRollbackButtonState;
 
-        // Convert an Ayat/meterdata record back to the Ayat_Enter schema
         function meterdataToAyatEnter(rec) {
             if (!rec) return null;
             return {
-                mno: String(rec.meternumber || '').replace(/\D/g, ''),
+                mno: normalizeMeterDigits(rec.meternumber || rec.mno),
                 keta3: rec.keta3 || '',
                 handsa: rec.handsa || '',
                 nashattype: rec.nashattype || '',
-                mtype: rec.metertype || '',
+                mtype: rec.metertype || rec.mtype || '',
                 manufacturer: rec.manufacturer || '',
                 report_type: rec.result || '',
                 enter_date: rec.enterdate || rec.calibrationdate || '',
@@ -2500,13 +2535,17 @@
             };
         }
 
-        // Look up a record for restore in two places:
-        //   1. localStorage backup (has the exact original Ayat_Enter record)
-        //   2. Ayat/meterdata (the record the report page saves before deleting)
         async function findRecordForRestore(mno) {
+            const normalizedTarget = normalizeMeterDigits(mno);
+            if (!normalizedTarget) return null;
+
             const backup = getRollbackBackup();
-            if (backup[mno]) {
-                return { record: backup[mno], source: 'backup' };
+            for (const [key, item] of Object.entries(backup)) {
+                if (!item || typeof item !== 'object') continue;
+                if (normalizeMeterDigits(key) === normalizedTarget || normalizeMeterDigits(item.mno || item.meternumber) === normalizedTarget) {
+                    const normalizedRec = meterdataToAyatEnter({ ...item, meternumber: item.mno || item.meternumber || normalizedTarget });
+                    return { record: normalizedRec, source: 'backup', backupKey: key };
+                }
             }
 
             if (!window.fbGet) return null;
@@ -2514,13 +2553,33 @@
                 const snap = await window.fbGet(window.fbRef(window.firebaseDB, 'Ayat/meterdata'));
                 if (!snap.exists()) return null;
                 const list = window.normalizeList(snap.val());
-                const found = list.find(r => String(r.meternumber || '').replace(/\D/g, '') === mno);
+                const found = list.find(r => normalizeMeterDigits(r.meternumber || r.mno) === normalizedTarget);
                 if (!found) return null;
-                return { record: meterdataToAyatEnter(found), source: 'meterdata' };
+                return { record: meterdataToAyatEnter(found), source: 'meterdata', backupKey: null };
             } catch (e) {
                 console.error('findRecordForRestore error:', e);
                 return null;
             }
+        }
+
+        async function checkExistsInAyatEnter(mno) {
+            const normalizedTarget = normalizeMeterDigits(mno);
+            if (!normalizedTarget || !window.fbGet) return false;
+            try {
+                const snap = await window.fbGet(window.fbRef(window.firebaseDB, 'Ayat_Enter'));
+                if (!snap.exists()) return false;
+                const val = snap.val();
+                if (Array.isArray(val)) {
+                    return val.some(item => item && normalizeMeterDigits(item.mno || item.meternumber) === normalizedTarget);
+                }
+                if (val && typeof val === 'object') {
+                    return Object.entries(val).some(([k, item]) =>
+                        normalizeMeterDigits(k) === normalizedTarget ||
+                        (item && typeof item === 'object' && normalizeMeterDigits(item.mno || item.meternumber) === normalizedTarget)
+                    );
+                }
+            } catch (e) { /* ignore */ }
+            return false;
         }
 
         window.openRollbackDialog = async function () {
@@ -2549,7 +2608,7 @@
 
             if (!meterNo) return;
 
-            const mno = String(meterNo).replace(/\D/g, '').trim();
+            const mno = normalizeMeterDigits(meterNo);
             if (!mno) return Swal.fire('تنبيه', 'رقم العداد غير صالح', 'warning');
 
             Swal.fire({
@@ -2561,13 +2620,7 @@
             });
 
             const result = await findRecordForRestore(mno);
-
-            // Check whether the record is already in Ayat_Enter
-            let existsInAyatEnter = false;
-            try {
-                const existsSnap = await window.fbGet(window.fbRef(window.firebaseDB, `Ayat_Enter/${mno}`));
-                existsInAyatEnter = existsSnap.exists();
-            } catch (e) { /* ignore */ }
+            const existsInAyatEnter = await checkExistsInAyatEnter(mno);
 
             Swal.close();
 
@@ -2581,7 +2634,7 @@
                 });
             }
 
-            const { record, source } = result;
+            const { record, source, backupKey } = result;
 
             const sourceLabel = source === 'backup'
                 ? '<span style="color:#059669;font-weight:700">النسخة الاحتياطية المحلية</span>'
@@ -2628,9 +2681,12 @@
 
                 await window.fbSet(window.fbRef(window.firebaseDB, `Ayat_Enter/${mno}`), record);
 
-                // Clean up the localStorage backup if it exists
                 if (source === 'backup') {
-                    const newBackup = { ...backup };
+                    const currentBackup = getRollbackBackup();
+                    const newBackup = { ...currentBackup };
+                    if (backupKey && Object.prototype.hasOwnProperty.call(newBackup, backupKey)) {
+                        delete newBackup[backupKey];
+                    }
                     delete newBackup[mno];
                     saveRollbackBackup(newBackup);
                     updateRollbackButtonState();

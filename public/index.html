@@ -669,7 +669,7 @@
     .modal-input {
       width: 100%;
       padding: 10px 14px;
-      margin-bottom: 16px;
+      margin-bottom: 12px;
       background: rgba(30, 41, 59, 0.8);
       color: #f8fafc;
       border: 1px solid #334155;
@@ -678,6 +678,10 @@
       text-align: right;
       outline: none;
       transition: border-color 0.25s ease;
+    }
+
+    .modal-input:last-of-type {
+      margin-bottom: 16px;
     }
 
     .modal-input:focus {
@@ -732,7 +736,6 @@
     .modal-btn-danger:hover {
       background: #dc2626;
     }
-
 
     @media (max-width: 768px) {
       .app-wrapper {
@@ -832,6 +835,102 @@
   </div>
 
   <!-- ============================================================
+       FIREBASE REALTIME DATABASE AUTH MODULE
+       ============================================================ -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCFXLCWmwrAQIrmRvnus3yJlTpra9Rv69k",
+      authDomain: "trial-85.firebaseapp.com",
+      databaseURL: "https://trial-85-default-rtdb.firebaseio.com",
+      projectId: "trial-85",
+      storageBucket: "trial-85.firebasestorage.app",
+      messagingSenderId: "660343156279",
+      appId: "1:660343156279:web:3275f5d3da7721a35259b2",
+      measurementId: "G-RLMVPCLZW3"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const AUTH_PATHS = [
+      "auth_sectors/admin/districts/admin/Admin",
+      "auth_sectors/admin/districts/admin",
+      "auth_sectors/admin/districts",
+      "auth_sectors/admin",
+      "auth_sectors"
+    ];
+
+    function matchesCredentialNode(node, targetUser, targetPass) {
+      if (node === null || node === undefined || !targetPass) return false;
+      const passKey = String(targetPass);
+
+      if (typeof node === "string" || typeof node === "number") {
+        return String(node) === passKey;
+      }
+
+      if (Array.isArray(node)) {
+        return node.some(item => matchesCredentialNode(item, targetUser, targetPass));
+      }
+
+      if (typeof node === "object") {
+        // Supports structures like { "111qqqq": true } directly under the user node
+        if (Object.prototype.hasOwnProperty.call(node, passKey) && Boolean(node[passKey])) {
+          return true;
+        }
+
+        for (const [k, v] of Object.entries(node)) {
+          if (k.trim().toLowerCase() === targetUser.toLowerCase()) {
+            if (matchesCredentialNode(v, targetUser, targetPass)) return true;
+          }
+        }
+
+        const uVal = node.username ?? node.user ?? node.name ?? node.id ?? null;
+        const pVal = node.password ?? node.pass ?? node.pwd ?? node.pin ?? null;
+        if (pVal !== null && String(pVal) === passKey) {
+          if (!uVal || String(uVal).trim().toLowerCase() === targetUser.toLowerCase()) {
+            return true;
+          }
+        }
+
+        for (const v of Object.values(node)) {
+          if (matchesCredentialNode(v, targetUser, targetPass)) return true;
+        }
+      }
+
+      return false;
+    }
+
+    window.verifyFirebaseCredentials = async function (username, password) {
+      if (!password) return { ok: false, reason: "missing_password" };
+      const targetUser = (username || "Admin").trim() || "Admin";
+      let sawPermissionError = false;
+
+      for (const path of AUTH_PATHS) {
+        try {
+          const snap = await get(ref(db, path));
+          if (snap.exists() && matchesCredentialNode(snap.val(), targetUser, password)) {
+            return { ok: true };
+          }
+        } catch (err) {
+          const msg = String(err && err.message ? err.message : err);
+          if (msg.toLowerCase().includes("permission_denied") || msg.toLowerCase().includes("permission denied")) {
+            sawPermissionError = true;
+          }
+          console.warn("Firebase auth read failed for path:", path, err);
+        }
+      }
+
+      return {
+        ok: false,
+        reason: sawPermissionError ? "permission_denied" : "invalid_credentials"
+      };
+    };
+  </script>
+
+  <!-- ============================================================
        DASHBOARD SCRIPT
        ============================================================ -->
   <script>
@@ -853,8 +952,8 @@
       { id: 'deploy', file: 'Deploy/Main_Project_1.html', label: 'الـ Deployment', icon: 'rocket-outline', secure: true },
       { id: 'maint', file: 'Maintainance/Control_Maint.html', label: 'الصيانة والتكهين', icon: 'construct-outline', secure: true }
     ];
-    const TOOLS_LINK = { id: 'tools', file: 'Tools/Tools.html', label: 'الأدوات', icon: 'folder-open-outline', secure: false };
-    const CHAT_TOOL = { id: 'chat-upload', file: 'Chat_Uploading.html', label: 'المحادثات ومشاركة الملفات', icon: 'chatbubbles-outline' ,secure: true};
+    const TOOLS_LINK = { id: 'tools', file: 'Tools/Tools.html', label: 'الأدوات', icon: 'folder-open-outline', secure: true };
+    const CHAT_TOOL = { id: 'chat-upload', file: 'Chat_Uploading.html', label: 'المحادثات ومشاركة الملفات', icon: 'chatbubbles-outline', secure: true };
 
     const $ = (id) => document.getElementById(id);
     const dashEl = $('dash-tools'), sysEl = $('sys-tools');
@@ -920,6 +1019,83 @@
       error: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>',
       lock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
     };
+
+    function showAuthModal({ title, text = '', icon = 'lock', confirmText = 'تأكيد الدخول', cancelText = 'إلغاء', onSubmit, onCancel }) {
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.innerHTML = `
+        <div class="modal" role="dialog" aria-modal="true">
+          ${icon ? `<div class="modal-icon ${icon}">${ICON_SVG[icon]}</div>` : ''}
+          <div class="modal-title">${title}</div>
+          ${text ? `<div class="modal-text">${text}</div>` : ''}
+          <input class="modal-input" id="auth-user-input" type="text" value="Admin" placeholder="اسم المستخدم (Admin)" autocomplete="username" spellcheck="false">
+          <input class="modal-input" id="auth-pass-input" type="password" placeholder="ادخل رمز المرور هنا" autocomplete="current-password" spellcheck="false">
+          <div class="modal-actions">
+            <button class="modal-btn modal-btn-confirm" data-act="ok">${confirmText}</button>
+            <button class="modal-btn modal-btn-cancel" data-act="cancel">${cancelText}</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+
+      const userEl = overlay.querySelector('#auth-user-input');
+      const passEl = overlay.querySelector('#auth-pass-input');
+      const okBtn = overlay.querySelector('[data-act="ok"]');
+      let closed = false;
+
+      const close = (cb) => {
+        if (closed) return;
+        closed = true;
+        overlay.style.animation = 'fadeIn 0.15s reverse';
+        setTimeout(() => { overlay.remove(); cb && cb(); }, 150);
+      };
+
+      const submit = async () => {
+        if (okBtn.disabled) return;
+        const username = (userEl.value || 'Admin').trim();
+        const password = passEl.value || '';
+        okBtn.disabled = true;
+        okBtn.textContent = 'جاري التحقق...';
+        let result = { ok: false, reason: 'invalid_credentials' };
+        try {
+          if (typeof window.verifyFirebaseCredentials === 'function') {
+            result = await window.verifyFirebaseCredentials(username, password);
+          }
+        } catch (_) {
+          result = { ok: false, reason: 'network_error' };
+        }
+        okBtn.disabled = false;
+        okBtn.textContent = confirmText;
+
+        if (result && result.ok) {
+          close(() => onSubmit && onSubmit({ username, password }));
+        } else {
+          const errText = result && result.reason === 'permission_denied'
+            ? 'تم رفض القراءة من قاعدة البيانات (PERMISSION_DENIED). راجع قواعد Realtime Database.'
+            : 'اسم المستخدم أو رمز المرور غير صحيح.';
+          close(() => {
+            showModal({
+              title: 'فشل التحقق',
+              text: errText,
+              icon: 'error',
+              danger: true
+            });
+          });
+        }
+      };
+
+      const cancelFn = () => close(() => onCancel && onCancel());
+
+      okBtn.onclick = submit;
+      overlay.querySelector('[data-act="cancel"]').onclick = cancelFn;
+      setTimeout(() => passEl.focus(), 100);
+      [userEl, passEl].forEach(el => {
+        el.onkeydown = (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); submit(); }
+          if (e.key === 'Escape') { e.preventDefault(); cancelFn(); }
+        };
+      });
+      overlay.onclick = (e) => { if (e.target === overlay) cancelFn(); };
+    }
 
     function showModal({ title, text = '', input = null, icon = null, cancel = false, confirmText = 'حسناً', cancelText = 'إلغاء', danger = false, onConfirm, onCancel }) {
       const overlay = document.createElement('div');
@@ -987,17 +1163,12 @@
     }
     function handleSystem(tool, onAuthorized = () => { window.location.href = tool.file; }) {
       if (!tool.secure) return onAuthorized();
-      showModal({
+      showAuthModal({
         title: 'غير مصرح',
-        text: 'يرجى إدخال كلمة المرور للمتابعة والوصول:',
-        input: { type: 'password', placeholder: 'ادخل رمز المرور هنا' },
+        text: `يرجى إدخال بيانات الدخول للوصول إلى (${tool.label}):`,
         icon: 'lock',
-        cancel: true,
         confirmText: 'تأكيد الدخول',
-        onConfirm: (pwd) => {
-          if (pwd === '111aaaa') onAuthorized();
-          else showModal({ title: 'فشل التحقق', text: 'رمز المرور غير صحيح، حاول مرة أخرى.', icon: 'error', danger: true });
-        }
+        onSubmit: () => onAuthorized()
       });
     }
 
