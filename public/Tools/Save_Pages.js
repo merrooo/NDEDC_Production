@@ -4,13 +4,14 @@ import { getDatabase, ref, set, get } from "firebase/database";
 
 // Firebase configuration
 const firebaseConfig = {
-    apiKey: "AIzaSyBrwioR6w9GHIxVnHWriyYB4BaJbXZ8xlU",
-    authDomain: "codeae-85.firebaseapp.com",
-    projectId: "codeae-85",
-    storageBucket: "codeae-85.firebasestorage.app",
-    messagingSenderId: "855701949624",
-    appId: "1:855701949624:web:2cf2ea8802a2d372f3384d",
-    measurementId: "G-LL3X996JHP"
+    apiKey: "AIzaSyCFXLCWmwrAQIrmRvnus3yJlTpra9Rv69k",
+    authDomain: "trial-85.firebaseapp.com",
+    projectId: "trial-85",
+    storageBucket: "trial-85.firebasestorage.app",
+    messagingSenderId: "660343156279",
+    appId: "1:660343156279:web:3275f5d3da7721a35259b2",
+    databaseURL: "https://trial-85-default-rtdb.firebaseio.com",
+    measurementId: "G-RLMVPCLZW3"
 };
 
 // Initialize Firebase

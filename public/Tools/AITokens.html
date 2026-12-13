@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Free-Token Checker</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --ok-bg: rgba(16, 185, 129, 0.15);
+      --ok-text: #34d399;
+      --warn-bg: rgba(245, 158, 11, 0.15);
+      --warn-text: #fbbf24;
+      --err-bg: rgba(239, 68, 68, 0.15);
+      --err-text: #f87171;
+      --code-bg: #0b1120;
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --ok-bg: #dcfce7;
+      --ok-text: #15803d;
+      --warn-bg: #fef3c7;
+      --warn-text: #b45309;
+      --err-bg: #fee2e2;
+      --err-text: #b91c1c;
+      --code-bg: #f1f5f9;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    select,
+    input,
+    button,
+    textarea {
+      font-family: inherit;
+      font-size: 12.5px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      padding: 6px 10px;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline: 2px solid var(--accent);
+      border-color: transparent;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      background: var(--panel);
+      white-space: nowrap;
+    }
+
+    button:hover {
+      border-color: var(--accent);
+    }
+
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    main {
+      max-width: 680px;
+      margin: 14px auto;
+      padding: 0 14px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-weight: 600;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .inline-group {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .inline-group input,
+    .inline-group select {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mono {
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
+    .badge {
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    .badge.ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .badge.warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .badge.err {
+      background: var(--err-bg);
+      color: var(--err-text);
+    }
+
+    .badge.idle {
+      background: var(--code-bg);
+      color: var(--muted);
+    }
+
+    .billing-note {
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      font-size: 12px;
+      display: none;
+    }
+
+    .billing-note.show {
+      display: block;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .stat {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 9px;
+    }
+
+    .stat span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .stat strong {
+      font-size: 12.5px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 12px;
+      min-height: 180px;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .footer-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .field-help {
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 400;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>AI Free-Token Checker</h1>
+    <div class="header-actions">
+      <input type="file" id="txtFileInput" accept=".txt" hidden />
+      <button type="button" id="uploadDbBtn">Upload TXT</button>
+      <button type="button" id="themeBtn">Light / Dark</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <label>
+        AI Name
+        <select id="serviceSelect">
+          <option value="">Loading AI-AE...</option>
+        </select>
+        <input type="text" id="serviceNameInput" placeholder="Type a new provider name or select an existing one" autocomplete="off" />
+        <small class="field-help">For a new provider, enter its name and fill in the endpoint, dashboard URL, and API key(s), then save all fields together.</small>
+      </label>
+
+      <label>
+        Endpoint
+        <div class="inline-group">
+          <input type="url" id="endpointInput" class="mono" placeholder="https://api.cohere.ai/compatibility/v1/chat/completions" autocomplete="off" />
+        </div>
+      </label>
+
+      <label>
+        Dashboard URL
+        <div class="inline-group">
+          <input type="url" id="dashboardUrlInput" class="mono" placeholder="https://provider.example/dashboard" autocomplete="off" />
+          <button type="button" id="openDashBtn">Open</button>
+        </div>
+      </label>
+
+      <label>
+        <span id="apiKeyLabel">API Key</span>
+        <div class="inline-group">
+          <input type="password" id="apiKeyInput" class="mono" placeholder="Paste one or more keys separated by comma or new line" autocomplete="off" />
+          <button type="button" id="toggleKeyBtn">Show</button>
+        </div>
+        <small id="apiKeyHelp" class="field-help">Saved under AI-AE/&lt;name&gt;/apiKey.</small>
+      </label>
+
+      <div class="footer-actions">
+        <button type="button" id="saveProviderBtn">Save all fields to DB</button>
+        <button type="button" class="primary" id="sendBtn">Check All Keys</button>
+      </div>
+
+      <div id="verdictBadge" class="badge idle">Loading AI-AE...</div>
+      <div id="billingNote" class="billing-note"></div>
+
+      <div class="meta-grid">
+        <div class="stat">
+          <span>HTTP Status / Latency</span>
+          <strong id="statHttp">—</strong>
+        </div>
+        <div class="stat">
+          <span>Tokens (In / Out)</span>
+          <strong id="statTokens">—</strong>
+        </div>
+      </div>
+
+      <label>
+        Result
+        <pre id="outputBox"></pre>
+      </label>
+    </section>
+  </main>
+
+  <script>
+    const DB_BASE_URL = "https://trial-85-default-rtdb.firebaseio.com";
+    const DB_URL = `${DB_BASE_URL}/AI-AE.json`;
+
+    let services = {};
+    const $ = (id) => document.getElementById(id);
+
+    function setVerdict(type, text) {
+      const el = $("verdictBadge");
+      el.className = `badge ${type}`;
+      el.textContent = text;
+    }
+
+    function setBillingNote(msg = "") {
+      const el = $("billingNote");
+      if (msg) {
+        el.textContent = msg;
+        el.classList.add("show");
+      } else {
+        el.textContent = "";
+        el.classList.remove("show");
+      }
+    }
+
+    function toList(v) {
+      if (!v) return [];
+      if (Array.isArray(v)) return v.map((x) => String(x || "").trim()).filter(Boolean);
+      if (typeof v === "object") return Object.values(v).map((x) => String(x || "").trim()).filter(Boolean);
+      return String(v).split(",").map((x) => x.trim()).filter(Boolean);
+    }
+
+    function isChatCompletionsEndpoint(endpoint) {
+      try {
+        const parsed = new URL(endpoint);
+        return parsed.protocol === "https:" && /\/chat\/completions\/?$/i.test(parsed.pathname);
+      } catch {
+        return false;
+      }
+    }
+
+    function maskKey(k) {
+      const s = String(k || "");
+      if (s.length <= 10) return "••••••";
+      return `${s.slice(0, 6)}••••${s.slice(-4)}`;
+    }
+
+    function getDash(endpoint, nodeDash) {
+      if (nodeDash) return String(nodeDash).trim();
+      try { return new URL(endpoint).origin; } catch { return ""; }
+    }
+
+    function parseKeyList(raw) {
+      return [...new Set(
+        String(raw || "")
+          .split(/[,;\r\n]+/)
+          .map((k) => k.trim())
+          .filter(Boolean)
+      )];
+    }
+
+    function sanitizeFirebaseKey(rawKey) {
+      return String(rawKey || "")
+        .trim()
+        .replace(/[.$#\[\]\/]/g, "_");
+    }
+
+    function buildStrictProviderRoot({ endpoint, dashboardUrl, keys }) {
+      const cleanEndpoint = String(endpoint || "").trim();
+      const cleanDash = getDash(cleanEndpoint, dashboardUrl);
+      const cleanKeys = Array.isArray(keys) ? keys.map((k) => String(k || "").trim()).filter(Boolean) : [];
+      const root = {
+        endpoint: cleanEndpoint,
+        dashboardUrl: cleanDash,
+        apiKey: cleanKeys,
+        "API KEYS": null,
+        apiKeys: null,
+        keys: null,
+        key: null
+      };
+      return root;
+    }
+
+    function extractJsonBlocks(rawText) {
+      const jsonBlocks = [];
+      const text = String(rawText || "");
+      for (let i = 0; i < text.length; i++) {
+        if (text[i] !== "{") continue;
+
+        let depth = 0;
+        let inString = false;
+        let escape = false;
+        for (let j = i; j < text.length; j++) {
+          const ch = text[j];
+          if (inString) {
+            if (escape) {
+              escape = false;
+            } else if (ch === "\\") {
+              escape = true;
+            } else if (ch === '"') {
+              inString = false;
+            }
+            continue;
+          }
+          if (ch === '"') {
+            inString = true;
+            continue;
+          }
+          if (ch === "{") {
+            depth++;
+          } else if (ch === "}") {
+            depth--;
+            if (depth === 0) {
+              const candidate = text.slice(i, j + 1);
+              try {
+                jsonBlocks.push({ parsed: JSON.parse(candidate), raw: candidate, start: i, end: j + 1 });
+                i = j;
+              } catch {}
+              break;
+            }
+          }
+        }
+      }
+      return jsonBlocks;
+    }
+
+    function parseTxtFile(text) {
+      const normalized = String(text || "").replace(/\r\n?/g, "\n");
+      const jsonBlocks = extractJsonBlocks(normalized);
+      let textWithoutJson = normalized;
+
+      for (let idx = jsonBlocks.length - 1; idx >= 0; idx--) {
+        const b = jsonBlocks[idx];
+        textWithoutJson = textWithoutJson.slice(0, b.start) + "\n\n" + textWithoutJson.slice(b.end);
+      }
+
+      const updates = {};
+      const skipped = [];
+      const lines = textWithoutJson.split("\n").map(line => line.trim());
+      let current = null;
+      const saveCurrent = () => {
+        if (!current) return;
+        const existing = services[current.name] || {};
+        const endpoint = current.endpoint || existing.endpoint || "";
+        if (endpoint && !isChatCompletionsEndpoint(endpoint)) {
+          skipped.push(current.name);
+          current = null;
+          return;
+        }
+        const payload = buildStrictProviderRoot({
+          endpoint,
+          dashboardUrl: current.dashboardUrl || existing.dashboardUrl || "",
+          keys: current.keys.length ? current.keys : (existing.keys || [])
+        });
+        if (current.billingWarning) payload.billingWarning = current.billingWarning;
+        updates[current.name] = payload;
+        current = null;
+      };
+
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line) continue;
+        const nextLine = lines.slice(i + 1).find(Boolean) || "";
+        const beginsProvider = !/^(endpoint|dashboard(\s*url)?|billing|warning|billingwarning|models?|format|api[\s_-]*keys?)\s*:/i.test(line) &&
+          /^endpoint\s*:/i.test(nextLine);
+        if (beginsProvider) {
+          saveCurrent();
+          const name = sanitizeFirebaseKey(line.replace(/:$/, ""));
+          if (name) current = { name, endpoint: "", dashboardUrl: "", billingWarning: "", keys: [] };
+          continue;
+        }
+        if (!current) continue;
+
+        if (/^endpoint\s*:/i.test(line)) {
+          current.endpoint = line.replace(/^endpoint\s*:/i, "").trim();
+        } else if (/^dashboard(\s*url)?\s*:/i.test(line)) {
+          current.dashboardUrl = line.replace(/^dashboard(\s*url)?\s*:/i, "").trim();
+        } else if (/^(billing|warning|billingwarning)\s*:/i.test(line)) {
+          current.billingWarning = line.replace(/^(billing|warning|billingwarning)\s*:/i, "").trim();
+        } else if (/^api[\s_-]*keys?\s*:/i.test(line)) {
+          current.keys.push(...parseKeyList(line.replace(/^api[\s_-]*keys?\s*:/i, "")));
+        } else if (/^[A-Za-z][A-Za-z _-]*\s*:\s*https?:\/\//i.test(line)) {
+          continue;
+        } else if (!/^(models?|format)\s*:/i.test(line)) {
+          current.keys.push(line);
+        }
+      }
+      saveCurrent();
+
+      for (const jb of jsonBlocks) {
+        const obj = jb.parsed;
+        if (!obj || typeof obj !== "object") continue;
+        const container = obj["AI-AE"] && typeof obj["AI-AE"] === "object" ? obj["AI-AE"] : obj;
+        for (const [rawNodeName, nodeVal] of Object.entries(container)) {
+          const nodeName = sanitizeFirebaseKey(rawNodeName);
+          if (!nodeName || !nodeVal || typeof nodeVal !== "object") continue;
+          const existing = services[nodeName] || {};
+          const ep = String(nodeVal.endpoint || nodeVal.Endpoint || existing.endpoint || "").trim();
+          if (ep && !isChatCompletionsEndpoint(ep)) {
+            skipped.push(nodeName);
+            continue;
+          }
+          const nodeKeys = toList(nodeVal.apiKey ?? nodeVal["API KEYS"] ?? nodeVal.apiKeys ?? nodeVal.keys ?? nodeVal.key);
+          const dashCandidate = nodeVal.dashboardUrl || nodeVal.keyPage || existing.dashboardUrl || "";
+
+          updates[nodeName] = buildStrictProviderRoot({
+            endpoint: ep,
+            dashboardUrl: dashCandidate,
+            keys: nodeKeys.length ? nodeKeys : (existing.keys || [])
+          });
+        }
+      }
+
+      return { updates, skipped };
+    }
+
+    async function handleTxtUpload(file) {
+      if (!file) return;
+      $("uploadDbBtn").disabled = true;
+      setVerdict("idle", `Reading ${file.name}...`);
+
+      try {
+        const text = await file.text();
+        const { updates, skipped } = parseTxtFile(text);
+        const updatedNames = Object.keys(updates);
+
+        if (!updatedNames.length) {
+          setVerdict(
+            "warn",
+            skipped.length
+              ? `Skipped unsupported endpoint(s): ${[...new Set(skipped)].join(", ")}`
+              : "No valid AI blocks found in TXT"
+          );
+          return;
+        }
+
+        setVerdict("idle", `Updating ${updatedNames.length} AI node(s) in AI-AE...`);
+
+        const res = await fetch(DB_URL, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(updates)
+        });
+        const respData = await res.json();
+
+        if (!res.ok || respData?.error) {
+          setVerdict("err", `DB update failed: ${respData?.error || `HTTP ${res.status}`}`);
+          return;
+        }
+
+        await loadDatabase(updatedNames[0]);
+        const skippedNote = skipped.length
+          ? `; skipped unsupported endpoint(s): ${[...new Set(skipped)].join(", ")}`
+          : "";
+        setVerdict("ok", `Updated ${updatedNames.length} AI node(s) in AI-AE${skippedNote}`);
+      } catch (e) {
+        setVerdict("err", `Upload error: ${e.message}`);
+      } finally {
+        $("uploadDbBtn").disabled = false;
+        $("txtFileInput").value = "";
+      }
+    }
+
+    function getServiceName() {
+      return sanitizeFirebaseKey($("serviceNameInput").value.trim() || $("serviceSelect").value);
+    }
+
+    async function saveProviderFields() {
+      const name = getServiceName();
+      const enteredKeys = parseKeyList($("apiKeyInput").value);
+      if (!name) {
+        setVerdict("warn", "Choose an AI provider or enter a new provider name.");
+        return;
+      }
+      const current = services[name] || {};
+
+      const endpoint = $("endpointInput").value.trim() || current.endpoint || "";
+      if (!endpoint) {
+        setVerdict("warn", "Enter an endpoint URL.");
+        return;
+      }
+      if (endpoint && !isChatCompletionsEndpoint(endpoint)) {
+        setVerdict("err", "Endpoint must use a supported HTTPS chat/completions route.");
+        return;
+      }
+
+      const existingKeys = Array.isArray(current.keys) ? current.keys.filter(Boolean) : [];
+      const updatedKeys = [...enteredKeys, ...existingKeys.filter((k) => !enteredKeys.includes(k))];
+      const enteredDashboardUrl = $("dashboardUrlInput").value.trim();
+      const dashboardUrl = enteredDashboardUrl || current.dashboardUrl || "";
+      if (!dashboardUrl) {
+        setVerdict("warn", "Enter a Dashboard URL.");
+        return;
+      }
+      if (!updatedKeys.length) {
+        setVerdict("warn", "Enter one or more API keys first.");
+        return;
+      }
+      const payload = buildStrictProviderRoot({
+        endpoint,
+        dashboardUrl,
+        keys: updatedKeys
+      });
+
+      $("saveProviderBtn").disabled = true;
+      setVerdict("idle", `Saving provider settings to AI-AE/${name}...`);
+      try {
+        const response = await fetch(`${DB_BASE_URL}/AI-AE/${encodeURIComponent(name)}.json`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok || data?.error) {
+          throw new Error(data?.error || `HTTP ${response.status}`);
+        }
+
+        services[name] = {
+          ...current,
+          endpoint: payload.endpoint,
+          dashboardUrl: payload.dashboardUrl,
+          keys: updatedKeys
+        };
+        renderServiceOptions(name);
+        syncService();
+        setVerdict("ok", `Saved provider fields to AI-AE/${name}.`);
+      } catch (error) {
+        setVerdict("err", `Provider save failed: ${error.message}`);
+      } finally {
+        $("saveProviderBtn").disabled = false;
+      }
+    }
+
+    function renderServiceOptions(selectedName = null) {
+      const select = $("serviceSelect");
+      select.textContent = "";
+      const names = Object.keys(services);
+      for (const name of names) {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = name;
+        select.appendChild(option);
+      }
+      select.value = selectedName && names.includes(selectedName) ? selectedName : names[0] || "";
+    }
+
+    function syncService() {
+      const name = $("serviceSelect").value;
+      const svc = services[name] || {};
+      const count = svc.keys?.length || 0;
+      $("serviceNameInput").value = name;
+      $("endpointInput").value = svc.endpoint || "";
+      $("apiKeyLabel").textContent = count > 1 ? `API Key (${count} keys in DB)` : "API Key";
+      $("apiKeyHelp").textContent = "Saved under AI-AE/<name>/apiKey. Multiple keys are stored as an array.";
+      $("apiKeyInput").type = "password";
+      $("apiKeyInput").disabled = false;
+      $("toggleKeyBtn").disabled = false;
+      $("saveProviderBtn").disabled = false;
+      $("toggleKeyBtn").textContent = "Show";
+      $("apiKeyInput").value = svc.keys?.join(", ") || "";
+      $("dashboardUrlInput").value = svc.dashboardUrl || "";
+      setBillingNote(svc.billingWarning || "");
+      setVerdict("idle", "Ready");
+    }
+
+    async function loadDatabase(selectName = null) {
+      try {
+        const res = await fetch(DB_URL);
+        const data = await res.json();
+
+        if (!res.ok || data?.error || !data || typeof data !== "object") {
+          $("serviceSelect").innerHTML = `<option value="">Failed to load AI-AE</option>`;
+          setVerdict("err", data?.error || `HTTP ${res.status}`);
+          return;
+        }
+
+        const loaded = {};
+        for (const [name, node] of Object.entries(data)) {
+          if (!node || typeof node !== "object") continue;
+
+          const endpoint = String(node.endpoint || node.Endpoint || "").trim();
+          if (endpoint && !isChatCompletionsEndpoint(endpoint)) continue;
+          const dbKeys = toList(node.apiKey ?? node["API KEYS"] ?? node.apiKeys ?? node.keys ?? node.key);
+
+          loaded[name] = {
+            keys: dbKeys,
+            endpoint,
+            models: toList(node.models ?? node.model),
+            modelsEndpoint: String(node.modelsEndpoint || "").trim(),
+            dashboardUrl: getDash(endpoint, node.dashboardUrl || node.keyPage || node.dashboard || node.url),
+            billingWarning: String(node.billingWarning || node.warning || ""),
+            extraJson: null
+          };
+        }
+
+        services = loaded;
+        const names = Object.keys(services);
+        if (!names.length) {
+          $("serviceSelect").innerHTML = `<option value="">No items in AI-AE</option>`;
+          setVerdict("warn", "AI-AE is empty");
+          return;
+        }
+
+        renderServiceOptions(selectName);
+        syncService();
+      } catch (e) {
+        $("serviceSelect").innerHTML = `<option value="">Error loading AI-AE</option>`;
+        setVerdict("err", `DB error: ${e.message}`);
+      }
+    }
+
+    $("serviceSelect").addEventListener("change", syncService);
+
+    function getTestModelsEndpoint(svc, endpoint) {
+      if (svc.modelsEndpoint) {
+        const modelsUrl = new URL(svc.modelsEndpoint);
+        if (modelsUrl.protocol !== "https:" || modelsUrl.username || modelsUrl.password) {
+          throw new Error("modelsEndpoint must be an HTTPS URL without embedded credentials.");
+        }
+        return modelsUrl.href;
+      }
+
+      const endpointUrl = new URL(endpoint);
+      const path = endpointUrl.pathname.replace(/\/+$/, "");
+      if (!/\/chat\/completions$/i.test(path)) {
+        throw new Error("Could not derive a models endpoint; set modelsEndpoint or model in AI-AE.");
+      }
+      endpointUrl.pathname = path.replace(/\/chat\/completions$/i, "/models");
+      endpointUrl.search = "";
+      endpointUrl.hash = "";
+      return endpointUrl.href;
+    }
+
+    function isOpenRouterEndpoint(endpoint) {
+      try { return new URL(endpoint).hostname.toLowerCase() === "openrouter.ai"; } catch { return false; }
+    }
+
+    function modelId(record) {
+      return typeof record === "string" ? record : record?.id || record?.name || "";
+    }
+
+    function isFreeOpenRouterModel(record) {
+      const id = modelId(record);
+      const hasPricing = record?.pricing?.prompt != null && record?.pricing?.completion != null;
+      const promptPrice = Number(record?.pricing?.prompt);
+      const completionPrice = Number(record?.pricing?.completion);
+      return typeof id === "string" &&
+        (id.toLowerCase().endsWith(":free") ||
+          (hasPricing && promptPrice === 0 && completionPrice === 0));
+    }
+
+    async function resolveTestModels(svc, endpoint, key) {
+      const isOpenRouter = isOpenRouterEndpoint(endpoint);
+      const configured = Array.isArray(svc.models) ? svc.models : [];
+      if (configured.length) {
+        const models = configured.filter(model => typeof model === "string" && model.trim());
+        const selected = isOpenRouter ? models.filter(model => model.toLowerCase().endsWith(":free")) : models;
+        if (selected.length) return selected.slice(0, isOpenRouter ? 3 : 1);
+        if (isOpenRouter) throw new Error("No free OpenRouter model is configured in AI-AE.");
+      }
+      if (/cohere/i.test(endpoint)) return ["command-r-08-2024"];
+
+      const modelsUrl = getTestModelsEndpoint(svc, endpoint);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const response = await fetch(modelsUrl, {
+          headers: { Accept: "application/json", Authorization: `Bearer ${key}` },
+          signal: controller.signal
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          const error = new Error(data?.error?.message || data?.message || `Models request failed (HTTP ${response.status}).`);
+          error.status = response.status;
+          throw error;
+        }
+        const records = Array.isArray(data?.data) ? data.data : Array.isArray(data?.models) ? data.models : [];
+        const chatModels = records.filter(record => {
+          const id = modelId(record);
+          return typeof id === "string" && id.trim() &&
+            !/(embedding|whisper|transcrib|text-to-speech|\btts\b)/i.test(id);
+        });
+        const selected = isOpenRouter
+          ? chatModels.filter(isFreeOpenRouterModel)
+          : chatModels;
+        const models = [...new Set(selected.map(modelId).map(model => model.trim()))];
+        if (!models.length) {
+          throw new Error(isOpenRouter
+            ? "OpenRouter returned no free chat models."
+            : "The models endpoint returned no chat models.");
+        }
+        return models.slice(0, isOpenRouter ? 3 : 1);
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+
+    async function testSingleKey(svc, key) {
+      const url = $("endpointInput").value.trim() || svc.endpoint || "";
+      const prompt = "Reply in one short sentence.";
+      const t0 = performance.now();
+
+      try {
+        let models;
+        try {
+          models = await resolveTestModels(svc, url, key);
+        } catch (error) {
+          const status = error.status || "MODEL";
+          const detail = error.message || "Model discovery failed.";
+          const isQuotaError = /quota|resource_exhausted|credit|billing|balance|payment/i.test(detail);
+          const statusLabel = status === 401
+            ? `INVALID OR EXPIRED KEY (${status})`
+            : status === 403 && isQuotaError
+              ? `NO FREE TOKENS / QUOTA (${status})`
+              : status === 403
+                ? `ACCESS DENIED / PERMISSION (${status})`
+                : status === 429
+                  ? `NO FREE TOKENS / RATE LIMIT (${status})`
+                  : "MODEL DISCOVERY FAILED";
+          return {
+            ok: false,
+            hasFreeTokens: false,
+            status,
+            ms: Math.round(performance.now() - t0),
+            inTok: 0,
+            outTok: 0,
+            statusLabel,
+            detail
+          };
+        }
+
+        const headers = { "Content-Type": "application/json" };
+        if (key) headers["Authorization"] = `Bearer ${key}`;
+        let lastFailure = null;
+        for (const model of models) {
+          const bodyPayload = { model, messages: [{ role: "user", content: prompt }] };
+          const res = await fetch(url, {
+            method: "POST",
+            headers,
+            body: JSON.stringify(bodyPayload)
+          });
+          const ms = Math.round(performance.now() - t0);
+          const raw = await res.text();
+          let data = {};
+          try { data = JSON.parse(raw); } catch { data = { raw }; }
+
+          if (res.ok && data?.success !== false) {
+            const reply =
+              data?.result?.response ||
+              data?.choices?.[0]?.message?.content ||
+              data?.message?.content ||
+              data?.output_text ||
+              data?.text ||
+              "";
+            if (reply) {
+              return {
+                ok: true,
+                hasFreeTokens: true,
+                status: res.status,
+                ms,
+                inTok: data?.usage?.prompt_tokens ?? data?.prompt_eval_count ?? "?",
+                outTok: data?.usage?.completion_tokens ?? data?.eval_count ?? "?",
+                statusLabel: "FREE TOKENS AVAILABLE",
+                model,
+                detail: reply
+              };
+            }
+          }
+
+          const providerError = Array.isArray(data?.errors)
+            ? data.errors.map(error => error?.message).filter(Boolean).join("; ")
+            : "";
+          const msg = data?.error?.message || data?.message || providerError || raw;
+          let statusLabel = `ERROR (${res.status})`;
+          if (res.ok) statusLabel = "PROVIDER ERROR";
+          if (res.status === 402 || /credit|billing|balance|insufficient_quota|payment|quota/i.test(msg)) {
+            statusLabel = `NO FREE TOKENS / BALANCE $0.00 (${res.status})`;
+          } else if (res.status === 429) {
+            statusLabel = `NO FREE TOKENS / RATE LIMIT (${res.status})`;
+          } else if (res.status === 401) {
+            statusLabel = `INVALID OR EXPIRED KEY (${res.status})`;
+          } else if (res.status === 403) {
+            statusLabel = `ACCESS DENIED / PERMISSION (${res.status})`;
+          }
+
+          lastFailure = {
+            ok: false,
+            hasFreeTokens: false,
+            status: res.status,
+            ms,
+            inTok: 0,
+            outTok: 0,
+            statusLabel,
+            model,
+            detail: msg || JSON.stringify(data, null, 2)
+          };
+          if (res.status === 401 || res.status === 403) return lastFailure;
+        }
+        return lastFailure || {
+          ok: false,
+          hasFreeTokens: false,
+          status: "MODEL",
+          ms: Math.round(performance.now() - t0),
+          inTok: 0,
+          outTok: 0,
+          statusLabel: "MODEL DISCOVERY FAILED",
+          detail: "No usable model was found."
+        };
+      } catch (e) {
+        return {
+          ok: false,
+          hasFreeTokens: false,
+          status: "ERR",
+          ms: Math.round(performance.now() - t0),
+          inTok: 0,
+          outTok: 0,
+          statusLabel: "NETWORK / CORS ERROR",
+          detail: e.message
+        };
+      }
+    }
+
+    async function checkAllKeys() {
+      const name = getServiceName();
+      const svc = services[name];
+      if (!svc) {
+        setVerdict("warn", "Save the provider settings before checking its keys.");
+        return;
+      }
+
+      const url = $("endpointInput").value.trim() || svc.endpoint || "";
+      if (!url) {
+        setVerdict("warn", "Missing endpoint in AI-AE");
+        return;
+      }
+      if (!isChatCompletionsEndpoint(url)) {
+        setVerdict("warn", "Endpoint must use a supported HTTPS chat/completions route.");
+        return;
+      }
+
+      const enteredKeys = parseKeyList($("apiKeyInput").value);
+      const storedKeys = Array.isArray(svc.keys) ? svc.keys.filter(Boolean) : [];
+      const keysToTest = [...new Set([...enteredKeys, ...storedKeys])];
+
+      if (!keysToTest.length) {
+        setVerdict("warn", "Missing API key");
+        return;
+      }
+
+      $("sendBtn").disabled = true;
+      setVerdict("idle", `Checking ${keysToTest.length} key(s)...`);
+      $("outputBox").textContent = "";
+
+      const results = [];
+      for (let i = 0; i < keysToTest.length; i++) {
+        setVerdict("idle", `Checking Key #${i + 1} of ${keysToTest.length}...`);
+        const r = await testSingleKey(svc, keysToTest[i]);
+        results.push({ index: i + 1, key: keysToTest[i], ...r });
+      }
+
+      const freeCount = results.filter((r) => r.hasFreeTokens).length;
+      const noFreeCount = results.filter((r) => !r.hasFreeTokens).length;
+
+      $("statHttp").textContent = results.map((r) => `#${r.index}: ${r.status} (${r.ms}ms)`).join(" | ");
+      $("statTokens").textContent = results.map((r) => `#${r.index}: ${r.inTok}/${r.outTok}`).join(" | ");
+
+      if (freeCount === results.length) {
+        setVerdict("ok", `ALL ${results.length} KEY(S) HAVE FREE TOKENS`);
+      } else if (freeCount > 0) {
+        setVerdict("warn", `${freeCount} FREE / ${noFreeCount} WITHOUT FREE TOKENS`);
+      } else {
+        setVerdict("err", `NO FREE TOKENS ON ANY OF ${results.length} KEY(S)`);
+      }
+
+      const report = results.map((r) => {
+        const notice = r.hasFreeTokens
+          ? "[OK] Free tokens active"
+          : "[ALERT] This key does NOT have free tokens";
+        return [
+          `=== Key #${r.index} (${maskKey(r.key)}) ===`,
+          `Status : ${r.statusLabel}`,
+          `Model  : ${r.model || "N/A"}`,
+          `Notice : ${notice}`,
+          `HTTP   : ${r.status} (${r.ms} ms) | Tokens (In/Out): ${r.inTok} / ${r.outTok}`,
+          `Output : ${r.detail}`
+        ].join("\n");
+      }).join("\n\n");
+
+      $("outputBox").textContent = report;
+      $("sendBtn").disabled = false;
+    }
+
+    $("uploadDbBtn").addEventListener("click", () => $("txtFileInput").click());
+    $("txtFileInput").addEventListener("change", (e) => handleTxtUpload(e.target.files?.[0]));
+    $("saveProviderBtn").addEventListener("click", saveProviderFields);
+    $("sendBtn").addEventListener("click", checkAllKeys);
+    $("serviceNameInput").addEventListener("change", () => {
+      const name = getServiceName();
+      if (services[name]) {
+        $("serviceSelect").value = name;
+        syncService();
+        return;
+      }
+      $("endpointInput").value = "";
+      $("dashboardUrlInput").value = "";
+      $("apiKeyInput").value = "";
+      setBillingNote("");
+    });
+    $("toggleKeyBtn").addEventListener("click", () => {
+      const isPass = $("apiKeyInput").type === "password";
+      $("apiKeyInput").type = isPass ? "text" : "password";
+      $("toggleKeyBtn").textContent = isPass ? "Hide" : "Show";
+    });
+    $("openDashBtn").addEventListener("click", () => {
+      if ($("dashboardUrlInput").value) {
+        window.open($("dashboardUrlInput").value, "_blank", "noopener,noreferrer");
+      }
+    });
+    $("themeBtn").addEventListener("click", () => {
+      const root = document.documentElement;
+      root.setAttribute("data-theme", root.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    loadDatabase();
+  </script>
+</body>
+
+</html>
