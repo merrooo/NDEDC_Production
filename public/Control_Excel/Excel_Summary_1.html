@@ -1,1599 +1,2239 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تقرير المنفذ والمستهدف العام - تقرير نوع العدادات المنفذ</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap"
-        rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
-    <style>
-        :root {
-            --xl-header: #2F5597;
-            --xl-header-dark: #1F3864;
-            --xl-total: #D9E2F3;
-            --xl-grand: #BDD7EE;
-            --xl-total-border: #8EAADB;
-            --xl-grid: #B4B4B4;
-            --xl-text: #111111;
-
-            --brand-600: #4f46e5;
-            --success-600: #059669;
-            --danger-500: #ef4444;
-            --danger-600: #dc2626;
-            --warning-300: #fcd34d;
-            --warning-500: #f59e0b;
-            --warning-600: #d97706;
-            --slate-100: #f1f5f9;
-            --slate-200: #e2e8f0;
-            --slate-300: #cbd5e1;
-            --slate-400: #94a3b8;
-            --slate-600: #475569;
-            --slate-700: #334155;
-            --slate-800: #1e293b;
-            --slate-900: #0f172a;
-            --radius-md: 10px;
-            --radius-lg: 14px;
-            --radius-full: 9999px;
-            --shadow-md: 0 2px 6px -1px rgba(15, 23, 42, .08);
-            --transition: all .2s ease;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, sans-serif
-        }
-
-        body {
-            background: #ffffff;
-            min-height: 100vh;
-            padding: 18px;
-            color: var(--xl-text);
-            line-height: 1.45;
-            font-size: 13px
-        }
-
-        .dashboard {
-            max-width: 1600px;
-            margin: 0 auto
-        }
-
-        .toast {
-            position: fixed;
-            top: 20px;
-            left: 50%;
-            transform: translateX(-50%) translateY(-30px);
-            padding: 10px 24px;
-            border-radius: var(--radius-full);
-            background: var(--slate-900);
-            color: #fff;
-            font-weight: 700;
-            font-size: .8rem;
-            opacity: 0;
-            pointer-events: none;
-            transition: var(--transition);
-            z-index: 9999;
-            display: flex;
-            align-items: center;
-            gap: 10px
-        }
-
-        .toast.show {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0)
-        }
-
-        .toast-error { background: var(--danger-600) }
-        .toast-success { background: var(--success-600) }
-        .toast-warning { background: var(--warning-600) }
-
-        .toolbar {
-            background: #fff;
-            border: 1px solid var(--slate-200);
-            border-radius: var(--radius-lg);
-            padding: 14px 18px;
-            margin-bottom: 16px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px
-        }
-
-        .btn-group {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-            align-items: center
-        }
-
-        .btn {
-            border: none;
-            padding: 9px 18px;
-            border-radius: var(--radius-full);
-            font-weight: 700;
-            font-size: .78rem;
-            cursor: pointer;
-            transition: var(--transition);
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            outline: none;
-            font-family: inherit
-        }
-
-        .btn:hover {
-            transform: translateY(-1px);
-            box-shadow: var(--shadow-md)
-        }
-
-        .btn-primary { background: var(--brand-600); color: #fff }
-        .btn-success { background: var(--success-600); color: #fff }
-        .btn-outline { background: #fff; color: var(--slate-700); border: 1px solid var(--slate-300) }
-        .btn-warning { background: var(--warning-500); color: #fff }
-        .btn-sm { padding: 6px 14px; font-size: .72rem }
-
-        .back-link {
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: var(--xl-header);
-            color: #fff;
-            padding: 9px 18px;
-            border-radius: var(--radius-full);
-            font-size: .78rem;
-            font-weight: 700;
-            transition: var(--transition)
-        }
-
-        .back-link:hover { background: var(--xl-header-dark) }
-
-        .card {
-            background: #fff;
-            border-radius: var(--radius-lg);
-            border: 1px solid var(--slate-200);
-            margin-bottom: 16px;
-            overflow: hidden
-        }
-
-        .card-header {
-            background: var(--xl-header);
-            color: #fff;
-            padding: 13px 20px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 12px;
-            border-bottom: 2px solid var(--xl-header-dark)
-        }
-
-        .card-header h2 {
-            font-size: .92rem;
-            font-weight: 800;
-            display: flex;
-            align-items: center;
-            gap: 10px
-        }
-
-        .header-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap
-        }
-
-        .export-btn {
-            background: rgba(255, 255, 255, .14);
-            border: 1px solid rgba(255, 255, 255, .35);
-            padding: 7px 16px;
-            border-radius: var(--radius-full);
-            color: #fff;
-            font-size: .74rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: var(--transition);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-family: inherit
-        }
-
-        .export-btn:hover { background: rgba(255, 255, 255, .28) }
-        .export-btn.primary { background: #fff; color: var(--xl-header); border-color: #fff }
-        .export-btn.primary:hover { background: #EAF0F9 }
-
-        .section {
-            padding: 16px 20px;
-            border-bottom: 1px solid var(--slate-100);
-            background: #fff
-        }
-
-        .section:last-child { border-bottom: none }
-
-        .section-title {
-            display: flex;
-            align-items: center;
-            gap: 9px;
-            font-size: .76rem;
-            font-weight: 800;
-            color: var(--slate-700);
-            margin-bottom: 13px
-        }
-
-        .section-title .dot {
-            width: 8px;
-            height: 8px;
-            border-radius: 50%;
-            background: var(--xl-header);
-            display: inline-block
-        }
-
-        .filter-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 12px
-        }
-
-        .filter-item label {
-            display: block;
-            font-size: .72rem;
-            font-weight: 700;
-            margin-bottom: 6px;
-            color: var(--slate-600)
-        }
-
-        .filter-item label.accent { color: var(--warning-600) }
-
-        select,
-        input[type="text"],
-        input[type="number"],
-        input[type="date"] {
-            width: 100%;
-            padding: 9px 12px;
-            border-radius: var(--radius-md);
-            border: 1px solid var(--slate-300);
-            background: #fff;
-            font-size: .78rem;
-            font-weight: 600;
-            color: var(--slate-800);
-            transition: var(--transition);
-            font-family: inherit
-        }
-
-        select:focus,
-        input:focus {
-            outline: none;
-            border-color: var(--xl-header);
-            box-shadow: 0 0 0 3px rgba(47, 85, 151, .12)
-        }
-
-        .plan-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 12px;
-            align-items: end
-        }
-
-        .plan-preview {
-            grid-column: 1 / -1;
-            background: #F7F9FC;
-            padding: 10px 16px;
-            border-radius: var(--radius-md);
-            font-size: .74rem;
-            color: var(--slate-700);
-            font-weight: 700;
-            border: 1px dashed var(--slate-300);
-            display: flex;
-            gap: 20px;
-            flex-wrap: wrap;
-            align-items: center
-        }
-
-        .plan-preview strong {
-            color: var(--xl-header);
-            font-size: .86rem;
-            font-weight: 800
-        }
-
-        .quick-dates-row {
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-            align-items: stretch
-        }
-
-        .quick-date-btn {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: #fff;
-            color: var(--slate-600);
-            border: 1px solid var(--slate-300);
-            padding: 9px 16px;
-            border-radius: var(--radius-md);
-            font-size: .78rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: var(--transition);
-            text-align: right;
-            min-width: 140px;
-            font-family: inherit
-        }
-
-        .quick-date-btn:hover { border-color: var(--xl-header); background: #F4F7FC }
-        .quick-date-btn.active { background: var(--xl-header); color: #fff; border-color: var(--xl-header) }
-        .quick-date-btn .quick-emoji { font-size: 1.2rem; line-height: 1 }
-        .quick-date-btn .quick-text { display: flex; flex-direction: column; line-height: 1.2 }
-        .quick-date-btn .quick-title { font-size: .8rem; font-weight: 800 }
-        .quick-date-btn .quick-date-label { font-size: .66rem; font-weight: 600; opacity: .75; margin-top: 2px }
-        .quick-date-btn.active .quick-date-label { opacity: .9 }
-
-        .custom-date-inline {
-            display: flex;
-            gap: 8px;
-            align-items: center;
-            padding: 6px 12px;
-            background: #FFFBF0;
-            border: 1px dashed var(--warning-500);
-            border-radius: var(--radius-md)
-        }
-
-        .custom-date-inline input { border-color: var(--warning-300); background: #fff; max-width: 155px }
-
-        .type-buttons { display: flex; gap: 8px; flex-wrap: wrap }
-
-        .type-btn {
-            background: #fff;
-            color: var(--xl-header);
-            border: 1px solid #B4C7E7;
-            padding: 6px 16px;
-            border-radius: var(--radius-full);
-            font-size: .74rem;
-            font-weight: 700;
-            cursor: pointer;
-            transition: var(--transition);
-            font-family: inherit
-        }
-
-        .type-btn:hover { background: var(--xl-header); color: #fff; border-color: var(--xl-header) }
-
-        .selected-tags-bar {
-            background: #EEF3FA;
-            padding: 11px 20px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center;
-            border-bottom: 1px solid #D9E2F3
-        }
-
-        .selected-tag {
-            background: var(--xl-header);
-            color: #fff;
-            padding: 4px 12px;
-            border-radius: var(--radius-full);
-            font-size: .7rem;
-            font-weight: 800;
-            display: inline-flex;
-            gap: 7px;
-            align-items: center
-        }
-
-        .selected-tag.date { background: #B7791F }
-
-        .selected-tag .remove-btn {
-            background: rgba(255, 255, 255, .25);
-            border: none;
-            color: #fff;
-            width: 17px;
-            height: 17px;
-            border-radius: 50%;
-            cursor: pointer;
-            font-size: .62rem;
-            display: flex;
-            align-items: center;
-            justify-content: center
-        }
-
-        .selected-tag .remove-btn:hover { background: rgba(255, 255, 255, .45) }
-
-        .clear-all-btn {
-            margin-right: auto;
-            background: var(--danger-500);
-            color: #fff;
-            border: none;
-            padding: 5px 14px;
-            border-radius: var(--radius-full);
-            font-size: .7rem;
-            font-weight: 800;
-            cursor: pointer;
-            font-family: inherit
-        }
-
-        .clear-all-btn:hover { background: var(--danger-600) }
-
-        .group-export-area {
-            padding: 11px 20px;
-            background: #F7F9FC;
-            border-bottom: 1px solid var(--slate-200);
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            align-items: center
-        }
-
-        .group-export-label { font-size: .74rem; font-weight: 800; color: var(--slate-600) }
-
-        .group-export-btn {
-            background: #fff;
-            color: var(--xl-header);
-            border: 1px solid #B4C7E7;
-            padding: 5px 14px;
-            border-radius: var(--radius-full);
-            font-size: .7rem;
-            font-weight: 800;
-            cursor: pointer;
-            font-family: inherit
-        }
-
-        .group-export-btn:hover { background: var(--xl-header); color: #fff; border-color: var(--xl-header) }
-
-        .restore-btn {
-            background: var(--success-600);
-            color: #fff;
-            border: none;
-            padding: 5px 14px;
-            border-radius: var(--radius-full);
-            font-size: .7rem;
-            font-weight: 800;
-            cursor: pointer;
-            font-family: inherit;
-            margin-right: auto;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px
-        }
-
-        .restore-btn:hover { background: #047857 }
-
-        .table-wrapper {
-            overflow-x: auto;
-            background: #fff;
-            padding: 0;
-            width: 100%
-        }
-
-        table {
-            border-collapse: collapse;
-            table-layout: fixed;
-            background: #fff;
-            font-size: 12px;
-            width: 100%;
-        }
-
-        thead th {
-            background: var(--xl-header);
-            color: #ffffff;
-            font-weight: 700;
-            font-size: 12px;
-            text-align: center;
-            vertical-align: middle;
-            padding: 7px 5px;
-            border: 1px solid var(--xl-header-dark);
-            line-height: 1.3;
-            white-space: normal;
-            word-break: break-word;
-            height: 40px;
-        }
-
-        thead th:first-child { background: var(--xl-header); color: #ffffff }
-
-        tbody td {
-            background: #ffffff;
-            color: var(--xl-text);
-            border: 1px solid var(--xl-grid);
-            text-align: center;
-            vertical-align: middle;
-            padding: 5px 4px;
-            font-size: 12px;
-            font-weight: 600;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            height: 26px;
-        }
-
-        tbody td:first-child { text-align: right; padding-right: 10px; font-weight: 600 }
-        tbody tr:hover td { background: #F5F8FC }
-
-        tbody tr.group-total-row td {
-            background: var(--xl-total);
-            color: var(--xl-header-dark);
-            font-weight: 800;
-            border: 1px solid var(--xl-total-border);
-        }
-
-        tbody tr.grand-total-row td {
-            background: var(--xl-grand);
-            color: var(--xl-header-dark);
-            font-weight: 900;
-            border: 1px solid var(--xl-total-border);
-            border-top: 2px solid var(--xl-header);
-            border-bottom: 2px solid var(--xl-header);
-        }
-
-        .sector-cell {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px
-        }
-
-        .remove-sector-btn {
-            background: transparent;
-            border: none;
-            color: #94a3b8;
-            width: 16px;
-            height: 16px;
-            border-radius: 50%;
-            cursor: pointer;
-            font-size: 9px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0;
-            line-height: 1;
-            flex-shrink: 0;
-            opacity: 0;
-            transition: opacity .15s ease
-        }
-
-        tbody tr:hover .remove-sector-btn { opacity: 1 }
-        .remove-sector-btn:hover { background: var(--danger-500); color: #fff }
-
-        @media print {
-            @page { size: A4 landscape; margin: 8mm }
-            body { padding: 0; background: #fff }
-            .toolbar, .card-header .header-actions, #settingsCard, .selected-tags-bar, .group-export-area { display: none !important }
-            .card { border: none; border-radius: 0; box-shadow: none }
-            .card-header { background: #fff !important; color: #000 !important; border-bottom: 1px solid #999; padding: 6px 0 }
-            .card-header h2 { color: #000 }
-            table { font-size: 9px }
-            thead th { font-size: 9px; height: auto }
-            tbody td { font-size: 9px; height: auto; padding: 3px 3px }
-            * { -webkit-print-color-adjust: exact; print-color-adjust: exact }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تقارير المستهدف</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #2563eb;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-hover: #047857;
+      --navy: #002060;
+      --navy-hover: #172554;
+      --teal: #0f766e;
+      --teal-hover: #115e59;
+      --indigo: #4338ca;
+      --indigo-hover: #3730a3;
+      --purple: #6d28d9;
+      --purple-hover: #5b21b6;
+      --accent: #d97706;
+      --accent-hover: #b45309;
+      --danger: #dc2626;
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --border: #dbe3ee;
+      --text: #0f172a;
+      --muted: #64748b;
+      --sector-bg: #dbeafe;
+      --grand-bg: #fef3c7;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 6px 18px -4px rgba(15, 23, 42, 0.08);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 10px 14px;
+      line-height: 1.35;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1700px;
+      margin: 0 auto;
+    }
+
+    /* Compact Header */
+    .app-header {
+      background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .app-header h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+
+    /* Compact Cards & Controls */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 980px) {
+      .controls-grid {
+        grid-template-columns: repeat(2, minmax(180px, 1fr));
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: #93c5fd;
+    }
+
+    .card-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: var(--primary);
+      margin-bottom: 5px;
+    }
+
+    input[type="file"],
+    input[type="date"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 6px 9px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #f8fafc;
+      color: var(--text);
+      transition: all 0.18s ease;
+    }
+
+    input[type="file"]::file-selector-button {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.75rem;
+      cursor: pointer;
+      margin-left: 8px;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--primary-light);
+      background: #fff;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Compact Date Bar */
+    .date-bar-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .date-bar-card .card-label {
+      margin-bottom: 0;
+      white-space: nowrap;
+    }
+
+    .quick-dates-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      flex: 1;
+    }
+
+    .quick-date-group {
+      display: inline-flex;
+      align-items: center;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      overflow: hidden;
+      transition: all 0.18s ease;
+    }
+
+    .quick-date-group.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      box-shadow: 0 2px 8px rgba(30, 58, 138, 0.2);
+    }
+
+    .quick-date-btn {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: transparent;
+      color: #334155;
+      border: none;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .quick-date-group.active .quick-date-btn {
+      color: #fff;
+    }
+
+    .quick-date-btn:hover {
+      background: rgba(37, 99, 235, 0.06);
+    }
+
+    .quick-date-group.active .quick-date-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .quick-clear-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border);
+      color: var(--danger);
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 6px 8px;
+      cursor: pointer;
+      line-height: 1;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .quick-date-group.active .quick-clear-btn {
+      border-right-color: rgba(255, 255, 255, 0.28);
+      color: #fecaca;
+    }
+
+    .quick-clear-btn:hover {
+      background: rgba(220, 38, 38, 0.14);
+      color: #fff;
+    }
+
+    .quick-text {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      text-align: right;
+      line-height: 1.2;
+    }
+
+    .quick-date-label {
+      font-size: 0.74rem;
+      opacity: 0.85;
+      font-weight: 600;
+      direction: ltr;
+    }
+
+    .custom-date-inline {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 3px 8px;
+      background: #fffbeb;
+      border: 1px dashed #f59e0b;
+      border-radius: 9px;
+    }
+
+    .custom-date-inline input {
+      max-width: 142px;
+      background: #fff;
+      padding: 4px 7px;
+      font-size: 0.78rem;
+    }
+
+    .selected-dates-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .date-pill {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .date-pill button {
+      background: transparent;
+      border: none;
+      color: var(--danger);
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 0.8rem;
+    }
+
+    /* Action Buttons - One Line Layout */
+    .actions {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      margin-bottom: 10px;
+      align-items: center;
+      overflow-x: auto;
+      padding-bottom: 2px;
+    }
+
+    .btn {
+      padding: 7px 10px;
+      border: none;
+      border-radius: 9px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #fff;
+    }
+    .btn-success:hover:not(:disabled) {
+      background: var(--success-hover);
+    }
+
+    .btn-navy {
+      background: var(--navy);
+      color: #fff;
+    }
+    .btn-navy:hover:not(:disabled) {
+      background: var(--navy-hover);
+    }
+
+    .btn-teal {
+      background: var(--teal);
+      color: #fff;
+    }
+    .btn-teal:hover:not(:disabled) {
+      background: var(--teal-hover);
+    }
+
+    .btn-indigo {
+      background: var(--indigo);
+      color: #fff;
+    }
+    .btn-indigo:hover:not(:disabled) {
+      background: var(--indigo-hover);
+    }
+
+    .btn-purple {
+      background: var(--purple);
+      color: #fff;
+    }
+    .btn-purple:hover:not(:disabled) {
+      background: var(--purple-hover);
+    }
+
+    .btn-warning {
+      background: var(--accent);
+      color: #fff;
+      padding: 5px 10px;
+      font-size: 0.78rem;
+    }
+    .btn-warning:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Split Dropdown Button */
+    .split-btn-wrapper {
+      position: relative;
+      display: inline-flex;
+      border-radius: 9px;
+      flex-shrink: 0;
+    }
+
+    .split-main-btn {
+      border-radius: 0 9px 9px 0;
+      padding: 7px 50.5px;
+      font-size: 0.79rem;
+      gap: 4px;
+    }
+
+    .split-toggle-btn {
+      border-radius: 9px 0 0 9px;
+      padding: 7px 7px;
+      border-right: 1px solid rgba(255, 255, 255, 0.28);
+      font-size: 0.72rem;
+    }
+
+    .split-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 220px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-md);
+      padding: 6px;
+      display: none;
+      z-index: 120;
+    }
+
+    .split-menu.open {
+      display: block;
+    }
+
+    .split-menu-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      text-align: right;
+      padding: 9px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.15s ease;
+    }
+
+    .split-menu-item:hover {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .split-menu-item.selected {
+      background: #f0fdfa;
+      color: var(--teal);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-25px);
+      padding: 10px 22px;
+      border-radius: 999px;
+      background: #0f172a;
+      color: #fff;
+      font-weight: 700;
+      font-size: 0.86rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 9999;
+      box-shadow: var(--shadow-md);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .toast.error { background: var(--danger); }
+    .toast.success { background: var(--success); }
+
+    /* Table */
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .table-meta {
+      padding: 7px 14px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .table-wrapper {
+      overflow: auto;
+      max-height: 76vh;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+
+    th, td {
+      padding: 7px 10px;
+      border: 1px solid #e2e8f0;
+      text-align: center;
+    }
+
+    thead th {
+      background: var(--primary);
+      color: #fff;
+      font-weight: 700;
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      padding: 9px 10px;
+    }
+
+    td:first-child, thead th:first-child {
+      text-align: right;
+      position: sticky;
+      right: 0;
+      z-index: 1;
+    }
+
+    thead th:first-child {
+      z-index: 3;
+    }
+
+    tbody td:first-child {
+      background: #fff;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    tbody tr:nth-child(even) td:first-child {
+      background: #f8fafc;
+    }
+
+    tbody tr:hover td {
+      background: #eff6ff !important;
+    }
+
+    tr.sector-row td {
+      background: var(--sector-bg) !important;
+      font-weight: 800;
+      color: #1e3a8a;
+      border-top: 1.5px solid #93c5fd;
+      border-bottom: 1.5px solid #93c5fd;
+    }
+
+    tr.grand-row td {
+      background: var(--grand-bg) !important;
+      font-weight: 900;
+      color: #0f172a;
+      border-top: 2px solid #f59e0b;
+      border-bottom: 2px solid #f59e0b;
+    }
+  </style>
 </head>
-
 <body>
-    <div class="dashboard">
-        <div id="toast" class="toast"></div>
+  <div id="toast" class="toast"></div>
 
-        <div class="toolbar">
-            <div class="btn-group">
-                <button id="uploadActualBtn" class="btn btn-primary">📂 1. رفع ملف المنفذ (Device_meters.xlsx)</button>
-                <input type="file" id="actualFileInput" accept=".xlsx, .xls" style="display:none;">
-                <button id="uploadTargetBtn" class="btn btn-success">📊 2. رفع ملف (المستهدف)</button>
-                <input type="file" id="targetFileInput" accept=".xlsx, .xls" style="display:none;">
-                <button id="resetBtn" class="btn btn-outline">🔄 إعادة تعيين</button>
-            </div>
-        </div>
+  <div class="container">
+    <header class="app-header">
+      <h1>📊 تقارير المستهدف</h1>
+    </header>
 
-        <div class="card" id="settingsCard" style="display:none;">
-            <div class="card-header">
-                <h2>⚙️ إعدادات التقرير</h2>
-            </div>
+    <div class="controls-grid">
+      <div class="card">
+        <label class="card-label" for="file3">📂 1. ملف البيانات (Dmeters)</label>
+        <input type="file" id="file3" accept=".xlsx,.xls" />
+      </div>
 
-            <div class="section">
-                <div class="section-title"><span class="dot"></span> إعدادات الأعمدة وربط المستهدف</div>
-                <div class="filter-grid">
-                    <div class="filter-item"><label>عمود الموقع/القطاع (المنفذ)</label><select
-                            id="sectorColumnSelect"></select></div>
-                    <div class="filter-item"><label>عمود الحساب الفرعي / TYPE</label><select
-                            id="typeColumnSelect"></select></div>
-                    <div class="filter-item"><label class="accent">📅 عمود تاريخ التركيب</label><select
-                            id="dateColumnSelect"></select></div>
-                    <div class="filter-item"><label>عمود ربط القطاع (المستهدف)</label><select
-                            id="targetJoinColumnSelect"></select></div>
-                    <div class="filter-item"><label>عمود قيمة المستهدف</label><select
-                            id="targetValueColumnSelect"></select></div>
-                </div>
-            </div>
+      <div class="card">
+        <label class="card-label" for="groupByField">🧭 2. هندسات - قطاعات</label>
+        <select id="groupByField">
+          <option value="DiscoBranch" selected>DiscoBranch (الهندسات / الفروع)</option>
+          <option value="DiscoSection">DiscoSection (القطاعات)</option>
+        </select>
+      </div>
 
-            <div class="section">
-                <div class="section-title"><span class="dot" style="background:#10b981"></span> 🎯 المستهدف اليومي
-                    المخطط</div>
-                <div class="plan-grid">
-                    <div class="filter-item"><label>المستهدف اليومي المخطط</label><input type="number"
-                            id="planTargetValueInput" placeholder="مثال: 100" value="20" min="0"></div>
-                    <div class="filter-item"><label>دورية المستهدف</label>
-                        <select id="planPeriodSelect">
-                            <option value="يوم">يومي (Daily)</option>
-                            <option value="أسبوع">أسبوعي (Weekly)</option>
-                            <option value="شهر">شهري (Monthly)</option>
-                            <option value="سنة">سنوي (Yearly)</option>
-                        </select>
-                    </div>
-                    <div class="plan-preview">
-                        <span>📌 المستهدف المرجعي: <strong id="planPreviewValue">—</strong></span>
-                        <span>📊 إجمالي المنفذ: <strong id="planPreviewActual">—</strong></span>
-                        <span>✅ نسبة الإنجاز من المستهدف: <strong id="planPreviewPct">—</strong></span>
-                    </div>
-                </div>
-            </div>
+      <div class="card">
+        <label class="card-label" for="daysDivisor">⏱️ 3. عدد أيام المستهدف اليومي</label>
+        <input type="number" id="daysDivisor" value="20" min="1" />
+      </div>
 
-            <div class="section">
-                <div class="section-title"><span class="dot" style="background:var(--warning-500)"></span> 📅 فترات
-                    العرض — كل تاريخ في عمود مستقل</div>
-                <div class="quick-dates-row">
-                    <button class="quick-date-btn" data-days="2">
-                        <span class="quick-emoji">📆</span>
-                        <div class="quick-text">
-                            <div class="quick-title">قبل يومين</div>
-                            <div class="quick-date-label" id="quickLabel2">—</div>
-                        </div>
-                    </button>
-                    <button class="quick-date-btn" data-days="1">
-                        <span class="quick-emoji">📅</span>
-                        <div class="quick-text">
-                            <div class="quick-title">الامس</div>
-                            <div class="quick-date-label" id="quickLabel1">—</div>
-                        </div>
-                    </button>
-                    <button class="quick-date-btn active" data-days="0">
-                        <span class="quick-emoji">🗓️</span>
-                        <div class="quick-text">
-                            <div class="quick-title">اليوم</div>
-                            <div class="quick-date-label" id="quickLabel0">—</div>
-                        </div>
-                    </button>
-                    <div class="custom-date-inline">
-                        <input type="date" id="customDatePickerInput" title="تاريخ مخصص">
-                        <button id="addDateBtn" class="btn btn-warning btn-sm">➕ إضافة</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="section">
-                <div class="section-title"><span class="dot" style="background:var(--warning-500)"></span> عناصر الـ
-                    TYPE المكتشفة</div>
-                <div class="type-buttons" id="dynamicButtonsContainer">
-                    <span style="color:var(--slate-400);font-size:.76rem;">اختر عمود TYPE أولاً لاكتشاف
-                        العناصر...</span>
-                </div>
-            </div>
-        </div>
-
-        <div class="card" id="mainReportCard" style="display:none;">
-            <div class="card-header">
-                <h2>📊 بيان ما تم تركيبه من العدادات الذكية بالمحولات العامة والخاصة</h2>
-                <div class="header-actions">
-                    <button id="exportFlatBtn" class="export-btn primary">📑 تصدير Excel</button>
-                </div>
-            </div>
-
-            <div id="selectedTypesArea" style="display:none;">
-                <div class="selected-tags-bar">
-                    <span style="font-size:.74rem;font-weight:800;color:var(--xl-header);">✅ العناصر النشطة:</span>
-                    <div id="selectedTypesList" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
-                    <button id="removeAllTypesBtn" class="clear-all-btn">🗑️ تفريغ الكل</button>
-                </div>
-            </div>
-
-            <div class="group-export-area" id="groupExportArea">
-                <span class="group-export-label">📥 تصدير كل مجموعة (Excel):</span>
-                <div id="groupExportButtons" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
-                <button id="restoreSectorsBtn" class="restore-btn" style="display:none;">👁️ إظهار كل القطاعات</button>
-            </div>
-
-            <div class="table-wrapper">
-                <table id="summaryTable">
-                    <colgroup id="tableColgroup"></colgroup>
-                    <thead id="tableHeader"></thead>
-                    <tbody id="tableBody"></tbody>
-                </table>
-            </div>
-        </div>
+      <div class="card">
+        <label class="card-label" for="targetA123">🔢 4. مستهدف قطاع العددادت (A1-A2-A3)</label>
+        <input type="number" id="targetA123" value="3844" min="0" />
+      </div>
     </div>
 
-    <script>
-        // ===== STATE =====
-        let headersActual = [], rawDataActual = [];
-        let currentSectorColumn = null, currentTypeColumn = null, currentDateColumn = null;
-        let headersTarget = [], rawDataTarget = [];
-        let currentTargetJoinColumn = null, currentTargetValueColumn = null;
-        let allUniqueTypesInFile = new Set();
-        let selectedTypesForSummary = new Set();
-        let selectedDates = new Map();
-        let hiddenSectors = new Set();
+    <div class="date-bar-card">
+      <label class="card-label">📅 فترات العرض</label>
+      <div class="quick-dates-row">
+        <div class="quick-date-group" data-days="2">
+          <button type="button" class="quick-date-btn" data-days="2">
+            <span>📆</span>
+            <div class="quick-text">
+              <span>قبل يومين</span>
+              <span class="quick-date-label" id="quickLabel2">—</span>
+            </div>
+          </button>
+          <button type="button" class="quick-clear-btn" data-days="2" title="إزالة قبل يومين">✕</button>
+        </div>
 
-        const DAILY_TARGET_DIVISOR = 20;
-        const A123_TYPES = ['A1', 'A2', 'A3'];
+        <div class="quick-date-group" data-days="1">
+          <button type="button" class="quick-date-btn" data-days="1">
+            <span>📅</span>
+            <div class="quick-text">
+              <span>الأمس</span>
+              <span class="quick-date-label" id="quickLabel1">—</span>
+            </div>
+          </button>
+          <button type="button" class="quick-clear-btn" data-days="1" title="إزالة الأمس">✕</button>
+        </div>
 
-        const GROUPS = [
-            { name: "شمال الدقهلية", sectors: ["هندسة مدينة شربين", "هندسة قري شربين", "هندسة دكرنس", "هندسة جمصة", "هندسة قري بلقاس", "هندسة مدينة بلقاس", "هندسة الستامونى", "هندسة بني عبيد", "هندسة منية النصر", "هندسة ميت سلسيل", "هندسة الجمالية", "هندسة قري المنزلة", "هندسة مدينة المنزلة", "هندسة المطرية"] },
-            { name: "دمياط", sectors: ["هندسة شمال دمياط", "هندسة جنوب دمياط", "هندسة عزبة البرج", "هندسة كفر سعد", "هندسة كفر البخ", "هندسة كفر البطيخ", "هندسة راس البر", "هندسة دمياط الجديدة", "هندسة الزرقا", "هندسة فارسكور", "هندسة الروضة", "هندسة الشعراء"] },
-            { name: "جنوب الدقهلية", sectors: ["هندسة شرق المنصورة", "هندسة غرب المنصورة", "هندسة طلخا", "هندسة نبروه", "هندسة قري المنصورة 1", "هندسة قري المنصورة 2", "هندسة اجا", "هندسة مدينة السنبلاوين", "هندسة قري السنبلاوين", "هندسة تمي الامديد", "هندسة مدينة ميت غمر", "هندسة قري ميت غمر", "هندسة كوم النور"] },
-            { name: "كفر الشيخ", sectors: ["هندسة مدينة كفر الشيخ", "هندسة غرب كفر الشيخ", "هندسة شرق كفر الشيخ", "هندسة قلين", "هندسة قرى سيدي سالم", "هندسة مدينة سيدي سالم", "هندسة الرياض", "هندسة مدينة دسوق", "هندسة قرى شمال دسوق", "هندسة قرى جنوب دسوق", "هندسة فوه", "هندسة مطوبس", "هندسة مدينة الحامول", "هندسة قرى الحامول", "هندسة بيلا", "هندسة بلطيم", "هندسة برج البرلس"] }
-        ];
+        <div class="quick-date-group active" data-days="0">
+          <button type="button" class="quick-date-btn" data-days="0">
+            <span>🗓️</span>
+            <div class="quick-text">
+              <span>اليوم</span>
+              <span class="quick-date-label" id="quickLabel0">2026-12-15</span>
+            </div>
+          </button>
+          <button type="button" class="quick-clear-btn" data-days="0" title="إزالة اليوم (2026-12-15)">✕</button>
+        </div>
 
-        const QUICK_LABELS = ['اليوم', 'الامس', 'قبل يومين'];
+        <div class="custom-date-inline">
+          <input type="date" id="customDatePickerInput" title="تاريخ مخصص" />
+          <button type="button" id="addDateBtn" class="btn btn-warning">➕ إضافة</button>
+        </div>
+      </div>
+      <div class="selected-dates-pills" id="selectedDatesPills"></div>
+    </div>
 
-        const toSafe = v => v == null ? "" : String(v).trim();
-        const escapeHtml = s => !s ? '' : String(s).replace(/[&<>]/g, m => m === '&' ? '&amp;' : m === '<' ? '&lt;' : '&gt;');
-        const fmt = n => (typeof n === 'number' ? n : 0).toLocaleString();
-        const fmtInt = n => {
-            if (typeof n !== 'number' || !isFinite(n)) return '0';
-            return Math.round(n).toLocaleString('en-US');
+    <div class="actions" id="mainActionsBar">
+      <button type="button" class="btn btn-success" id="dl1Btn" onclick="downloadExcel1()" disabled>📥 التركيبات</button>
+      <button type="button" class="btn btn-success" id="dl2Btn" onclick="downloadExcel2()" disabled>📥 مستهدف مجلس الادارة</button>
+      <button type="button" class="btn btn-navy" id="dlBoardBtn" onclick="downloadBoardComposite()" disabled>📘 مركب مجلس الاداره</button>
+      <button type="button" class="btn btn-indigo" id="dlAllExecBtn" onclick="downloadAllTypesExec()" disabled>📥 اجمالي المنفذ</button>
+      <button type="button" class="btn btn-indigo" id="dlAllTargetBtn" onclick="downloadAllTypesTarget()" disabled>🎯 اجمالي المستهدف</button>
+      <button type="button" class="btn btn-purple" id="dlAllCombinedBtn" onclick="downloadAllTypesCombined()" disabled>📊(المنفذ + المستهدف)</button>
+    </div>
+
+    <div class="table-card" id="previewWrapper" style="display:none;">
+      <div class="table-meta">
+        <span id="activeModeBadge">وضع التجميع الحالي: DiscoBranch</span>
+        <span id="rowCountBadge">عدد الصفوف: 0</span>
+      </div>
+      <div class="table-wrapper">
+        <table id="previewTable">
+          <thead id="previewHead"></thead>
+          <tbody id="previewBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SECTORS_CONFIG = [
+      {
+        sectionName: "قطاع شمال الدقهلية",
+        shortSectionName: "شمال الدقهلية",
+        totalLabel: "إجمالي شمال الدقهلية",
+        branches: [
+          "هندسة مدينة شربين", "هندسة قري شربين", "هندسة دكرنس", "هندسة جمصة",
+          "هندسة قري بلقاس", "هندسة مدينة بلقاس", "هندسة الستامونى", "هندسة بني عبيد",
+          "هندسة منية النصر", "هندسة ميت سلسيل", "هندسة الجمالية", "هندسة قري المنزلة",
+          "هندسة مدينة المنزلة", "هندسة المطرية"
+        ]
+      },
+      {
+        sectionName: "قطاع دمياط",
+        shortSectionName: "دمياط",
+        totalLabel: "إجمالي دمياط",
+        branches: [
+          "هندسة شمال دمياط", "هندسة جنوب دمياط", "هندسة عزبة البرج", "هندسة كفر سعد",
+          "هندسة كفر البطيخ", "هندسة راس البر", "هندسة دمياط الجديدة", "هندسة الزرقا",
+          "هندسة فارسكور", "هندسة الروضة", "هندسة الشعراء"
+        ]
+      },
+      {
+        sectionName: "قطاع جنوب الدقهلية",
+        shortSectionName: "جنوب الدقهلية",
+        totalLabel: "إجمالي جنوب الدقهلية",
+        branches: [
+          "هندسة شرق المنصورة", "هندسة غرب المنصورة", "هندسة طلخا", "هندسة نبروه",
+          "هندسة قري المنصورة 1", "هندسة قري المنصورة 2", "هندسة اجا",
+          "هندسة مدينة السنبلاوين", "هندسة قري السنبلاوين", "هندسة تمي الامديد",
+          "هندسة مدينة ميت غمر", "هندسة قري ميت غمر", "هندسة كوم النور"
+        ]
+      },
+      {
+        sectionName: "قطاع كفر الشيخ",
+        shortSectionName: "كفر الشيخ",
+        totalLabel: "إجمالي كفر الشيخ",
+        branches: [
+          "هندسة مدينة كفر الشيخ", "هندسة غرب كفر الشيخ", "هندسة شرق كفر الشيخ",
+          "هندسة قلين", "هندسة قرى سيدي سالم", "هندسة مدينة سيدي سالم", "هندسة الرياض",
+          "هندسة مدينة دسوق", "هندسة قرى شمال دسوق", "هندسة قرى جنوب دسوق",
+          "هندسة فوه", "هندسة مطوبس", "هندسة مدينة الحامول", "هندسة قرى الحامول",
+          "هندسة بيلا", "هندسة بلطيم", "هندسة برج البرلس"
+        ]
+      }
+    ];
+
+    // المستهدف المحفوظ داخل الكود لكل نوع (A1..A5) من الشيت الأول
+    const EMBEDDED_TARGETS_BY_TYPE = {
+      "A1": {
+        "branches": {
+          "هندسة مدينة شربين": 19,
+          "هندسة قري شربين": 9,
+          "هندسة دكرنس": 25,
+          "هندسة جمصة": 114,
+          "هندسة قري بلقاس": 0,
+          "هندسة مدينة بلقاس": 27,
+          "هندسة الستامونى": 9,
+          "هندسة بني عبيد": 24,
+          "هندسة منية النصر": 11,
+          "هندسة ميت سلسيل": 18,
+          "هندسة الجمالية": 15,
+          "هندسة قري المنزلة": 10,
+          "هندسة مدينة المنزلة": 20,
+          "هندسة المطرية": 14,
+          "هندسة شمال دمياط": 53,
+          "هندسة جنوب دمياط": 32,
+          "هندسة عزبة البرج": 11,
+          "هندسة كفر سعد": 18,
+          "هندسة كفر البطيخ": 43,
+          "هندسة راس البر": 53,
+          "هندسة دمياط الجديدة": 327,
+          "هندسة الزرقا": 22,
+          "هندسة فارسكور": 19,
+          "هندسة الروضة": 11,
+          "هندسة الشعراء": 9,
+          "هندسة شرق المنصورة": 139,
+          "هندسة غرب المنصورة": 115,
+          "هندسة طلخا": 34,
+          "هندسة نبروه": 41,
+          "هندسة قري المنصورة 1": 12,
+          "هندسة قري المنصورة 2": 2,
+          "هندسة اجا": 24,
+          "هندسة مدينة السنبلاوين": 33,
+          "هندسة قري السنبلاوين": 0,
+          "هندسة تمي الامديد": 7,
+          "هندسة مدينة ميت غمر": 15,
+          "هندسة قري ميت غمر": 51,
+          "هندسة كوم النور": 0,
+          "هندسة مدينة كفر الشيخ": 48,
+          "هندسة غرب كفر الشيخ": 15,
+          "هندسة شرق كفر الشيخ": 44,
+          "هندسة قلين": 40,
+          "هندسة قرى سيدي سالم": 15,
+          "هندسة مدينة سيدي سالم": 38,
+          "هندسة الرياض": 46,
+          "هندسة مدينة دسوق": 28,
+          "هندسة قرى شمال دسوق": 31,
+          "هندسة قرى جنوب دسوق": 20,
+          "هندسة فوه": 31,
+          "هندسة مطوبس": 16,
+          "هندسة مدينة الحامول": 0,
+          "هندسة قرى الحامول": 0,
+          "هندسة بيلا": 59,
+          "هندسة بلطيم": 47,
+          "هندسة برج البرلس": 30
+        },
+        "sections": {
+          "قطاع شمال الدقهلية": 315,
+          "قطاع دمياط": 598,
+          "قطاع جنوب الدقهلية": 473,
+          "قطاع كفر الشيخ": 508
+        }
+      },
+      "A2": {
+        "branches": {
+          "هندسة مدينة شربين": 34,
+          "هندسة قري شربين": 15,
+          "هندسة دكرنس": 44,
+          "هندسة جمصة": 200,
+          "هندسة قري بلقاس": 0,
+          "هندسة مدينة بلقاس": 48,
+          "هندسة الستامونى": 15,
+          "هندسة بني عبيد": 42,
+          "هندسة منية النصر": 19,
+          "هندسة ميت سلسيل": 31,
+          "هندسة الجمالية": 27,
+          "هندسة قري المنزلة": 18,
+          "هندسة مدينة المنزلة": 35,
+          "هندسة المطرية": 24,
+          "هندسة شمال دمياط": 79,
+          "هندسة جنوب دمياط": 48,
+          "هندسة عزبة البرج": 17,
+          "هندسة كفر سعد": 27,
+          "هندسة كفر البطيخ": 64,
+          "هندسة راس البر": 79,
+          "هندسة دمياط الجديدة": 486,
+          "هندسة الزرقا": 32,
+          "هندسة فارسكور": 29,
+          "هندسة الروضة": 16,
+          "هندسة الشعراء": 13,
+          "هندسة شرق المنصورة": 175,
+          "هندسة غرب المنصورة": 144,
+          "هندسة طلخا": 42,
+          "هندسة نبروه": 52,
+          "هندسة قري المنصورة 1": 15,
+          "هندسة قري المنصورة 2": 2,
+          "هندسة اجا": 30,
+          "هندسة مدينة السنبلاوين": 42,
+          "هندسة قري السنبلاوين": 0,
+          "هندسة تمي الامديد": 9,
+          "هندسة مدينة ميت غمر": 19,
+          "هندسة قري ميت غمر": 64,
+          "هندسة كوم النور": 0,
+          "هندسة مدينة كفر الشيخ": 50,
+          "هندسة غرب كفر الشيخ": 15,
+          "هندسة شرق كفر الشيخ": 45,
+          "هندسة قلين": 41,
+          "هندسة قرى سيدي سالم": 15,
+          "هندسة مدينة سيدي سالم": 39,
+          "هندسة الرياض": 47,
+          "هندسة مدينة دسوق": 29,
+          "هندسة قرى شمال دسوق": 32,
+          "هندسة قرى جنوب دسوق": 21,
+          "هندسة فوه": 32,
+          "هندسة مطوبس": 17,
+          "هندسة مدينة الحامول": 0,
+          "هندسة قرى الحامول": 0,
+          "هندسة بيلا": 61,
+          "هندسة بلطيم": 49,
+          "هندسة برج البرلس": 31
+        },
+        "sections": {
+          "قطاع شمال الدقهلية": 552,
+          "قطاع دمياط": 890,
+          "قطاع جنوب الدقهلية": 594,
+          "قطاع كفر الشيخ": 524
+        }
+      },
+      "A3": {
+        "branches": {
+          "هندسة مدينة شربين": 3,
+          "هندسة قري شربين": 2,
+          "هندسة دكرنس": 3,
+          "هندسة جمصة": 47,
+          "هندسة قري بلقاس": 6,
+          "هندسة مدينة بلقاس": 0,
+          "هندسة الستامونى": 7,
+          "هندسة بني عبيد": 8,
+          "هندسة منية النصر": 0,
+          "هندسة ميت سلسيل": 2,
+          "هندسة الجمالية": 11,
+          "هندسة قري المنزلة": 0,
+          "هندسة مدينة المنزلة": 2,
+          "هندسة المطرية": 10,
+          "هندسة شمال دمياط": 8,
+          "هندسة جنوب دمياط": 13,
+          "هندسة عزبة البرج": 0,
+          "هندسة كفر سعد": 18,
+          "هندسة كفر البطيخ": 7,
+          "هندسة راس البر": 0,
+          "هندسة دمياط الجديدة": 0,
+          "هندسة الزرقا": 7,
+          "هندسة فارسكور": 2,
+          "هندسة الروضة": 1,
+          "هندسة الشعراء": 8,
+          "هندسة شرق المنصورة": 25,
+          "هندسة غرب المنصورة": 34,
+          "هندسة طلخا": 13,
+          "هندسة نبروه": 4,
+          "هندسة قري المنصورة 1": 6,
+          "هندسة قري المنصورة 2": 6,
+          "هندسة اجا": 12,
+          "هندسة مدينة السنبلاوين": 3,
+          "هندسة قري السنبلاوين": 8,
+          "هندسة تمي الامديد": 0,
+          "هندسة مدينة ميت غمر": 14,
+          "هندسة قري ميت غمر": 13,
+          "هندسة كوم النور": 7,
+          "هندسة مدينة كفر الشيخ": 27,
+          "هندسة غرب كفر الشيخ": 2,
+          "هندسة شرق كفر الشيخ": 18,
+          "هندسة قلين": 4,
+          "هندسة قرى سيدي سالم": 8,
+          "هندسة مدينة سيدي سالم": 10,
+          "هندسة الرياض": 7,
+          "هندسة مدينة دسوق": 11,
+          "هندسة قرى شمال دسوق": 0,
+          "هندسة قرى جنوب دسوق": 0,
+          "هندسة فوه": 8,
+          "هندسة مطوبس": 31,
+          "هندسة مدينة الحامول": 2,
+          "هندسة قرى الحامول": 2,
+          "هندسة بيلا": 3,
+          "هندسة بلطيم": 31,
+          "هندسة برج البرلس": 3
+        },
+        "sections": {
+          "قطاع شمال الدقهلية": 101,
+          "قطاع دمياط": 65,
+          "قطاع جنوب الدقهلية": 164,
+          "قطاع كفر الشيخ": 175
+        }
+      },
+      "A4": {
+        "branches": {
+          "هندسة مدينة شربين": 120,
+          "هندسة قري شربين": 194,
+          "هندسة دكرنس": 179,
+          "هندسة جمصة": 148,
+          "هندسة قري بلقاس": 236,
+          "هندسة مدينة بلقاس": 157,
+          "هندسة الستامونى": 274,
+          "هندسة بني عبيد": 178,
+          "هندسة منية النصر": 221,
+          "هندسة ميت سلسيل": 172,
+          "هندسة الجمالية": 208,
+          "هندسة قري المنزلة": 247,
+          "هندسة مدينة المنزلة": 72,
+          "هندسة المطرية": 231,
+          "هندسة شمال دمياط": 215,
+          "هندسة جنوب دمياط": 280,
+          "هندسة عزبة البرج": 221,
+          "هندسة كفر سعد": -97,
+          "هندسة كفر البطيخ": 660,
+          "هندسة راس البر": 156,
+          "هندسة دمياط الجديدة": 2,
+          "هندسة الزرقا": 306,
+          "هندسة فارسكور": 286,
+          "هندسة الروضة": 229,
+          "هندسة الشعراء": 195,
+          "هندسة شرق المنصورة": 421,
+          "هندسة غرب المنصورة": 597,
+          "هندسة طلخا": 365,
+          "هندسة نبروه": 236,
+          "هندسة قري المنصورة 1": 305,
+          "هندسة قري المنصورة 2": 210,
+          "هندسة اجا": 383,
+          "هندسة مدينة السنبلاوين": 87,
+          "هندسة قري السنبلاوين": 434,
+          "هندسة تمي الامديد": 203,
+          "هندسة مدينة ميت غمر": 119,
+          "هندسة قري ميت غمر": 236,
+          "هندسة كوم النور": 179,
+          "هندسة مدينة كفر الشيخ": 313,
+          "هندسة غرب كفر الشيخ": 268,
+          "هندسة شرق كفر الشيخ": 271,
+          "هندسة قلين": 245,
+          "هندسة قرى سيدي سالم": 305,
+          "هندسة مدينة سيدي سالم": 302,
+          "هندسة الرياض": 324,
+          "هندسة مدينة دسوق": 154,
+          "هندسة قرى شمال دسوق": 298,
+          "هندسة قرى جنوب دسوق": 180,
+          "هندسة فوه": 189,
+          "هندسة مطوبس": 405,
+          "هندسة مدينة الحامول": 154,
+          "هندسة قرى الحامول": 274,
+          "هندسة بيلا": 375,
+          "هندسة بلطيم": 226,
+          "هندسة برج البرلس": 125
+        },
+        "sections": {
+          "قطاع شمال الدقهلية": 2661,
+          "قطاع دمياط": 2459,
+          "قطاع جنوب الدقهلية": 4441,
+          "قطاع كفر الشيخ": 4440
+        }
+      },
+      "A5": {
+        "branches": {
+          "هندسة مدينة شربين": 73,
+          "هندسة قري شربين": 130,
+          "هندسة دكرنس": 92,
+          "هندسة جمصة": 92,
+          "هندسة قري بلقاس": 185,
+          "هندسة مدينة بلقاس": 66,
+          "هندسة الستامونى": 90,
+          "هندسة بني عبيد": 76,
+          "هندسة منية النصر": 87,
+          "هندسة ميت سلسيل": 58,
+          "هندسة الجمالية": 52,
+          "هندسة قري المنزلة": 49,
+          "هندسة مدينة المنزلة": 47,
+          "هندسة المطرية": 66,
+          "هندسة شمال دمياط": 95,
+          "هندسة جنوب دمياط": 255,
+          "هندسة عزبة البرج": 29,
+          "هندسة كفر سعد": 192,
+          "هندسة كفر البطيخ": 169,
+          "هندسة راس البر": 76,
+          "هندسة دمياط الجديدة": 160,
+          "هندسة الزرقا": 128,
+          "هندسة فارسكور": 83,
+          "هندسة الروضة": 52,
+          "هندسة الشعراء": 104,
+          "هندسة شرق المنصورة": 286,
+          "هندسة غرب المنصورة": 283,
+          "هندسة طلخا": 272,
+          "هندسة نبروه": 135,
+          "هندسة قري المنصورة 1": 192,
+          "هندسة قري المنصورة 2": 177,
+          "هندسة اجا": 377,
+          "هندسة مدينة السنبلاوين": 52,
+          "هندسة قري السنبلاوين": 137,
+          "هندسة تمي الامديد": 72,
+          "هندسة مدينة ميت غمر": 220,
+          "هندسة قري ميت غمر": 239,
+          "هندسة كوم النور": 166,
+          "هندسة مدينة كفر الشيخ": 133,
+          "هندسة غرب كفر الشيخ": 89,
+          "هندسة شرق كفر الشيخ": 61,
+          "هندسة قلين": 68,
+          "هندسة قرى سيدي سالم": 84,
+          "هندسة مدينة سيدي سالم": 51,
+          "هندسة الرياض": 111,
+          "هندسة مدينة دسوق": 47,
+          "هندسة قرى شمال دسوق": 87,
+          "هندسة قرى جنوب دسوق": 45,
+          "هندسة فوه": 143,
+          "هندسة مطوبس": 181,
+          "هندسة مدينة الحامول": 89,
+          "هندسة قرى الحامول": 59,
+          "هندسة بيلا": 127,
+          "هندسة بلطيم": 139,
+          "هندسة برج البرلس": 30
+        },
+        "sections": {
+          "قطاع شمال الدقهلية": 1173,
+          "قطاع دمياط": 1353,
+          "قطاع جنوب الدقهلية": 2917,
+          "قطاع كفر الشيخ": 1591
+        }
+      }
+    };
+
+    const METER_TYPES = ["A1", "A2", "A3", "A4", "A5"];
+    const QUICK_LABELS = ["اليوم", "الأمس", "قبل يومين"];
+
+    let selectedDates = new Map();
+    let computedRows = [];
+    let sectionTypeCounts = [];
+    let branchTypeCounts = [];
+    let execByBranchNorm = {};
+    let execBySectionNorm = {};
+    let buttonModes = { A1: "execOnly", A2: "execOnly", A3: "execOnly", A4: "execOnly", A5: "execOnly" };
+    let grandA123Summary = { target: 3844, exec: 0, rem: 3844, pct: 0 };
+    let hasProcessed = false;
+
+    function autoRefreshIfReady() {
+      if (document.getElementById("file3").files[0]) {
+        processFiles();
+      }
+    }
+
+    function buildFiveExportButtons() {
+      const container = document.getElementById("mainActionsBar");
+
+      METER_TYPES.forEach((t) => {
+        const wrapper = document.createElement("div");
+        wrapper.className = "split-btn-wrapper";
+        wrapper.id = `wrapper_${t}`;
+
+        const mainBtn = document.createElement("button");
+        mainBtn.type = "button";
+        mainBtn.className = "btn btn-teal split-main-btn";
+        mainBtn.id = `mainBtn_${t}`;
+        mainBtn.disabled = !hasProcessed;
+        mainBtn.innerHTML = `📊 ${t}`;
+        mainBtn.addEventListener("click", () => exportSingleTypeReport(t));
+
+        const toggleBtn = document.createElement("button");
+        toggleBtn.type = "button";
+        toggleBtn.className = "btn btn-teal split-toggle-btn";
+        toggleBtn.id = `toggleBtn_${t}`;
+        toggleBtn.disabled = !hasProcessed;
+        toggleBtn.title = `خيارات تصدير ${t}`;
+        toggleBtn.textContent = "▼";
+        toggleBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          document.querySelectorAll(".split-menu").forEach((m) => {
+            if (m.id !== `menu_${t}`) m.classList.remove("open");
+          });
+          document.getElementById(`menu_${t}`).classList.toggle("open");
+        });
+
+        const menu = document.createElement("div");
+        menu.className = "split-menu";
+        menu.id = `menu_${t}`;
+
+        const optExec = document.createElement("button");
+        optExec.type = "button";
+        optExec.className = "split-menu-item selected";
+        optExec.id = `optExec_${t}`;
+        optExec.innerHTML = `<span>المنفذ</span><span>✓</span>`;
+        optExec.addEventListener("click", () => {
+          setTypeButtonMode(t, "execOnly");
+          menu.classList.remove("open");
+          exportSingleTypeReport(t);
+        });
+
+        const optBoth = document.createElement("button");
+        optBoth.type = "button";
+        optBoth.className = "split-menu-item";
+        optBoth.id = `optBoth_${t}`;
+        optBoth.innerHTML = `<span>المنفذ والمستهدف معا</span><span></span>`;
+        optBoth.addEventListener("click", () => {
+          setTypeButtonMode(t, "execAndTarget");
+          menu.classList.remove("open");
+          exportSingleTypeReport(t);
+        });
+
+        menu.appendChild(optExec);
+        menu.appendChild(optBoth);
+        wrapper.appendChild(mainBtn);
+        wrapper.appendChild(toggleBtn);
+        wrapper.appendChild(menu);
+        container.appendChild(wrapper);
+      });
+    }
+
+    function setTypeButtonMode(typeCode, mode) {
+      buttonModes[typeCode] = mode;
+      const isBoth = mode === "execAndTarget";
+      const optExec = document.getElementById(`optExec_${typeCode}`);
+      const optBoth = document.getElementById(`optBoth_${typeCode}`);
+      optExec.classList.toggle("selected", !isBoth);
+      optBoth.classList.toggle("selected", isBoth);
+      optExec.querySelector("span:last-child").textContent = !isBoth ? "✓" : "";
+      optBoth.querySelector("span:last-child").textContent = isBoth ? "✓" : "";
+    }
+
+    function setFiveButtonsEnabled(enabled) {
+      METER_TYPES.forEach((t) => {
+        document.getElementById(`mainBtn_${t}`).disabled = !enabled;
+        document.getElementById(`toggleBtn_${t}`).disabled = !enabled;
+      });
+      document.getElementById("dlAllExecBtn").disabled = !enabled;
+      document.getElementById("dlAllTargetBtn").disabled = !enabled;
+      document.getElementById("dlAllCombinedBtn").disabled = !enabled;
+    }
+
+    document.addEventListener("click", () => {
+      document.querySelectorAll(".split-menu").forEach((m) => m.classList.remove("open"));
+    });
+
+    function normalizeText(v) {
+      return String(v ?? "")
+        .replace(/\s+/g, " ")
+        .replace(/[أإآ]/g, "ا")
+        .replace(/ى/g, "ي")
+        .replace(/ة/g, "ه")
+        .trim();
+    }
+
+    function normalizeBranchKey(v) {
+      let s = normalizeText(v);
+      s = s.replace(/^هندسه\s+/, "");
+      if (s === "مدينه شمال دمياط") s = "شمال دمياط";
+      if (s === "مدينه جنوب دمياط") s = "جنوب دمياط";
+      if (s === "شرق قري كفر الشيخ") s = "شرق كفر الشيخ";
+      if (s === "غرب قري كفر الشيخ") s = "غرب كفر الشيخ";
+      if (s === "السنبلاوين") s = "قري السنبلاوين";
+      if (s === "شربين") s = "قري شربين";
+      if (s === "المنزله") s = "قري المنزله";
+      return s;
+    }
+
+    function normalizeSectionKey(v) {
+      let s = normalizeText(v);
+      s = s.replace(/^اجمالي\s+/, "").replace(/^قطاع\s+/, "").trim();
+      return s;
+    }
+
+    function getEmbeddedBranchTarget(typeCode, branchName) {
+      const tData = EMBEDDED_TARGETS_BY_TYPE[typeCode]?.branches || {};
+      if (Object.prototype.hasOwnProperty.call(tData, branchName)) {
+        return Number(tData[branchName]) || 0;
+      }
+      const targetKey = normalizeBranchKey(branchName);
+      for (const [k, v] of Object.entries(tData)) {
+        if (normalizeBranchKey(k) === targetKey) return Number(v) || 0;
+      }
+      return 0;
+    }
+
+    function getEmbeddedSectionTarget(typeCode, sectionName, branchesList) {
+      const fromBranches = (branchesList || []).reduce(
+        (sum, b) => sum + getEmbeddedBranchTarget(typeCode, b),
+        0
+      );
+      if (fromBranches > 0) return fromBranches;
+      const sData = EMBEDDED_TARGETS_BY_TYPE[typeCode]?.sections || {};
+      if (Object.prototype.hasOwnProperty.call(sData, sectionName)) {
+        return Number(sData[sectionName]) || 0;
+      }
+      const targetKey = normalizeSectionKey(sectionName);
+      for (const [k, v] of Object.entries(sData)) {
+        if (normalizeSectionKey(k) === targetKey) return Number(v) || 0;
+      }
+      return 0;
+    }
+
+    function getGroupMode() {
+      return document.getElementById("groupByField").value || "DiscoBranch";
+    }
+
+    function syncGroupModeUI(mode, reprocessIfReady = true) {
+      document.getElementById("activeModeBadge").textContent = `وضع التجميع الحالي: ${mode}`;
+      if (reprocessIfReady && hasProcessed) {
+        processFiles();
+      }
+    }
+
+    document.getElementById("groupByField").addEventListener("change", (e) => {
+      syncGroupModeUI(e.target.value, true);
+    });
+
+    document.getElementById("file3").addEventListener("change", () => {
+      autoRefreshIfReady();
+    });
+
+    document.getElementById("daysDivisor").addEventListener("input", () => {
+      autoRefreshIfReady();
+    });
+
+    document.getElementById("targetA123").addEventListener("input", () => {
+      autoRefreshIfReady();
+    });
+
+    function showToast(msg, type = "success") {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = `toast ${type}`;
+      requestAnimationFrame(() => t.classList.add("show"));
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+
+    function formatExcelDate(val) {
+      if (!val) return "";
+      if (!isNaN(val) && parseFloat(val) > 20000) {
+        const d = XLSX.SSF.parse_date_code(parseFloat(val));
+        return `${d.y}-${String(d.m).padStart(2, "0")}-${String(d.d).padStart(2, "0")}`;
+      }
+      const d = new Date(val);
+      if (!isNaN(d.getTime())) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+      return String(val).trim();
+    }
+
+    function dateStr(daysAgo) {
+      const d = new Date();
+      d.setDate(d.getDate() - daysAgo);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function renderSelectedDatePills() {
+      const container = document.getElementById("selectedDatesPills");
+      container.innerHTML = "";
+      Array.from(selectedDates.keys()).sort().reverse().forEach((d) => {
+        const info = selectedDates.get(d);
+        const pill = document.createElement("span");
+        pill.className = "date-pill";
+        const labelText = info.label === d ? d : `${info.label} (${d})`;
+        pill.innerHTML = `<span>${labelText}</span><button type="button" title="حذف">✕</button>`;
+        pill.querySelector("button").addEventListener("click", () => {
+          selectedDates.delete(d);
+          document.querySelectorAll(".quick-date-group").forEach((grp) => {
+            if (dateStr(parseInt(grp.dataset.days, 10)) === d) grp.classList.remove("active");
+          });
+          renderSelectedDatePills();
+          autoRefreshIfReady();
+        });
+        container.appendChild(pill);
+      });
+    }
+
+    function initQuickDates() {
+      const map = { 0: dateStr(0), 1: dateStr(1), 2: dateStr(2) };
+      Object.keys(map).forEach((k) => {
+        const el = document.getElementById("quickLabel" + k);
+        if (el) el.textContent = map[k];
+      });
+      if (!selectedDates.has(map[0])) {
+        selectedDates.set(map[0], { label: "اليوم" });
+      }
+      renderSelectedDatePills();
+    }
+
+    function getOrderedDateColumns() {
+      return Array.from(selectedDates.keys())
+        .sort()
+        .reverse()
+        .map((d) => ({
+          label: selectedDates.get(d).label,
+          value: d
+        }));
+    }
+
+    document.querySelectorAll(".quick-date-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const days = parseInt(btn.dataset.days, 10);
+        const dateVal = dateStr(days);
+        const grp = btn.closest(".quick-date-group");
+        if (selectedDates.has(dateVal)) {
+          selectedDates.delete(dateVal);
+          if (grp) grp.classList.remove("active");
+        } else {
+          selectedDates.set(dateVal, { label: QUICK_LABELS[days] });
+          if (grp) grp.classList.add("active");
+        }
+        renderSelectedDatePills();
+        autoRefreshIfReady();
+      });
+    });
+
+    document.querySelectorAll(".quick-clear-btn").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const days = parseInt(btn.dataset.days, 10);
+        const dateVal = dateStr(days);
+        const grp = btn.closest(".quick-date-group");
+        selectedDates.delete(dateVal);
+        if (grp) grp.classList.remove("active");
+        renderSelectedDatePills();
+        autoRefreshIfReady();
+      });
+    });
+
+    document.getElementById("addDateBtn").addEventListener("click", () => {
+      const p = document.getElementById("customDatePickerInput");
+      if (!p.value) {
+        showToast("يرجى اختيار التاريخ", "error");
+        return;
+      }
+      if (selectedDates.size >= 15) {
+        showToast("الحد الأقصى 15 تاريخ", "error");
+        return;
+      }
+      if (!selectedDates.has(p.value)) {
+        selectedDates.set(p.value, { label: p.value });
+      }
+      p.value = "";
+      renderSelectedDatePills();
+      autoRefreshIfReady();
+    });
+
+    function readWorkbook(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const data = new Uint8Array(e.target.result);
+          resolve(XLSX.read(data, { type: "array", cellDates: true }));
         };
-        const fmtPct = ratio => {
-            if (typeof ratio !== 'number' || !isFinite(ratio)) return '0%';
-            return Math.round(ratio * 100) + '%';
+        reader.onerror = reject;
+        reader.readAsArrayBuffer(file);
+      });
+    }
+
+    async function processFiles() {
+      const f3 = document.getElementById("file3").files[0];
+      const divisor = Math.max(1, Number(document.getElementById("daysDivisor").value) || 20);
+      const targetA123Val = Math.max(0, Number(document.getElementById("targetA123").value) || 0);
+      const groupMode = getGroupMode();
+
+      if (!f3) {
+        showToast("يرجى اختيار ملف البيانات (Dmeters)", "error");
+        return;
+      }
+
+      try {
+        const wb3 = await readWorkbook(f3);
+        const sheet3Name = wb3.SheetNames.includes("Dmeters") ? "Dmeters" : wb3.SheetNames[0];
+        const rows3 = XLSX.utils.sheet_to_json(wb3.Sheets[sheet3Name], { defval: "" });
+
+        const orderedDates = getOrderedDateColumns();
+        const activeDateValues = orderedDates.map((c) => c.value);
+
+        const branchToSection = {};
+        const knownSections = [];
+        SECTORS_CONFIG.forEach((sec) => {
+          knownSections.push(sec.sectionName);
+          sec.branches.forEach((b) => {
+            branchToSection[normalizeText(b)] = sec.sectionName;
+          });
+        });
+
+        const statsByBranch = {};
+        const statsBySection = {};
+        const typeCountsByBranch = {};
+        const typeCountsBySection = {};
+        execByBranchNorm = {};
+        execBySectionNorm = {};
+
+        const initStat = () => {
+          const obj = { execA45: 0, execA123: 0, byDate: {} };
+          activeDateValues.forEach((d) => { obj.byDate[d] = 0; });
+          return obj;
         };
 
-        function showToast(msg, type = 'success') {
-            const t = document.getElementById('toast');
-            t.textContent = msg; t.className = `toast ${type}`;
-            requestAnimationFrame(() => t.classList.add('show'));
-            clearTimeout(t._t);
-            t._t = setTimeout(() => t.classList.remove('show'), 2600);
-        }
+        const initTypeCount = () => ({ A1: 0, A2: 0, A3: 0, A4: 0, A5: 0 });
 
-        function formatExcelDate(val) {
-            if (!val) return "";
-            if (!isNaN(val) && parseFloat(val) > 20000) {
-                const d = XLSX.SSF.parse_date_code(parseFloat(val));
-                return `${d.y}-${String(d.m).padStart(2, '0')}-${String(d.d).padStart(2, '0')}`;
+        knownSections.forEach((secName) => {
+          statsBySection[secName] = initStat();
+          typeCountsBySection[secName] = initTypeCount();
+          execBySectionNorm[normalizeSectionKey(secName)] = initTypeCount();
+        });
+
+        rows3.forEach((r) => {
+          const rawBranch = String(r["DiscoBranch"] || "").trim();
+          const rawSection = String(r["DiscoSection"] || "").trim();
+          const type = String(r["TYPE"] || "").trim().toUpperCase();
+          const instDate = formatExcelDate(r["InstallationDate"]);
+
+          const resolvedSection =
+            rawSection ||
+            branchToSection[normalizeText(rawBranch)] ||
+            "قطاعات أخرى";
+
+          if (rawBranch) {
+            if (!statsByBranch[rawBranch]) statsByBranch[rawBranch] = initStat();
+            if (!typeCountsByBranch[rawBranch]) typeCountsByBranch[rawBranch] = initTypeCount();
+
+            const brNorm = normalizeBranchKey(rawBranch);
+            if (!execByBranchNorm[brNorm]) execByBranchNorm[brNorm] = initTypeCount();
+
+            if (type === "A4" || type === "A5") {
+              statsByBranch[rawBranch].execA45 += 1;
+              if (instDate && Object.prototype.hasOwnProperty.call(statsByBranch[rawBranch].byDate, instDate)) {
+                statsByBranch[rawBranch].byDate[instDate] += 1;
+              }
+            } else if (type === "A1" || type === "A2" || type === "A3") {
+              statsByBranch[rawBranch].execA123 += 1;
             }
-            const d = new Date(val);
-            if (!isNaN(d.getTime()))
-                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            return String(val).trim();
-        }
-        function dateStr(daysAgo) {
-            const d = new Date();
-            d.setDate(d.getDate() - daysAgo);
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
-        const clampBalance = raw => raw > 0 ? raw : 0;
-        const calcRatioRaw = (actual, target) => target > 0 ? actual / target : 0;
+            if (METER_TYPES.includes(type)) {
+              typeCountsByBranch[rawBranch][type] += 1;
+              execByBranchNorm[brNorm][type] += 1;
+            }
+          }
 
-        function fileDateStamp() {
-            const d = new Date();
-            const dd = String(d.getDate()).padStart(2, '0');
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const yyyy = d.getFullYear();
-            return `${dd}-${mm}-${yyyy}`;
-        }
+          if (!statsBySection[resolvedSection]) statsBySection[resolvedSection] = initStat();
+          if (!typeCountsBySection[resolvedSection]) typeCountsBySection[resolvedSection] = initTypeCount();
 
-        // ===== QUICK DATES INIT =====
-        function initQuickDates() {
-            const map = { 0: dateStr(0), 1: dateStr(1), 2: dateStr(2) };
-            Object.keys(map).forEach(k => {
-                const el = document.getElementById('quickLabel' + k);
-                if (el) el.textContent = map[k];
+          const secNorm = normalizeSectionKey(resolvedSection);
+          if (!execBySectionNorm[secNorm]) execBySectionNorm[secNorm] = initTypeCount();
+
+          if (type === "A4" || type === "A5") {
+            statsBySection[resolvedSection].execA45 += 1;
+            if (instDate && Object.prototype.hasOwnProperty.call(statsBySection[resolvedSection].byDate, instDate)) {
+              statsBySection[resolvedSection].byDate[instDate] += 1;
+            }
+          } else if (type === "A1" || type === "A2" || type === "A3") {
+            statsBySection[resolvedSection].execA123 += 1;
+          }
+          if (METER_TYPES.includes(type)) {
+            typeCountsBySection[resolvedSection][type] += 1;
+            execBySectionNorm[secNorm][type] += 1;
+          }
+        });
+
+        sectionTypeCounts = Object.keys(typeCountsBySection).map((secName) => ({
+          name: secName,
+          ...typeCountsBySection[secName]
+        }));
+
+        branchTypeCounts = Object.keys(typeCountsByBranch).map((brName) => ({
+          name: brName,
+          ...typeCountsByBranch[brName]
+        }));
+
+        computedRows = [];
+        const allItemsForSummary = [];
+
+        if (groupMode === "DiscoSection") {
+          const sectionNames = Array.from(new Set([...knownSections, ...Object.keys(statsBySection)]));
+          sectionNames.forEach((secName) => {
+            const secConfig = SECTORS_CONFIG.find((s) => s.sectionName === secName);
+            const st = statsBySection[secName] || initStat();
+            const target =
+              getEmbeddedSectionTarget("A4", secName, secConfig?.branches) +
+              getEmbeddedSectionTarget("A5", secName, secConfig?.branches);
+            const exec = st.execA45;
+            const rem = Math.max(0, target - exec);
+            const pct = target > 0 ? exec / target : 0;
+            const dailyTarget = Math.round(rem / divisor);
+            const totalExec = exec + st.execA123;
+
+            const rowObj = {
+              rowType: "sector",
+              sectorName: secName,
+              target,
+              exec,
+              rem,
+              pct,
+              dailyTarget,
+              byDate: { ...st.byDate },
+              a123: st.execA123,
+              totalExec
+            };
+            computedRows.push(rowObj);
+            allItemsForSummary.push(rowObj);
+          });
+        } else {
+          SECTORS_CONFIG.forEach((sector) => {
+            const secRows = [];
+            sector.branches.forEach((branchName) => {
+              const st = statsByBranch[branchName] || initStat();
+              const target =
+                getEmbeddedBranchTarget("A4", branchName) +
+                getEmbeddedBranchTarget("A5", branchName);
+              const exec = st.execA45;
+              const rem = Math.max(0, target - exec);
+              const pct = target > 0 ? exec / target : 0;
+              const dailyTarget = Math.round(rem / divisor);
+              const totalExec = exec + st.execA123;
+
+              const rowObj = {
+                rowType: "branch",
+                sectorName: branchName,
+                target,
+                exec,
+                rem,
+                pct,
+                dailyTarget,
+                byDate: { ...st.byDate },
+                a123: st.execA123,
+                totalExec
+              };
+              computedRows.push(rowObj);
+              secRows.push(rowObj);
+              allItemsForSummary.push(rowObj);
             });
-            if (!selectedDates.has(map[0])) {
-                selectedDates.set(map[0], { label: 'اليوم' });
-            }
-        }
 
-        // ===== TYPE DISCOVERY =====
-        function discoverUniqueTypes() {
-            allUniqueTypesInFile.clear();
-            if (!currentTypeColumn || rawDataActual.length === 0) return;
-            const tIdx = parseInt(currentTypeColumn);
-            for (const row of rawDataActual) {
-                const v = toSafe(row[tIdx]);
-                if (v) allUniqueTypesInFile.add(v.toUpperCase());
-            }
-            const container = document.getElementById('dynamicButtonsContainer');
-            container.innerHTML = '';
-            if (allUniqueTypesInFile.size === 0) {
-                container.innerHTML = '<span style="color:var(--slate-400);font-size:.76rem;">لم يتم العثور على عناصر TYPE في العمود المحدد</span>';
-                return;
-            }
-            Array.from(allUniqueTypesInFile).sort().forEach(t => {
-                const btn = document.createElement('button');
-                btn.className = 'type-btn';
-                btn.textContent = t;
-                btn.addEventListener('click', () => { selectedTypesForSummary.add(t); updateSelectedDisplay(); });
-                container.appendChild(btn);
-            });
-        }
-
-        function getTargetMap() {
-            const map = new Map();
-            if (!currentTargetJoinColumn || !currentTargetValueColumn || rawDataTarget.length === 0) return map;
-            const jIdx = parseInt(currentTargetJoinColumn), vIdx = parseInt(currentTargetValueColumn);
-            for (const row of rawDataTarget) {
-                const key = toSafe(row[jIdx]);
-                const val = parseFloat(toSafe(row[vIdx])) || 0;
-                if (key) map.set(key, val);
-            }
-            return map;
-        }
-
-        function getTypeSuffix() {
-            if (selectedTypesForSummary.size === 0) return '';
-            return '(' + Array.from(selectedTypesForSummary).sort().join('-') + ')';
-        }
-
-        // ===== SUMMARY BUILD =====
-        function getTypeSummary() {
-            if (!currentSectorColumn || !currentTypeColumn || selectedTypesForSummary.size === 0) return null;
-
-            const sIdx = parseInt(currentSectorColumn), tIdx = parseInt(currentTypeColumn);
-            const dIdx = currentDateColumn ? parseInt(currentDateColumn) : null;
-            const baseTypes = Array.from(allUniqueTypesInFile).filter(t => selectedTypesForSummary.has(t));
-            const targetMap = getTargetMap();
-            const sectorDataMap = new Map();
-
-            const dateColumns = [];
-            Array.from(selectedDates.keys()).sort().reverse().forEach(d => {
-                const info = selectedDates.get(d);
-                dateColumns.push({ label: info.label, value: d });
+            const secTarget = secRows.reduce((s, x) => s + x.target, 0);
+            const secExec = secRows.reduce((s, x) => s + x.exec, 0);
+            const secRem = Math.max(0, secTarget - secExec);
+            const secPct = secRows.length > 0 ? secRows.reduce((s, x) => s + x.pct, 0) / secRows.length : 0;
+            const secByDate = {};
+            activeDateValues.forEach((d) => {
+              secByDate[d] = secRows.reduce((s, x) => s + (x.byDate[d] || 0), 0);
             });
 
-            for (const row of rawDataActual) {
-                const sector = toSafe(row[sIdx]) || "غير محدد";
-                if (hiddenSectors.has(sector)) continue;
-
-                const typeVal = toSafe(row[tIdx]).toUpperCase();
-                const rowDate = dIdx !== null ? formatExcelDate(row[dIdx]) : null;
-                if (!typeVal) continue;
-
-                if (!sectorDataMap.has(sector)) {
-                    const obj = { totalInstalledInFile: 0, totalAllTypes: 0, a123Total: 0 };
-                    baseTypes.forEach(t => obj[t] = 0);
-                    dateColumns.forEach(c => obj[c.value] = 0);
-                    sectorDataMap.set(sector, obj);
-                }
-                const stat = sectorDataMap.get(sector);
-                stat.totalAllTypes++;
-                if (A123_TYPES.includes(typeVal)) stat.a123Total++;
-
-                if (!selectedTypesForSummary.has(typeVal)) continue;
-                stat[typeVal]++;
-                stat.totalInstalledInFile++;
-                if (dIdx !== null && rowDate) {
-                    dateColumns.forEach(c => { if (c.value === rowDate) stat[c.value]++; });
-                }
-            }
-
-            const rows = [];
-            const totals = { targetTotal: 0, totalInstalledInFile: 0, balanceTotalRaw: 0, totalAllTypes: 0, a123Total: 0 };
-            baseTypes.forEach(t => totals[t] = 0);
-            dateColumns.forEach(c => totals[c.value] = 0);
-
-            for (const [sec, agg] of sectorDataMap.entries()) {
-                const row = {
-                    sector: sec,
-                    totalInstalledInFile: agg.totalInstalledInFile,
-                    totalAllTypes: agg.totalAllTypes,
-                    a123Total: agg.a123Total || 0
-                };
-                baseTypes.forEach(t => { row[t] = agg[t] || 0; totals[t] += row[t]; });
-                dateColumns.forEach(c => { row[c.value] = agg[c.value] || 0; totals[c.value] += row[c.value]; });
-                row.targetValue = targetMap.get(sec) || 0;
-                totals.targetTotal += row.targetValue;
-                totals.totalInstalledInFile += row.totalInstalledInFile;
-                totals.totalAllTypes += row.totalAllTypes;
-                totals.a123Total += row.a123Total;
-
-                row.balanceRaw = row.targetValue - row.totalInstalledInFile;
-                row.balance = clampBalance(row.balanceRaw);
-                row.ratio = calcRatioRaw(row.totalInstalledInFile, row.targetValue);
-                row.dailyTarget = Math.round(row.balance / DAILY_TARGET_DIVISOR);
-
-                totals.balanceTotalRaw += row.balanceRaw;
-                rows.push(row);
-            }
-
-            totals.balanceTotal = clampBalance(totals.balanceTotalRaw);
-            totals.ratio = rows.length ? rows.reduce((s, r) => s + r.ratio, 0) / rows.length : 0;
-            totals.dailyTarget = Math.round(totals.balanceTotal / DAILY_TARGET_DIVISOR);
-
-            rows.sort((a, b) => a.sector.localeCompare(b.sector));
-            return { rows, totals, dateColumns };
+            computedRows.push({
+              rowType: "sector",
+              sectorName: sector.totalLabel,
+              target: secTarget,
+              exec: secExec,
+              rem: secRem,
+              pct: secPct,
+              dailyTarget: Math.round(secRem / divisor),
+              byDate: secByDate,
+              a123: secRows.reduce((s, x) => s + x.a123, 0),
+              totalExec: secRows.reduce((s, x) => s + x.totalExec, 0)
+            });
+          });
         }
 
-        function updatePlanPreview(sum) {
-            const elVal = document.getElementById('planPreviewValue');
-            const elAct = document.getElementById('planPreviewActual');
-            const elPct = document.getElementById('planPreviewPct');
-            const planVal = parseFloat(document.getElementById('planTargetValueInput').value) || 0;
-            const period = document.getElementById('planPeriodSelect').value;
-            if (!sum) { elVal.textContent = '—'; elAct.textContent = '—'; elPct.textContent = '—'; return; }
-            elVal.textContent = `${fmt(planVal)} / ${period}`;
-            elAct.textContent = fmt(sum.totals.totalInstalledInFile);
-            if (planVal > 0) {
-                const pct = (sum.totals.totalInstalledInFile / planVal) * 100;
-                elPct.textContent = Math.round(pct) + '%';
-                elPct.style.color = pct >= 100 ? '#059669' : pct >= 50 ? '#d97706' : '#dc2626';
-            } else { elPct.textContent = '—'; }
+        const grandTarget = allItemsForSummary.reduce((s, x) => s + x.target, 0);
+        const grandExec = allItemsForSummary.reduce((s, x) => s + x.exec, 0);
+        const grandRem = Math.max(0, grandTarget - grandExec);
+        const grandPct = allItemsForSummary.length > 0
+          ? allItemsForSummary.reduce((s, x) => s + x.pct, 0) / allItemsForSummary.length
+          : 0;
+        const grandA123 = allItemsForSummary.reduce((s, x) => s + x.a123, 0);
+        const grandByDate = {};
+        activeDateValues.forEach((d) => {
+          grandByDate[d] = allItemsForSummary.reduce((s, x) => s + (x.byDate[d] || 0), 0);
+        });
+
+        const remA123 = Math.max(0, targetA123Val - grandA123);
+        const pctA123 = targetA123Val > 0 ? grandA123 / targetA123Val : 0;
+        grandA123Summary = { target: targetA123Val, exec: grandA123, rem: remA123, pct: pctA123 };
+
+        computedRows.push({
+          rowType: "grand",
+          sectorName: "الإجمالي العام",
+          target: grandTarget,
+          exec: grandExec,
+          rem: grandRem,
+          pct: grandPct,
+          dailyTarget: Math.round(grandRem / divisor),
+          byDate: grandByDate,
+          a123: grandA123,
+          totalExec: allItemsForSummary.reduce((s, x) => s + x.totalExec, 0)
+        });
+
+        hasProcessed = true;
+        renderPreview();
+        document.getElementById("dl1Btn").disabled = false;
+        document.getElementById("dl2Btn").disabled = false;
+        document.getElementById("dlBoardBtn").disabled = false;
+        setFiveButtonsEnabled(true);
+        showToast(`تم التحديث بنجاح (${groupMode})`, "success");
+      } catch (err) {
+        showToast("خطأ: " + err.message, "error");
+      }
+    }
+
+    function getExcel1Header() {
+      const groupMode = getGroupMode();
+      const orderedDates = getOrderedDateColumns();
+      const firstColTitle = groupMode === "DiscoSection" ? "القطاعات (DiscoSection)" : "القطاعات / الفروع (DiscoBranch)";
+      const headers = [
+        firstColTitle,
+        "المستهدف(A4-A5)",
+        "المنفذ(A4-A5)",
+        "المتبقى(A4-A5)",
+        "نسبة تنفيذ(A4-A5)",
+        "المستهدف اليومي"
+      ];
+      orderedDates.forEach((c) => {
+        headers.push(`${c.label}(A4-A5)`);
+      });
+      headers.push("قطاع العدادات");
+      headers.push("اجمالي المنفذ");
+      return headers;
+    }
+
+    function renderPreview() {
+      const orderedDates = getOrderedDateColumns();
+      const head = getExcel1Header();
+      document.getElementById("previewHead").innerHTML = `<tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>`;
+      const tbody = document.getElementById("previewBody");
+      tbody.innerHTML = "";
+      computedRows.forEach((r) => {
+        const tr = document.createElement("tr");
+        if (r.rowType === "sector") tr.className = "sector-row";
+        if (r.rowType === "grand") tr.className = "grand-row";
+        const dateCells = orderedDates.map((c) => `<td>${r.byDate[c.value] || 0}</td>`).join("");
+        tr.innerHTML = `
+          <td>${r.sectorName}</td>
+          <td>${r.target}</td>
+          <td>${r.exec}</td>
+          <td>${r.rem}</td>
+          <td>${(r.pct * 100).toFixed(1)}%</td>
+          <td>${r.dailyTarget}</td>
+          ${dateCells}
+          <td>${r.a123}</td>
+          <td>${r.totalExec}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+      document.getElementById("rowCountBadge").textContent = `عدد الصفوف: ${computedRows.length}`;
+      document.getElementById("previewWrapper").style.display = "block";
+    }
+
+    function applyExcelStyles(ws, rowTypes, percentCol, numCols) {
+      const range = XLSX.utils.decode_range(ws["!ref"]);
+      const border = {
+        top: { style: "thin", color: { rgb: "999999" } },
+        bottom: { style: "thin", color: { rgb: "999999" } },
+        left: { style: "thin", color: { rgb: "999999" } },
+        right: { style: "thin", color: { rgb: "999999" } }
+      };
+      const thickBorder = {
+        top: { style: "medium", color: { rgb: "1F3864" } },
+        bottom: { style: "medium", color: { rgb: "1F3864" } },
+        left: { style: "thin", color: { rgb: "999999" } },
+        right: { style: "thin", color: { rgb: "999999" } }
+      };
+
+      for (let R = range.s.r; R <= range.e.r; R++) {
+        const type = rowTypes[R];
+        for (let C = range.s.c; C <= range.e.c; C++) {
+          const addr = XLSX.utils.encode_cell({ r: R, c: C });
+          if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+
+          if (type !== "header" && C === percentCol && typeof ws[addr].v === "number") {
+            ws[addr].z = "0%";
+          } else if (type !== "header" && typeof ws[addr].v === "number" && C !== 0) {
+            ws[addr].z = "#,##0";
+          }
+
+          const isHeader = type === "header";
+          const isTotal = type === "sector" || type === "grand";
+
+          const style = {
+            alignment: {
+              horizontal: C === 0 ? "right" : "center",
+              vertical: "center",
+              readingOrder: 2
+            },
+            border: isHeader || isTotal ? { ...thickBorder } : { ...border },
+            font: {
+              name: "Cairo",
+              sz: isHeader ? 11 : 10,
+              bold: true,
+              color: { rgb: isHeader || isTotal ? "1F3864" : "000000" }
+            }
+          };
+
+          if (isHeader) {
+            style.fill = { patternType: "solid", fgColor: { rgb: "D9E2F3" } };
+          } else if (isTotal) {
+            style.fill = {
+              patternType: "solid",
+              fgColor: { rgb: type === "grand" ? "BDD7EE" : "D9E2F3" }
+            };
+          }
+
+          ws[addr].s = style;
+        }
+      }
+
+      ws["!cols"] = Array.from({ length: numCols }, (_, i) => ({ wch: i === 0 ? 32 : 16 }));
+      ws["!rows"] = Array.from({ length: range.e.r + 1 }, (_, r) => ({
+        hpt: rowTypes[r] === "header" ? 28 : rowTypes[r] === "grand" ? 24 : 20
+      }));
+      ws["!views"] = [{ RTL: true }];
+    }
+
+    function downloadExcel1() {
+      const groupMode = getGroupMode();
+      const orderedDates = getOrderedDateColumns();
+      const header = getExcel1Header();
+      const aoa = [header];
+      const rowTypes = ["header"];
+
+      computedRows.forEach((r) => {
+        const row = [r.sectorName, r.target, r.exec, r.rem, r.pct, r.dailyTarget];
+        orderedDates.forEach((c) => row.push(r.byDate[c.value] || 0));
+        row.push(r.a123, r.totalExec);
+        aoa.push(row);
+        rowTypes.push(r.rowType);
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      applyExcelStyles(ws, rowTypes, 4, header.length);
+      XLSX.utils.book_append_sheet(wb, ws, "التقرير");
+      XLSX.writeFile(wb, `التركيبات اليومية_${groupMode}.xlsx`);
+    }
+
+    function downloadExcel2() {
+      const groupMode = getGroupMode();
+      const header = ["القطاعات", "المستهدف(A4-A5)", "المنفذ(A4-A5)", "المتبقى(A4-A5)", "نسبة تنفيذ(A4-A5)"];
+      const aoa = [header];
+      const rowTypes = ["header"];
+
+      computedRows.forEach((r) => {
+        if (r.rowType === "grand") {
+          aoa.push([
+            "قطاع العدادات",
+            grandA123Summary.target,
+            grandA123Summary.exec,
+            grandA123Summary.rem,
+            grandA123Summary.pct
+          ]);
+          rowTypes.push("sector");
+        }
+        aoa.push([r.sectorName, r.target, r.exec, r.rem, r.pct]);
+        rowTypes.push(r.rowType);
+      });
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      applyExcelStyles(ws, rowTypes, 4, header.length);
+      XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+      XLSX.writeFile(wb, `مستهدف مجلس الادارة_${groupMode}.xlsx`);
+    }
+
+    function buildBoardCompositeSheet(rowsList) {
+      const header = ["القطاعات", " A1", " A2", " A3", " A4", " A5", "الأجمالي"];
+      const aoa = [header];
+
+      rowsList.forEach((item, idx) => {
+        const excelRow = idx + 2;
+        aoa.push([
+          item.name,
+          item.A1 || 0,
+          item.A2 || 0,
+          item.A3 || 0,
+          item.A4 || 0,
+          item.A5 || 0,
+          { f: `=B${excelRow}+C${excelRow}+D${excelRow}+E${excelRow}+F${excelRow}` }
+        ]);
+      });
+
+      const lastDataRow = rowsList.length + 1;
+      const grandRowIdx = lastDataRow + 1;
+      aoa.push([
+        "الإجمالي العام",
+        { f: `=SUM(B2:B${lastDataRow})` },
+        { f: `=SUM(C2:C${lastDataRow})` },
+        { f: `=SUM(D2:D${lastDataRow})` },
+        { f: `=SUM(E2:E${lastDataRow})` },
+        { f: `=SUM(F2:F${lastDataRow})` },
+        { f: `=SUM(G2:G${lastDataRow})` }
+      ]);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      const navyFill = { patternType: "solid", fgColor: { rgb: "002060" } };
+      const thinSide = { style: "thin", color: { rgb: "D9D9D9" } };
+      const cellBorder = { top: thinSide, bottom: thinSide, left: thinSide, right: thinSide };
+
+      for (let r = 0; r < grandRowIdx; r++) {
+        const isHeaderOrGrand = r === 0 || r === grandRowIdx - 1;
+        for (let c = 0; c < 7; c++) {
+          const addr = XLSX.utils.encode_cell({ r, c });
+          if (!ws[addr]) ws[addr] = { t: "s", v: "" };
+          const isTotalCol = c === 6;
+          const useNavy = isHeaderOrGrand || isTotalCol;
+
+          ws[addr].s = {
+            font: {
+              name: "Calibri",
+              sz: 14,
+              bold: true,
+              color: { rgb: useNavy ? "FFFFFF" : "000000" }
+            },
+            fill: useNavy ? navyFill : { patternType: "none" },
+            alignment: {
+              horizontal: "center",
+              vertical: "center",
+              readingOrder: 2
+            },
+            border: cellBorder
+          };
+
+          if (r > 0 && c > 0) {
+            ws[addr].z = "#,##0";
+          }
+        }
+      }
+
+      ws["!cols"] = [
+        { wch: 30 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 14 },
+        { wch: 16 }
+      ];
+      ws["!rows"] = Array.from({ length: grandRowIdx }, () => ({ hpt: 28 }));
+      ws["!views"] = [{ RTL: true }];
+      return ws;
+    }
+
+    function downloadBoardComposite() {
+      const groupMode = getGroupMode();
+      const wb = XLSX.utils.book_new();
+      const rowsList = groupMode === "DiscoSection" ? sectionTypeCounts : branchTypeCounts;
+      const ws = buildBoardCompositeSheet(rowsList);
+      XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
+      XLSX.writeFile(wb, `المركب مجلس الاداره_${groupMode}.xlsx`);
+      showToast(`تم تصدير المركب مجلس الاداره (${groupMode})`, "success");
+    }
+
+    // تصدير جميع الأنواع (A1..A5) مع الإجمالي: المنفذ أو المستهدف
+    function exportAllTypesMatrix(mode) {
+      const groupMode = getGroupMode();
+      const isTarget = mode === "target";
+      const metricLabel = isTarget ? "المستهدف" : "المنفذ";
+
+      const header = [
+        "الهندسات والقطاعات",
+        ...METER_TYPES.map((t) => `${t} (${metricLabel})`),
+        `إجمالي ${metricLabel}`
+      ];
+
+      const aoa = [header];
+      const rowTypes = ["header"];
+      const sectorSubtotalRows = [];
+
+      const getBranchVal = (typeCode, bName) =>
+        isTarget
+          ? getEmbeddedBranchTarget(typeCode, bName)
+          : execByBranchNorm[normalizeBranchKey(bName)]?.[typeCode] || 0;
+
+      const getSectionVal = (typeCode, sName, branchesList) =>
+        isTarget
+          ? getEmbeddedSectionTarget(typeCode, sName, branchesList)
+          : execBySectionNorm[normalizeSectionKey(sName)]?.[typeCode] || 0;
+
+      const colLetters = ["B", "C", "D", "E", "F"];
+      const totalColLetter = "G";
+
+      if (groupMode === "DiscoBranch") {
+        SECTORS_CONFIG.forEach((sec) => {
+          const startRow = aoa.length + 1;
+
+          sec.branches.forEach((brName) => {
+            const rIdx = aoa.length + 1;
+            const vals = METER_TYPES.map((t) => getBranchVal(t, brName));
+            aoa.push([
+              brName,
+              ...vals,
+              { f: `=SUM(B${rIdx}:F${rIdx})` }
+            ]);
+            rowTypes.push("branch");
+          });
+
+          const endRow = aoa.length;
+          const secRowIdx = aoa.length + 1;
+          sectorSubtotalRows.push(secRowIdx);
+
+          aoa.push([
+            sec.shortSectionName,
+            ...colLetters.map((col) => ({ f: `=SUBTOTAL(109,${col}${startRow}:${col}${endRow})` })),
+            { f: `=SUM(B${secRowIdx}:F${secRowIdx})` }
+          ]);
+          rowTypes.push("sector");
+        });
+
+        const grandRowIdx = aoa.length + 1;
+        aoa.push([
+          "الإجمالي العام",
+          ...colLetters.map((col) => ({ f: `=${sectorSubtotalRows.map((r) => `${col}${r}`).join("+")}` })),
+          { f: `=${sectorSubtotalRows.map((r) => `${totalColLetter}${r}`).join("+")}` }
+        ]);
+        rowTypes.push("grand");
+      } else {
+        SECTORS_CONFIG.forEach((sec) => {
+          const rIdx = aoa.length + 1;
+          const vals = METER_TYPES.map((t) => getSectionVal(t, sec.sectionName, sec.branches));
+          aoa.push([
+            sec.sectionName,
+            ...vals,
+            { f: `=SUM(B${rIdx}:F${rIdx})` }
+          ]);
+          rowTypes.push("sector");
+        });
+
+        const grandRowIdx = aoa.length + 1;
+        const lastSecRow = grandRowIdx - 1;
+        aoa.push([
+          "الإجمالي العام",
+          ...colLetters.map((col) => ({ f: `=SUM(${col}2:${col}${lastSecRow})` })),
+          { f: `=SUM(${totalColLetter}2:${totalColLetter}${lastSecRow})` }
+        ]);
+        rowTypes.push("grand");
+      }
+
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      applyExcelStyles(ws, rowTypes, -1, header.length);
+      ws["!cols"] = Array.from({ length: header.length }, (_, i) => ({ wch: i === 0 ? 32 : 16 }));
+      XLSX.utils.book_append_sheet(wb, ws, `كل الأنواع_${metricLabel}`);
+      XLSX.writeFile(wb, `كل الأنواع_${metricLabel}_${groupMode}.xlsx`);
+      showToast(`تم تصدير كل الأنواع (${metricLabel})`, "success");
+    }
+
+    function downloadAllTypesExec() {
+      exportAllTypesMatrix("exec");
+    }
+
+    function downloadAllTypesTarget() {
+      exportAllTypesMatrix("target");
+    }
+
+    // تصدير جميع الأنواع (A1..A5) معاً: المنفذ والمستهدف لكل نوع + إجمالي المنفذ وإجمالي المستهدف
+    function downloadAllTypesCombined() {
+      const groupMode = getGroupMode();
+      const header = ["الهندسات والقطاعات"];
+      METER_TYPES.forEach((t) => {
+        header.push(`${t} المنفذ`, `${t} المستهدف`);
+      });
+      header.push("إجمالي المنفذ", "إجمالي المستهدف");
+
+      const aoa = [header];
+      const rowTypes = ["header"];
+      const sectorSubtotalRows = [];
+
+      // أعمدة المنفذ: B, D, F, H, J (indices 1, 3, 5, 7, 9)
+      // أعمدة المستهدف: C, E, G, I, K (indices 2, 4, 6, 8, 10)
+      const execCols = ["B", "D", "F", "H", "J"];
+      const targetCols = ["C", "E", "G", "I", "K"];
+      const totalExecCol = "L";
+      const totalTargetCol = "M";
+
+      const getBranchPair = (typeCode, bName) => [
+        execByBranchNorm[normalizeBranchKey(bName)]?.[typeCode] || 0,
+        getEmbeddedBranchTarget(typeCode, bName)
+      ];
+
+      const getSectionPair = (typeCode, sName, branchesList) => [
+        execBySectionNorm[normalizeSectionKey(sName)]?.[typeCode] || 0,
+        getEmbeddedSectionTarget(typeCode, sName, branchesList)
+      ];
+
+      if (groupMode === "DiscoBranch") {
+        SECTORS_CONFIG.forEach((sec) => {
+          const startRow = aoa.length + 1;
+
+          sec.branches.forEach((brName) => {
+            const rIdx = aoa.length + 1;
+            const pairCells = [];
+            METER_TYPES.forEach((t) => pairCells.push(...getBranchPair(t, brName)));
+            aoa.push([
+              brName,
+              ...pairCells,
+              { f: `=B${rIdx}+D${rIdx}+F${rIdx}+H${rIdx}+J${rIdx}` },
+              { f: `=C${rIdx}+E${rIdx}+G${rIdx}+I${rIdx}+K${rIdx}` }
+            ]);
+            rowTypes.push("branch");
+          });
+
+          const endRow = aoa.length;
+          const secRowIdx = aoa.length + 1;
+          sectorSubtotalRows.push(secRowIdx);
+
+          const secCells = [];
+          for (let i = 0; i < METER_TYPES.length; i++) {
+            secCells.push({ f: `=SUBTOTAL(109,${execCols[i]}${startRow}:${execCols[i]}${endRow})` });
+            secCells.push({ f: `=SUBTOTAL(109,${targetCols[i]}${startRow}:${targetCols[i]}${endRow})` });
+          }
+
+          aoa.push([
+            sec.shortSectionName,
+            ...secCells,
+            { f: `=B${secRowIdx}+D${secRowIdx}+F${secRowIdx}+H${secRowIdx}+J${secRowIdx}` },
+            { f: `=C${secRowIdx}+E${secRowIdx}+G${secRowIdx}+I${secRowIdx}+K${secRowIdx}` }
+          ]);
+          rowTypes.push("sector");
+        });
+
+        const grandCells = [];
+        for (let i = 0; i < METER_TYPES.length; i++) {
+          grandCells.push({ f: `=${sectorSubtotalRows.map((r) => `${execCols[i]}${r}`).join("+")}` });
+          grandCells.push({ f: `=${sectorSubtotalRows.map((r) => `${targetCols[i]}${r}`).join("+")}` });
         }
 
-        // ===== TABLE BUILD =====
-        function buildTypeTable() {
-            const sum = getTypeSummary();
-            updatePlanPreview(sum);
+        aoa.push([
+          "الإجمالي العام",
+          ...grandCells,
+          { f: `=${sectorSubtotalRows.map((r) => `${totalExecCol}${r}`).join("+")}` },
+          { f: `=${sectorSubtotalRows.map((r) => `${totalTargetCol}${r}`).join("+")}` }
+        ]);
+        rowTypes.push("grand");
+      } else {
+        SECTORS_CONFIG.forEach((sec) => {
+          const rIdx = aoa.length + 1;
+          const pairCells = [];
+          METER_TYPES.forEach((t) => pairCells.push(...getSectionPair(t, sec.sectionName, sec.branches)));
+          aoa.push([
+            sec.sectionName,
+            ...pairCells,
+            { f: `=B${rIdx}+D${rIdx}+F${rIdx}+H${rIdx}+J${rIdx}` },
+            { f: `=C${rIdx}+E${rIdx}+G${rIdx}+I${rIdx}+K${rIdx}` }
+          ]);
+          rowTypes.push("sector");
+        });
 
-            if (!sum) {
-                document.getElementById('tableColgroup').innerHTML = '';
-                const tblEmpty = document.getElementById('summaryTable');
-                tblEmpty.style.width = '100%';
-                tblEmpty.style.minWidth = '';
-                document.getElementById('tableHeader').innerHTML = '<tr><th>⚠️ يرجى تحديد الأعمدة والـ TYPE لبدء التقرير</th></tr>';
-                document.getElementById('tableBody').innerHTML = '';
-                document.getElementById('groupExportButtons').innerHTML = '';
-                document.getElementById('restoreSectorsBtn').style.display = 'none';
-                window._currentSummary = null;
-                return;
-            }
-            const { rows, totals, dateColumns } = sum;
-            const typeSuffix = getTypeSuffix();
+        const lastSecRow = aoa.length;
+        const grandCells = [];
+        for (let i = 0; i < METER_TYPES.length; i++) {
+          grandCells.push({ f: `=SUM(${execCols[i]}2:${execCols[i]}${lastSecRow})` });
+          grandCells.push({ f: `=SUM(${targetCols[i]}2:${targetCols[i]}${lastSecRow})` });
+        }
 
-            const totalCols = 6 + dateColumns.length + 2;
-            const firstW = 230, otherW = 96;
+        aoa.push([
+          "الإجمالي العام",
+          ...grandCells,
+          { f: `=SUM(${totalExecCol}2:${totalExecCol}${lastSecRow})` },
+          { f: `=SUM(${totalTargetCol}2:${totalTargetCol}${lastSecRow})` }
+        ]);
+        rowTypes.push("grand");
+      }
 
-            let cg = `<col style="width:${firstW}px">`;
-            for (let i = 1; i < totalCols; i++) cg += `<col style="width:${otherW}px">`;
-            document.getElementById('tableColgroup').innerHTML = cg;
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      applyExcelStyles(ws, rowTypes, -1, header.length);
+      ws["!cols"] = Array.from({ length: header.length }, (_, i) => ({ wch: i === 0 ? 32 : 16 }));
+      XLSX.utils.book_append_sheet(wb, ws, "كل الأنواع_المنفذ والمستهدف");
+      XLSX.writeFile(wb, `كل الأنواع_المنفذ والمستهدف_${groupMode}.xlsx`);
+      showToast("تم تصدير كل الأنواع (المنفذ والمستهدف)", "success");
+    }
 
-            const tbl = document.getElementById('summaryTable');
-            const minWidth = firstW + (totalCols - 1) * otherW;
-            tbl.style.width = '100%';
-            tbl.style.minWidth = minWidth + 'px';
+    // تصدير نوع محدد (A1..A5) باستخدام المستهدف المحفوظ داخل الكود بخيار: المنفذ أو المنفذ والمستهدف معا
+    function exportSingleTypeReport(typeCode) {
+      const groupMode = getGroupMode();
+      const includeTarget = buttonModes[typeCode] === "execAndTarget";
 
-            let h = `<tr>
-        <th>القطاعات</th>
-        <th>المستهدف${escapeHtml(typeSuffix)}</th>
-        <th>المنفذ${escapeHtml(typeSuffix)}</th>
-        <th>المتبقى${escapeHtml(typeSuffix)}</th>
-        <th>نسبة تنفيذ${escapeHtml(typeSuffix)}</th>
-        <th>المستهدف اليومي</th>`;
-            dateColumns.forEach(c => { h += `<th>${escapeHtml(c.label)}${escapeHtml(typeSuffix)}</th>`; });
-            h += `<th>اجمالي(A1-A2-A3)</th>`;
-            h += `<th>اجمالي المنفذ</th></tr>`;
-            document.getElementById('tableHeader').innerHTML = h;
+      const header = includeTarget
+        ? [
+            "الهندسات والقطاعات",
+            `المنفذ (${typeCode})`,
+            `المستهدف (${typeCode})`,
+            "المتبقي",
+            "نسبة التنفيذ"
+          ]
+        : [
+            "الهندسات والقطاعات",
+            `المنفذ (${typeCode})`
+          ];
 
-            const sectorRowMap = {};
-            rows.forEach(r => { sectorRowMap[r.sector] = r; });
+      const aoa = [header];
+      const rowTypes = ["header"];
+      const sectorSubtotalRows = [];
 
-            let body = '', groupExportHtml = '';
-            const groupData = [];
+      const getBranchExec = (bName) => execByBranchNorm[normalizeBranchKey(bName)]?.[typeCode] || 0;
+      const getBranchTarget = (bName) => getEmbeddedBranchTarget(typeCode, bName);
+      const getSectionExec = (sName) => execBySectionNorm[normalizeSectionKey(sName)]?.[typeCode] || 0;
+      const getSectionTarget = (sName, branchesList) => getEmbeddedSectionTarget(typeCode, sName, branchesList);
 
-            for (const group of GROUPS) {
-                const groupRows = [];
-                const gTotals = { targetValue: 0, totalInstalledInFile: 0, balanceRaw: 0, totalAllTypes: 0, a123Total: 0 };
-                const gDateTotals = {};
-                dateColumns.forEach(c => gDateTotals[c.value] = 0);
+      if (groupMode === "DiscoBranch") {
+        SECTORS_CONFIG.forEach((sec) => {
+          const startRow = aoa.length + 1;
 
-                for (const sector of group.sectors) {
-                    const r = sectorRowMap[sector];
-                    if (!r) continue;
-                    groupRows.push(r);
-                    gTotals.targetValue += r.targetValue || 0;
-                    gTotals.totalInstalledInFile += r.totalInstalledInFile || 0;
-                    gTotals.balanceRaw += r.balanceRaw || 0;
-                    gTotals.totalAllTypes += r.totalAllTypes || 0;
-                    gTotals.a123Total += r.a123Total || 0;
-                    dateColumns.forEach(c => gDateTotals[c.value] += r[c.value] || 0);
-                }
-                if (groupRows.length === 0) continue;
+          sec.branches.forEach((brName) => {
+            const rIdx = aoa.length + 1;
+            const eVal = getBranchExec(brName);
+            const tVal = getBranchTarget(brName);
 
-                gTotals.balance = clampBalance(gTotals.balanceRaw);
-                gTotals.ratio = groupRows.reduce((s, r) => s + r.ratio, 0) / groupRows.length;
-                gTotals.dailyTarget = Math.round(gTotals.balance / DAILY_TARGET_DIVISOR);
-
-                groupData.push({ name: group.name, rows: groupRows, totals: gTotals, dateTotals: gDateTotals, dateColumns });
-
-                for (const r of groupRows) {
-                    body += `<tr class="sub-row">`;
-                    body += `<td><div class="sector-cell"><span>${escapeHtml(r.sector)}</span><button class="remove-sector-btn" data-sector="${escapeHtml(r.sector)}" title="إخفاء القطاع">✕</button></div></td>`;
-                    body += `<td>${fmt(r.targetValue)}</td>`;
-                    body += `<td>${fmt(r.totalInstalledInFile)}</td>`;
-                    body += `<td>${fmt(r.balance)}</td>`;
-                    body += `<td>${fmtPct(r.ratio)}</td>`;
-                    body += `<td>${fmtInt(r.dailyTarget)}</td>`;
-                    dateColumns.forEach(c => { body += `<td>${fmt(r[c.value] || 0)}</td>`; });
-                    body += `<td>${fmt(r.a123Total)}</td>`;
-                    body += `<td>${fmt(r.totalAllTypes)}</td>`;
-                    body += `</tr>`;
-                }
-
-                body += `<tr class="group-total-row">`;
-                body += `<td>إجمالي ${group.name}</td>`;
-                body += `<td>${fmt(gTotals.targetValue)}</td>`;
-                body += `<td>${fmt(gTotals.totalInstalledInFile)}</td>`;
-                body += `<td>${fmt(gTotals.balance)}</td>`;
-                body += `<td>${fmtPct(gTotals.ratio)}</td>`;
-                body += `<td>${fmtInt(gTotals.dailyTarget)}</td>`;
-                dateColumns.forEach(c => { body += `<td>${fmt(gDateTotals[c.value] || 0)}</td>`; });
-                body += `<td>${fmt(gTotals.a123Total)}</td>`;
-                body += `<td>${fmt(gTotals.totalAllTypes)}</td>`;
-                body += `</tr>`;
-
-                groupExportHtml += `<button class="group-export-btn" data-group="${escapeHtml(group.name)}">📥 ${group.name}</button>`;
-            }
-
-            let grand = `<tr class="grand-total-row">`;
-            grand += `<td>الإجمالي العام</td>`;
-            grand += `<td>${fmt(totals.targetTotal)}</td>`;
-            grand += `<td>${fmt(totals.totalInstalledInFile)}</td>`;
-            grand += `<td>${fmt(totals.balanceTotal)}</td>`;
-            grand += `<td>${fmtPct(totals.ratio)}</td>`;
-            grand += `<td>${fmtInt(totals.dailyTarget)}</td>`;
-            dateColumns.forEach(c => { grand += `<td>${fmt(totals[c.value] || 0)}</td>`; });
-            grand += `<td>${fmt(totals.a123Total)}</td>`;
-            grand += `<td>${fmt(totals.totalAllTypes)}</td>`;
-            grand += `</tr>`;
-            body += grand;
-
-            document.getElementById('tableBody').innerHTML = body;
-            document.getElementById('groupExportButtons').innerHTML = groupExportHtml;
-
-            const restoreBtn = document.getElementById('restoreSectorsBtn');
-            if (hiddenSectors.size > 0) {
-                restoreBtn.style.display = 'inline-flex';
-                restoreBtn.innerHTML = `👁️ إظهار كل القطاعات (${hiddenSectors.size})`;
+            if (includeTarget) {
+              aoa.push([
+                brName,
+                eVal,
+                tVal,
+                { f: `=MAX(0,C${rIdx}-B${rIdx})` },
+                { f: `=IF(C${rIdx}>0,B${rIdx}/C${rIdx},0)` }
+              ]);
             } else {
-                restoreBtn.style.display = 'none';
+              aoa.push([brName, eVal]);
             }
+            rowTypes.push("branch");
+          });
 
-            document.querySelectorAll('.group-export-btn').forEach(btn => {
-                btn.addEventListener('click', function () {
-                    const g = groupData.find(x => x.name === this.dataset.group);
-                    if (g) exportGroup(g);
-                });
-            });
+          const endRow = aoa.length;
+          const secRowIdx = aoa.length + 1;
+          sectorSubtotalRows.push(secRowIdx);
 
-            document.querySelectorAll('.remove-sector-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    hiddenSectors.add(btn.dataset.sector);
-                    buildTypeTable();
-                });
-            });
-
-            window._currentSummary = { rows, totals, dateColumns, groupData };
-        }
-
-        // ===== EXCEL EXPORT =====
-        function buildExportData() {
-            const d = window._currentSummary;
-            if (!d || d.rows.length === 0) return null;
-            const { totals, dateColumns, groupData } = d;
-            const typeSuffix = getTypeSuffix();
-
-            const headers = ['القطاعات', `المستهدف${typeSuffix}`, `المنفذ${typeSuffix}`, `المتبقى${typeSuffix}`, `نسبة تنفيذ${typeSuffix}`, 'المستهدف اليومي'];
-            dateColumns.forEach(c => headers.push(`${c.label}${typeSuffix}`));
-            headers.push('اجمالي(A1-A2-A3)');
-            headers.push('اجمالي المنفذ');
-
-            const data = [headers];
-            const rowTypes = ['header'];
-
-            (groupData || []).forEach(group => {
-                group.rows.forEach(r => {
-                    const row = [
-                        r.sector,
-                        r.targetValue,
-                        r.totalInstalledInFile,
-                        r.balance,
-                        r.ratio,
-                        r.dailyTarget,
-                    ];
-                    dateColumns.forEach(c => row.push(r[c.value] || 0));
-                    row.push(r.a123Total);
-                    row.push(r.totalAllTypes);
-                    data.push(row);
-                    rowTypes.push('sector');
-                });
-                const subtotal = [
-                    `إجمالي ${group.name}`,
-                    group.totals.targetValue,
-                    group.totals.totalInstalledInFile,
-                    group.totals.balance,
-                    group.totals.ratio,
-                    group.totals.dailyTarget,
-                ];
-                dateColumns.forEach(c => subtotal.push(group.dateTotals[c.value] || 0));
-                subtotal.push(group.totals.a123Total);
-                subtotal.push(group.totals.totalAllTypes);
-                data.push(subtotal);
-                rowTypes.push('groupTotal');
-            });
-
-            const grand = [
-                'الإجمالي العام',
-                totals.targetTotal,
-                totals.totalInstalledInFile,
-                totals.balanceTotal,
-                totals.ratio,
-                totals.dailyTarget,
-            ];
-            dateColumns.forEach(c => grand.push(totals[c.value] || 0));
-            grand.push(totals.a123Total);
-            grand.push(totals.totalAllTypes);
-            data.push(grand);
-            rowTypes.push('grandTotal');
-
-            return {
-                data, rowTypes,
-                percentCol: 4,
-                dailyCol: 5,
-                numCols: headers.length
-            };
-        }
-
-        function buildGroupExportData(group) {
-            const { name, rows, totals, dateTotals, dateColumns } = group;
-            const typeSuffix = getTypeSuffix();
-
-            const headers = ['القطاعات', `المستهدف${typeSuffix}`, `المنفذ${typeSuffix}`, `المتبقى${typeSuffix}`, `نسبة تنفيذ${typeSuffix}`, 'المستهدف اليومي'];
-            dateColumns.forEach(c => headers.push(`${c.label}${typeSuffix}`));
-            headers.push('اجمالي(A1-A2-A3)');
-            headers.push('اجمالي المنفذ');
-
-            const data = [headers];
-            const rowTypes = ['header'];
-
-            rows.forEach(r => {
-                const row = [
-                    r.sector,
-                    r.targetValue,
-                    r.totalInstalledInFile,
-                    r.balance,
-                    r.ratio,
-                    r.dailyTarget,
-                ];
-                dateColumns.forEach(c => row.push(r[c.value] || 0));
-                row.push(r.a123Total);
-                row.push(r.totalAllTypes);
-                data.push(row);
-                rowTypes.push('sector');
-            });
-
-            const totalRow = [
-                `إجمالي ${name}`,
-                totals.targetValue,
-                totals.totalInstalledInFile,
-                totals.balance,
-                totals.ratio,
-                totals.dailyTarget,
-            ];
-            dateColumns.forEach(c => totalRow.push(dateTotals[c.value] || 0));
-            totalRow.push(totals.a123Total);
-            totalRow.push(totals.totalAllTypes);
-            data.push(totalRow);
-            rowTypes.push('grandTotal');
-
-            return {
-                data, rowTypes,
-                percentCol: 4,
-                dailyCol: 5,
-                numCols: headers.length
-            };
-        }
-
-        // ===== EXCEL STYLES =====
-        function applyExcelStyles(ws, rowTypes, percentCol, dailyCol, numCols) {
-            const range = XLSX.utils.decode_range(ws['!ref']);
-            const border = {
-                top: { style: 'thin', color: { rgb: '999999' } },
-                bottom: { style: 'thin', color: { rgb: '999999' } },
-                left: { style: 'thin', color: { rgb: '999999' } },
-                right: { style: 'thin', color: { rgb: '999999' } }
-            };
-            const thickBorder = {
-                top: { style: 'medium', color: { rgb: '1F3864' } },
-                bottom: { style: 'medium', color: { rgb: '1F3864' } },
-                left: { style: 'thin', color: { rgb: '999999' } },
-                right: { style: 'thin', color: { rgb: '999999' } }
-            };
-
-            const FILL_HEADER = 'D9E2F3';
-            const FILL_GROUP  = 'D9E2F3';
-            const FILL_GRAND  = 'BDD7EE';
-            const TEXT_DARK   = '1F3864';
-
-            for (let R = range.s.r; R <= range.e.r; R++) {
-                const type = rowTypes[R];
-                for (let C = range.s.c; C <= range.e.c; C++) {
-                    const addr = XLSX.utils.encode_cell({ r: R, c: C });
-                    if (!ws[addr]) ws[addr] = { t: 's', v: '' };
-
-                    if (type !== 'header' && C === percentCol && typeof ws[addr].v === 'number') {
-                        ws[addr].z = '0%';
-                    }
-                    else if (type !== 'header' && C === dailyCol && typeof ws[addr].v === 'number') {
-                        ws[addr].z = '#,##0';
-                    }
-                    else if (type !== 'header' && typeof ws[addr].v === 'number' && C !== 0) {
-                        ws[addr].z = '#,##0';
-                    }
-
-                    const isHeader = type === 'header';
-                    const isTotal = (type === 'groupTotal' || type === 'grandTotal');
-
-                    let style = {
-                        alignment: {
-                            horizontal: C === 0 ? 'right' : 'center',
-                            vertical: 'center',
-                            readingOrder: 2,
-                            wrapText: false
-                        },
-                        border: { ...border },
-                        font: {
-                            name: 'Cairo',
-                            sz: isHeader ? 11 : 10,
-                            bold: true,
-                            color: { rgb: (isHeader || isTotal) ? TEXT_DARK : '000000' }
-                        }
-                    };
-
-                    if (isHeader) {
-                        style.fill = { patternType: 'solid', fgColor: { rgb: FILL_HEADER } };
-                        style.border = { ...thickBorder };
-                    }
-                    if (isTotal) {
-                        style.fill = {
-                            patternType: 'solid',
-                            fgColor: { rgb: type === 'grandTotal' ? FILL_GRAND : FILL_GROUP }
-                        };
-                        style.border = { ...thickBorder };
-                    }
-
-                    ws[addr].s = style;
-                }
-            }
-
-            ws['!cols'] = [];
-            for (let C = 0; C < numCols; C++) {
-                ws['!cols'].push({ wch: C === 0 ? 30 : 13 });
-            }
-
-            ws['!rows'] = [];
-            for (let R = range.s.r; R <= range.e.r; R++) {
-                const t = rowTypes[R];
-                ws['!rows'].push({ hpt: t === 'header' ? 28 : t === 'grandTotal' ? 24 : 20 });
-            }
-
-            ws['!views'] = [{ RTL: true }];
-        }
-
-        function downloadXLSX(exportData, filename) {
-            if (!exportData) { showToast('⚠️ لا توجد بيانات للتصدير', 'warning'); return; }
-            const { data, rowTypes, percentCol, dailyCol, numCols } = exportData;
-            const ws = XLSX.utils.aoa_to_sheet(data);
-            applyExcelStyles(ws, rowTypes, percentCol, dailyCol, numCols);
-
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'التقرير');
-            XLSX.writeFile(wb, filename + '.xlsx');
-            showToast('✅ تم تنزيل الملف: ' + filename + '.xlsx', 'success');
-        }
-
-        function exportFlatTable() {
-            const d = buildExportData();
-            if (!d) { showToast('⚠️ لا توجد بيانات للتصدير', 'warning'); return; }
-            downloadXLSX(d, `التركيب اليومي_${fileDateStamp()}`);
-        }
-
-        function exportGroup(group) {
-            const d = buildGroupExportData(group);
-            if (!d) { showToast('⚠️ لا توجد بيانات للتصدير', 'warning'); return; }
-            downloadXLSX(d, `${group.name}_${fileDateStamp()}`);
-        }
-
-        document.getElementById('exportFlatBtn').addEventListener('click', exportFlatTable);
-
-        document.getElementById('restoreSectorsBtn').addEventListener('click', () => {
-            hiddenSectors.clear();
-            buildTypeTable();
+          if (includeTarget) {
+            aoa.push([
+              sec.shortSectionName,
+              { f: `=SUBTOTAL(109,B${startRow}:B${endRow})` },
+              { f: `=SUBTOTAL(109,C${startRow}:C${endRow})` },
+              { f: `=MAX(0,C${secRowIdx}-B${secRowIdx})` },
+              { f: `=IF(C${secRowIdx}>0,B${secRowIdx}/C${secRowIdx},0)` }
+            ]);
+          } else {
+            aoa.push([
+              sec.shortSectionName,
+              { f: `=SUBTOTAL(109,B${startRow}:B${endRow})` }
+            ]);
+          }
+          rowTypes.push("sector");
         });
 
-        // ===== SELECTED DISPLAY =====
-        function updateSelectedDisplay() {
-            const area = document.getElementById('selectedTypesArea');
-            const list = document.getElementById('selectedTypesList');
-            const has = selectedTypesForSummary.size > 0 || selectedDates.size > 0;
-            if (!has) { area.style.display = 'none'; buildTypeTable(); return; }
-            area.style.display = 'block';
-
-            let html = '';
-            Array.from(allUniqueTypesInFile).forEach(t => {
-                if (selectedTypesForSummary.has(t))
-                    html += `<div class="selected-tag">${escapeHtml(t)}<button class="remove-btn remove-single-type" data-type="${escapeHtml(t)}">✖</button></div>`;
-            });
-            selectedDates.forEach((info, date) => {
-                html += `<div class="selected-tag date">📅 ${escapeHtml(info.label)} (${escapeHtml(date)})<button class="remove-btn remove-single-date" data-date="${escapeHtml(date)}">✖</button></div>`;
-            });
-            list.innerHTML = html;
-
-            list.querySelectorAll('.remove-single-type').forEach(b => b.addEventListener('click', () => {
-                selectedTypesForSummary.delete(b.dataset.type);
-                updateSelectedDisplay();
-            }));
-            list.querySelectorAll('.remove-single-date').forEach(b => b.addEventListener('click', () => {
-                const date = b.dataset.date;
-                selectedDates.delete(date);
-                document.querySelectorAll('.quick-date-btn').forEach(q => {
-                    if (dateStr(parseInt(q.dataset.days)) === date) q.classList.remove('active');
-                });
-                updateSelectedDisplay();
-            }));
-
-            buildTypeTable();
+        const grandRowIdx = aoa.length + 1;
+        const execRefs = sectorSubtotalRows.map((r) => `B${r}`).join("+");
+        if (includeTarget) {
+          const targetRefs = sectorSubtotalRows.map((r) => `C${r}`).join("+");
+          aoa.push([
+            "الإجمالي العام",
+            { f: `=${execRefs}` },
+            { f: `=${targetRefs}` },
+            { f: `=MAX(0,C${grandRowIdx}-B${grandRowIdx})` },
+            { f: `=IF(C${grandRowIdx}>0,B${grandRowIdx}/C${grandRowIdx},0)` }
+          ]);
+        } else {
+          aoa.push([
+            "الإجمالي العام",
+            { f: `=${execRefs}` }
+          ]);
         }
+        rowTypes.push("grand");
+      } else {
+        SECTORS_CONFIG.forEach((sec) => {
+          const rIdx = aoa.length + 1;
+          const eVal = getSectionExec(sec.sectionName);
+          const tVal = getSectionTarget(sec.sectionName, sec.branches);
 
-        // ===== DROPDOWNS =====
-        function updateDropdownsActual() {
-            const opts = '<option value="">-- اختر عمود --</option>' +
-                headersActual.map((h, i) => `<option value="${i}">${escapeHtml(h)}</option>`).join('');
-            document.getElementById('sectorColumnSelect').innerHTML = opts;
-            document.getElementById('typeColumnSelect').innerHTML = opts;
-            document.getElementById('dateColumnSelect').innerHTML = opts;
-        }
-        function updateDropdownsTarget() {
-            const opts = '<option value="">-- اختر عمود --</option>' +
-                headersTarget.map((h, i) => `<option value="${i}">${escapeHtml(h)}</option>`).join('');
-            document.getElementById('targetJoinColumnSelect').innerHTML = opts;
-            document.getElementById('targetValueColumnSelect').innerHTML = opts;
-        }
-
-        // ===== AUTO COLUMN DETECTION =====
-        const normH = s => String(s == null ? '' : s).toLowerCase()
-            .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-            .replace(/[\u064B-\u065F\u0670]/g, '').replace(/\s+/g, ' ').trim();
-
-        const SECTOR_KEYWORDS       = [['branch'], ['disco branch'], ['disco'], ['site'], ['قطاع'], ['موقع'], ['هندسه'], ['اداره'], ['منطقه'], ['فرع']];
-        const TYPE_KEYWORDS         = [['type'], ['نوع'], ['حساب فرعي'], ['حساب'], ['فئه'], ['صنف']];
-        const DATE_KEYWORDS         = [['date'], ['تاريخ التركيب'], ['تاريخ']];
-        const TARGET_VALUE_KEYWORDS = [['a4-a5'], ['a4+a5'], ['a4 a5'], ['a4'], ['a5'], ['مستهدف'], ['target'], ['عدد'], ['قيمه'], ['كميه']];
-
-        function pickColumn(headers, groups) {
-            let best = '', bestScore = 0;
-            headers.forEach((h, i) => {
-                const n = normH(h);
-                if (!n) return;
-                let score = 0;
-                groups.forEach((kws, gi) => {
-                    const w = groups.length - gi;
-                    if (kws.some(k => n.includes(normH(k)))) score = Math.max(score, w);
-                });
-                if (score > bestScore) { bestScore = score; best = String(i); }
-            });
-            return best;
-        }
-
-        // ===== FALLBACK DETECTORS (used when keyword match fails) =====
-        function fallbackSector(headers, data) {
-            for (let i = 0; i < headers.length; i++) {
-                const sample = data.slice(0, 30).map(r => toSafe(r[i])).filter(Boolean);
-                if (sample.length < 3) continue;
-                const textCount = sample.filter(v => isNaN(parseFloat(v)) || !isFinite(parseFloat(v))).length;
-                if (textCount / sample.length > 0.8) return String(i);
-            }
-            return '0';
-        }
-        function fallbackType(headers, data) {
-            for (let i = 0; i < headers.length; i++) {
-                const sample = data.slice(0, 60).map(r => toSafe(r[i]).toUpperCase()).filter(Boolean);
-                if (sample.length < 3) continue;
-                const matchCount = sample.filter(v => /^[A-Z]\d{1,2}$/.test(v)).length;
-                if (matchCount / sample.length > 0.5) return String(i);
-            }
-            return '';
-        }
-        function fallbackDate(headers, data) {
-            for (let i = 0; i < headers.length; i++) {
-                const sample = data.slice(0, 30).map(r => toSafe(r[i])).filter(Boolean);
-                if (sample.length < 3) continue;
-                const dateCount = sample.filter(v => /^\d{4}-\d{2}-\d{2}$/.test(formatExcelDate(v))).length;
-                if (dateCount / sample.length > 0.5) return String(i);
-            }
-            return '';
-        }
-        function fallbackTargetValue(headers, data, excludeIdx) {
-            for (let i = headers.length - 1; i >= 0; i--) {
-                if (String(i) === String(excludeIdx)) continue;
-                const sample = data.slice(0, 30).map(r => toSafe(r[i])).filter(Boolean);
-                if (sample.length < 3) continue;
-                const numCount = sample.filter(v => !isNaN(parseFloat(v)) && isFinite(parseFloat(v))).length;
-                if (numCount / sample.length > 0.5) return String(i);
-            }
-            return '';
-        }
-
-        // Auto-select columns immediately after each file upload
-        function autoSelectActualColumns() {
-            let sectorIdx = pickColumn(headersActual, SECTOR_KEYWORDS);
-            let typeIdx   = pickColumn(headersActual, TYPE_KEYWORDS);
-            let dateIdx   = pickColumn(headersActual, DATE_KEYWORDS);
-
-            if (!sectorIdx) sectorIdx = fallbackSector(headersActual, rawDataActual);
-            if (!typeIdx)   typeIdx   = fallbackType(headersActual, rawDataActual);
-            if (!dateIdx)   dateIdx   = fallbackDate(headersActual, rawDataActual);
-
-            if (sectorIdx !== '') {
-                currentSectorColumn = sectorIdx;
-                document.getElementById('sectorColumnSelect').value = sectorIdx;
-            }
-            if (typeIdx !== '') {
-                currentTypeColumn = typeIdx;
-                document.getElementById('typeColumnSelect').value = typeIdx;
-                discoverUniqueTypes();
-                selectedTypesForSummary = new Set(allUniqueTypesInFile);
-            }
-            if (dateIdx !== '') {
-                currentDateColumn = dateIdx;
-                document.getElementById('dateColumnSelect').value = dateIdx;
-            }
-            return { sectorIdx, typeIdx, dateIdx };
-        }
-
-        function autoSelectTargetColumns() {
-            let joinIdx = pickColumn(headersTarget, SECTOR_KEYWORDS);
-            let valIdx  = pickColumn(headersTarget, TARGET_VALUE_KEYWORDS);
-
-            if (!joinIdx) joinIdx = fallbackSector(headersTarget, rawDataTarget);
-            if (!valIdx)  valIdx  = fallbackTargetValue(headersTarget, rawDataTarget, joinIdx);
-
-            if (joinIdx !== '') {
-                currentTargetJoinColumn = joinIdx;
-                document.getElementById('targetJoinColumnSelect').value = joinIdx;
-            }
-            if (valIdx !== '') {
-                currentTargetValueColumn = valIdx;
-                document.getElementById('targetValueColumnSelect').value = valIdx;
-            }
-            return { joinIdx, valIdx };
-        }
-
-        // ===== QUICK DATE HANDLERS =====
-        document.querySelectorAll('.quick-date-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const days = parseInt(btn.dataset.days);
-                const dateVal = dateStr(days);
-                if (selectedDates.has(dateVal)) {
-                    selectedDates.delete(dateVal);
-                    btn.classList.remove('active');
-                } else {
-                    selectedDates.set(dateVal, { label: QUICK_LABELS[days] });
-                    btn.classList.add('active');
-                }
-                updateSelectedDisplay();
-            });
+          if (includeTarget) {
+            aoa.push([
+              sec.sectionName,
+              eVal,
+              tVal,
+              { f: `=MAX(0,C${rIdx}-B${rIdx})` },
+              { f: `=IF(C${rIdx}>0,B${rIdx}/C${rIdx},0)` }
+            ]);
+          } else {
+            aoa.push([sec.sectionName, eVal]);
+          }
+          rowTypes.push("sector");
         });
 
-        document.getElementById('addDateBtn').addEventListener('click', () => {
-            const p = document.getElementById('customDatePickerInput');
-            if (!p.value) { showToast('يرجى اختيار التاريخ', 'warning'); return; }
-            if (selectedDates.size >= 15) { showToast('الحد الأقصى 15 تاريخ', 'warning'); return; }
-            if (selectedDates.has(p.value)) { showToast('هذا التاريخ مضاف بالفعل', 'warning'); return; }
-            selectedDates.set(p.value, { label: p.value });
-            p.value = '';
-            updateSelectedDisplay();
-        });
+        const grandRowIdx = aoa.length + 1;
+        const lastSecRow = grandRowIdx - 1;
+        if (includeTarget) {
+          aoa.push([
+            "الإجمالي العام",
+            { f: `=SUM(B2:B${lastSecRow})` },
+            { f: `=SUM(C2:C${lastSecRow})` },
+            { f: `=MAX(0,C${grandRowIdx}-B${grandRowIdx})` },
+            { f: `=IF(C${grandRowIdx}>0,B${grandRowIdx}/C${grandRowIdx},0)` }
+          ]);
+        } else {
+          aoa.push([
+            "الإجمالي العام",
+            { f: `=SUM(B2:B${lastSecRow})` }
+          ]);
+        }
+        rowTypes.push("grand");
+      }
 
-        // ===== FILE HANDLERS =====
-        document.getElementById('uploadActualBtn').addEventListener('click', () => document.getElementById('actualFileInput').click());
-        document.getElementById('actualFileInput').addEventListener('change', e => {
-            const f = e.target.files[0]; if (!f) return;
-            const reader = new FileReader();
-            reader.onload = evt => {
-                const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
-                const sheet = wb.Sheets[wb.SheetNames[0]];
-                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-                if (!rows || rows.length < 2) { showToast('الملف فارغ', 'error'); return; }
-                headersActual = rows[0].map((c, i) => c && String(c).trim() ? String(c).trim() : `Col${i + 1}`);
-                rawDataActual = [];
-                for (let i = 1; i < rows.length; i++) {
-                    const row = [];
-                    for (let j = 0; j < headersActual.length; j++) row.push(rows[i][j] || "");
-                    if (row.some(v => v !== "")) rawDataActual.push(row);
-                }
-                hiddenSectors.clear();
-                document.getElementById('settingsCard').style.display = 'block';
-                document.getElementById('mainReportCard').style.display = 'block';
-                updateDropdownsActual();
+      const wb = XLSX.utils.book_new();
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      applyExcelStyles(ws, rowTypes, includeTarget ? 4 : -1, header.length);
+      ws["!cols"] = Array.from({ length: header.length }, (_, i) => ({ wch: i === 0 ? 32 : 18 }));
+      XLSX.utils.book_append_sheet(wb, ws, "هندسات");
 
-                // Auto-select columns right away
-                const det = autoSelectActualColumns();
-                const detected = [];
-                if (det.sectorIdx !== '') detected.push('القطاع');
-                if (det.typeIdx !== '')   detected.push('النوع');
-                if (det.dateIdx !== '')   detected.push('التاريخ');
+      const modeLabel = includeTarget ? "المنفذ والمستهدف معا" : "المنفذ";
+      XLSX.writeFile(wb, `${typeCode}_${modeLabel}_${groupMode}.xlsx`);
+      showToast(`تم تصدير ${typeCode} (${modeLabel})`, "success");
+    }
 
-                updateSelectedDisplay();
-                const extra = detected.length ? ` — تم اكتشاف: ${detected.join(' / ')}` : '';
-                showToast(`تم تحميل ملف المنفذ (${rawDataActual.length} صف)${extra}`, 'success');
-            };
-            reader.readAsArrayBuffer(f);
-        });
-
-        document.getElementById('uploadTargetBtn').addEventListener('click', () => document.getElementById('targetFileInput').click());
-        document.getElementById('targetFileInput').addEventListener('change', e => {
-            const f = e.target.files[0]; if (!f) return;
-            const reader = new FileReader();
-            reader.onload = evt => {
-                const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
-                const sheet = wb.Sheets[wb.SheetNames[0]];
-                const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-                if (!rows || rows.length < 2) { showToast('ملف المستهدف فارغ', 'error'); return; }
-                headersTarget = rows[0].map((c, i) => c && String(c).trim() ? String(c).trim() : `Col${i + 1}`);
-                rawDataTarget = [];
-                for (let i = 1; i < rows.length; i++) {
-                    const row = [];
-                    for (let j = 0; j < headersTarget.length; j++) row.push(rows[i][j] || "");
-                    if (row.some(v => v !== "")) rawDataTarget.push(row);
-                }
-                updateDropdownsTarget();
-
-                // Auto-select target columns right away
-                const det = autoSelectTargetColumns();
-                const detected = [];
-                if (det.joinIdx !== '') detected.push('ربط القطاع');
-                if (det.valIdx !== '')  detected.push('قيمة المستهدف');
-
-                buildTypeTable();
-                const extra = detected.length ? ` — تم اكتشاف: ${detected.join(' / ')}` : '';
-                showToast(`تم تحميل ملف المستهدف (${rawDataTarget.length} صف)${extra}`, 'success');
-            };
-            reader.readAsArrayBuffer(f);
-        });
-
-        document.getElementById('resetBtn').addEventListener('click', () => location.reload());
-
-        // ===== MAIN LISTENERS =====
-        document.getElementById('sectorColumnSelect').addEventListener('change', e => { currentSectorColumn = e.target.value; buildTypeTable(); });
-        document.getElementById('typeColumnSelect').addEventListener('change', e => {
-            currentTypeColumn = e.target.value;
-            selectedTypesForSummary.clear();
-            discoverUniqueTypes();
-            updateSelectedDisplay();
-        });
-        document.getElementById('dateColumnSelect').addEventListener('change', e => {
-            currentDateColumn = e.target.value;
-            selectedDates.clear();
-            document.querySelectorAll('.quick-date-btn').forEach(q => q.classList.remove('active'));
-            if (e.target.value) {
-                const today = dateStr(0);
-                selectedDates.set(today, { label: 'اليوم' });
-                document.querySelector('[data-days="0"]').classList.add('active');
-            }
-            updateSelectedDisplay();
-        });
-        document.getElementById('targetJoinColumnSelect').addEventListener('change', e => { currentTargetJoinColumn = e.target.value; buildTypeTable(); });
-        document.getElementById('targetValueColumnSelect').addEventListener('change', e => { currentTargetValueColumn = e.target.value; buildTypeTable(); });
-
-        document.getElementById('planTargetValueInput').addEventListener('input', () => {
-            buildTypeTable();
-        });
-        document.getElementById('planPeriodSelect').addEventListener('change', () => {
-            const sum = getTypeSummary();
-            updatePlanPreview(sum);
-        });
-
-        document.getElementById('removeAllTypesBtn').addEventListener('click', () => {
-            selectedTypesForSummary.clear();
-            selectedDates.clear();
-            document.querySelectorAll('.quick-date-btn').forEach(q => q.classList.remove('active'));
-            updateSelectedDisplay();
-        });
-
-        // ===== INIT =====
-        initQuickDates();
-    </script>
+    buildFiveExportButtons();
+    initQuickDates();
+  </script>
 </body>
-
 </html>
