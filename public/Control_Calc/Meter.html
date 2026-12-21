@@ -25,6 +25,7 @@
       --summary-border: rgba(249, 180, 58, .55);
       --ans-bg: rgba(16, 185, 129, .12);
       --ans-border: rgba(16, 185, 129, .45);
+      --ok: #22c55e;
       --err: #ef4444;
     }
 
@@ -47,6 +48,7 @@
       --summary-border: #f59e0b;
       --ans-bg: #ecfdf5;
       --ans-border: #10b981;
+      --ok: #15803d;
       --err: #b91c1c;
     }
 
@@ -207,6 +209,12 @@
       border-color: transparent;
     }
 
+    .btn.accent {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: transparent;
+    }
+
     .icon-btn {
       width: 28px;
       height: 28px;
@@ -343,6 +351,116 @@
       display: block;
     }
 
+    /* Upload Modal */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, .72);
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 760px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .modal-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .modal-sub {
+      font-size: .8rem;
+      color: var(--muted);
+    }
+
+    .modal-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .modal-field {
+      flex: 1;
+      min-width: 210px;
+    }
+
+    .modal-field label {
+      display: block;
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .modal-field input[type="text"],
+    .modal-field select,
+    .modal-card textarea {
+      width: 100%;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: .88rem;
+      outline: none;
+    }
+
+    .modal-card textarea {
+      min-height: 190px;
+      font-family: ui-monospace, Consolas, "Courier New", monospace;
+      font-size: .82rem;
+      resize: vertical;
+    }
+
+    .modal-status {
+      padding: 9px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      font-size: .84rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .modal-status.ok {
+      border-color: rgba(34, 197, 94, .5);
+      color: var(--ok);
+    }
+
+    .modal-status.err {
+      border-color: rgba(239, 68, 68, .55);
+      color: var(--err);
+    }
+
     #printStage {
       display: none;
     }
@@ -419,7 +537,8 @@
     }
 
     @media print {
-      .app {
+      .app,
+      .modal-backdrop {
         display: none !important;
       }
 
@@ -453,6 +572,7 @@
         <div class="topbar-left"><span class="badge" id="topicBadge">اختر قسماً</span></div>
         <div class="topbar-right">
           <button id="copyBtn" class="btn" type="button">نسخ</button>
+          <button id="uploadModalBtn" class="btn" type="button">رفع JSON</button>
           <button id="printBtn" class="btn primary" type="button">PDF</button>
           <button id="themeBtn" class="btn icon-btn" type="button" aria-label="تبديل المظهر" title="تبديل المظهر"><span
               id="themeIcon"></span></button>
@@ -463,12 +583,59 @@
     </main>
   </div>
 
+  <!-- Firebase JSON Upload Modal (Write Mode locked to update only) -->
+  <div id="uploadModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <div class="modal-title" id="uploadModalTitle">Upload JSON to Firebase Realtime Database</div>
+          <div class="modal-sub">Target: <code>https://trial-85-default-rtdb.firebaseio.com</code> (Project: <code>trial-85</code>)</div>
+        </div>
+        <button class="btn" id="closeUploadModalBtn" type="button">Close</button>
+      </div>
+
+      <div class="modal-row">
+        <div class="modal-field">
+          <label for="dbPathInput">Database Path (press Enter to upload)</label>
+          <input id="dbPathInput" type="text" value="meters/-P9PHr7-UI5f0DdUDriC" placeholder="e.g. meters/-P9PHr7-UI5f0DdUDriC" />
+        </div>
+        <div class="modal-field" style="max-width: 240px;">
+          <label for="writeModeSelect">Write Mode</label>
+          <select id="writeModeSelect" disabled>
+            <option value="update" selected>update (merge object keys)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="modal-row">
+        <div class="modal-field">
+          <label for="jsonFileInput">JSON File</label>
+          <input id="jsonFileInput" type="file" accept=".json,application/json" />
+        </div>
+        <div class="modal-sub" id="fileInfo">No file selected</div>
+      </div>
+
+      <div class="modal-field">
+        <label for="jsonPreview">Parsed / Editable JSON Payload (Object required for update)</label>
+        <textarea id="jsonPreview" placeholder='Select a .json file or paste a JSON object here...'></textarea>
+      </div>
+
+      <div class="modal-row">
+        <button class="btn primary" id="uploadBtn" type="button">Upload to Realtime DB</button>
+        <button class="btn accent" id="validateBtn" type="button">Validate JSON</button>
+        <button class="btn" id="clearBtn" type="button">Clear</button>
+      </div>
+
+      <div class="modal-status" id="statusBox">Ready.</div>
+    </div>
+  </div>
+
   <div id="printStage" aria-hidden="true"></div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
     import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js";
-    import { getDatabase, ref, get } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { getDatabase, ref, get, update } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyCFXLCWmwrAQIrmRvnus3yJlTpra9Rv69k",
@@ -580,6 +747,7 @@
     const qaCategoryDropdown = document.getElementById("qaCategoryDropdown");
     const topicBadge = document.getElementById("topicBadge");
     const copyBtn = document.getElementById("copyBtn");
+    const uploadModalBtn = document.getElementById("uploadModalBtn");
     const printBtn = document.getElementById("printBtn");
     const themeBtn = document.getElementById("themeBtn");
     const themeIcon = document.getElementById("themeIcon");
@@ -587,6 +755,19 @@
     const pagesStack = document.getElementById("pagesStack");
     const viewerEl = document.getElementById("viewer");
     const printStage = document.getElementById("printStage");
+
+    // Upload modal elements
+    const uploadModal = document.getElementById("uploadModal");
+    const closeUploadModalBtn = document.getElementById("closeUploadModalBtn");
+    const dbPathInput = document.getElementById("dbPathInput");
+    const writeModeSelect = document.getElementById("writeModeSelect");
+    const jsonFileInput = document.getElementById("jsonFileInput");
+    const fileInfo = document.getElementById("fileInfo");
+    const jsonPreview = document.getElementById("jsonPreview");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const validateBtn = document.getElementById("validateBtn");
+    const clearBtn = document.getElementById("clearBtn");
+    const statusBox = document.getElementById("statusBox");
 
     const nodeCache = new Map();
     let activeTopic = null, activePages = [], qaCategory = "ALL";
@@ -689,6 +870,112 @@
         render(); viewerEl.scrollTop = 0;
       } catch (err) { activePages = []; render(); showError(err.message); }
     }
+
+    // Upload modal logic (Write Mode locked to "update")
+    function setUploadStatus(msg, kind = "") {
+      statusBox.textContent = msg;
+      statusBox.className = `modal-status ${kind}`.trim();
+    }
+
+    function parsePayload() {
+      const raw = jsonPreview.value.trim();
+      if (!raw) throw new Error("JSON payload is empty.");
+      return JSON.parse(raw);
+    }
+
+    function openUploadModal() {
+      uploadModal.classList.add("open");
+      closeUploadModalBtn.focus();
+    }
+
+    function closeUploadModal() {
+      uploadModal.classList.remove("open");
+    }
+
+    uploadModalBtn.addEventListener("click", openUploadModal);
+    closeUploadModalBtn.addEventListener("click", closeUploadModal);
+    uploadModal.addEventListener("click", (e) => {
+      if (e.target === uploadModal) closeUploadModal();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && uploadModal.classList.contains("open")) closeUploadModal();
+    });
+
+    jsonFileInput.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        jsonPreview.value = JSON.stringify(parsed, null, 2);
+        fileInfo.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+        setUploadStatus(`Loaded ${file.name} and validated JSON.`, "ok");
+      } catch (err) {
+        fileInfo.textContent = `${file.name} (invalid JSON)`;
+        setUploadStatus(`Failed to parse ${file.name}: ${err.message}`, "err");
+      }
+    });
+
+    validateBtn.addEventListener("click", () => {
+      try {
+        const parsed = parsePayload();
+        jsonPreview.value = JSON.stringify(parsed, null, 2);
+        setUploadStatus("Valid JSON.", "ok");
+      } catch (err) {
+        setUploadStatus(`Invalid JSON: ${err.message}`, "err");
+      }
+    });
+
+    clearBtn.addEventListener("click", () => {
+      jsonFileInput.value = "";
+      fileInfo.textContent = "No file selected";
+      jsonPreview.value = "";
+      setUploadStatus("Cleared.");
+    });
+
+    async function uploadJson() {
+      let data;
+      try {
+        data = parsePayload();
+      } catch (err) {
+        setUploadStatus(`Invalid JSON: ${err.message}`, "err");
+        return;
+      }
+
+      const path = norm(dbPathInput.value);
+      const mode = "update";
+      writeModeSelect.value = mode;
+
+      if (typeof data !== "object" || data === null || Array.isArray(data)) {
+        setUploadStatus("Update mode requires a JSON object (not an array or primitive).", "err");
+        return;
+      }
+
+      uploadBtn.disabled = true;
+      setUploadStatus(`Uploading to "${path}" using ${mode}()...`);
+
+      try {
+        const targetRef = path === "/" ? ref(db) : ref(db, path);
+        await update(targetRef, data);
+        nodeCache.clear();
+        setUploadStatus(`Uploaded successfully to "${path}" (${mode}). Cache cleared.`, "ok");
+        if (activeTopic && activeTopic !== "questions") {
+          await loadTopic(activeTopic);
+        }
+      } catch (err) {
+        setUploadStatus(`Upload failed: ${err.message}`, "err");
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    }
+
+    uploadBtn.addEventListener("click", uploadJson);
+    dbPathInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        uploadJson();
+      }
+    });
 
     navButtons.forEach(btn => btn.addEventListener("click", () => loadTopic(btn.dataset.topic)));
     qaCategoryDropdown.addEventListener("change", e => {
