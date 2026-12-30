@@ -1193,10 +1193,23 @@
                         </div>
                     </div>
 
-                    <button class="btn btn-success btn-sm" onclick="exportToExcel()">
-                        <i class="fas fa-file-excel"></i> تصدير الجدول
-                        <span class="count-pill" data-count="total">0</span>
-                    </button>
+                    <div class="export-menu" data-menu="mdm-hes-sheets">
+                        <button class="btn btn-success btn-sm" type="button">
+                            <i class="fas fa-file-excel"></i> MDM + HES (2 شيت)
+                            <span class="count-pill" data-count="total">0</span>
+                            <i class="fas fa-caret-down"></i>
+                        </button>
+                        <div class="export-menu-options">
+                            <button type="button" onclick="exportMdmAndHesTwoSheets(false)">
+                                <span class="opt-label">مع الخلايا الفارغة</span>
+                                <span class="opt-count" data-count="total">0</span>
+                            </button>
+                            <button type="button" onclick="exportMdmAndHesTwoSheets(true)">
+                                <span class="opt-label">بدون خلايا فارغة</span>
+                                <span class="opt-count" data-count="complete">0</span>
+                            </button>
+                        </div>
+                    </div>
                     <button class="btn btn-ghost btn-sm" onclick="resetAllFilters()">
                         <i class="fas fa-undo"></i> إعادة ضبط
                     </button>
@@ -1606,7 +1619,6 @@
             const data = getDataForExport();
             cachedTotalCount = data.length;
 
-            // Reset per-record completeness cache is not needed — compute directly
             let complete = 0;
             for (let i = 0; i < data.length; i++) {
                 if (isSourceRecordComplete(data[i])) complete++;
@@ -1615,7 +1627,6 @@
         }
 
         function applyCountsToUI() {
-            // Update every element with data-count attribute
             document.querySelectorAll('[data-count="total"]').forEach(el => {
                 el.textContent = cachedTotalCount.toLocaleString('en-US');
                 el.classList.toggle('zero', cachedTotalCount === 0);
@@ -1625,7 +1636,6 @@
                 el.classList.toggle('zero', cachedCompleteCount === 0);
             });
 
-            // Complete count label near records count
             const lbl = $('completeCountLabel');
             const val = $('completeCountValue');
             if (lbl && val) {
@@ -1719,28 +1729,34 @@
             if (withoutEmptyCells) alert(`تم التصدير: ${exportData.length} صف.${skippedCount ? `\nمستبعد ${skippedCount}.` : ''}`);
         };
 
-        window.exportToExcel = function () {
-            if (!allRecordsList.length) { alert("لا توجد بيانات."); return; }
-            const data = getDataForExport();
-            const hasFilters = Object.keys(activeColumnFilters).length > 0 || globalSearchTerm !== '' || generalFilterValues.size > 0;
-            const allCols = visibleColumns.length === allColumns.length;
-            const useFiltered = hasFilters || !allCols;
-            const cols = useFiltered ? visibleColumns : allColumns;
-            if (!data.length) { alert("لا توجد بيانات مطابقة."); return; }
+        window.exportMdmAndHesTwoSheets = function (withoutEmptyCells = false) {
+            const dataToExport = getDataForExport();
+            if (!dataToExport?.length) { alert("لا توجد بيانات لتصديرها."); return; }
 
-            const exportData = data.map((record, i) => {
-                const row = { '#': i + 1 };
-                for (const col of cols) {
-                    let v = getRecordValue(record, col);
-                    if (isDateColumn(col)) v = formatToDDMMYYYY(v);
-                    row[col.replace(/_/g, ' ')] = v;
+            let sourceData = dataToExport;
+            let skippedCount = 0;
+            if (withoutEmptyCells) {
+                sourceData = getCompleteSourceRecords(dataToExport);
+                skippedCount = dataToExport.length - sourceData.length;
+                if (!sourceData.length) {
+                    alert(`لا توجد صفوف تحتوي على جميع الحقول المطلوبة.\nإجمالي: ${dataToExport.length}\nمستبعد: ${skippedCount}`);
+                    return;
                 }
-                return row;
-            });
-            const ws = XLSX.utils.json_to_sheet(exportData);
+            }
+
+            const mdmData = sourceData.map(rec => transformRecordToExcelFormat(rec));
+            const hesData = sourceData.map(rec => transformRecordToSecondExcelFormat(rec));
+
+            const wsMdm = XLSX.utils.json_to_sheet(mdmData, { header: exactExcelHeaders });
+            const wsHes = XLSX.utils.json_to_sheet(hesData, { header: secondExcelHeaders });
+
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "السجلات");
-            XLSX.writeFile(wb, `تصدير_البيانات_${new Date().toISOString().split('T')[0]}.xlsx`);
+            XLSX.utils.book_append_sheet(wb, wsMdm, "MDM");
+            XLSX.utils.book_append_sheet(wb, wsHes, "HES");
+
+            const suffix = withoutEmptyCells ? '-no-empty' : '';
+            XLSX.writeFile(wb, `MDM_HES_2Sheets${suffix}-${sourceData.length}-${getFormattedDateString()}.xlsx`);
+            if (withoutEmptyCells) alert(`تم التصدير: ${sourceData.length} صف في كل شيت.${skippedCount ? `\nمستبعد ${skippedCount}.` : ''}`);
         };
 
         /* =========================================================
@@ -1781,9 +1797,7 @@
             const total = allColumns.length;
             if (pill) {
                 pill.textContent = `${visible}/${total}`;
-                pill.style.background = visible === 0
-                    ? '#fee2e2'
-                    : (visible === total ? '' : '');
+                pill.style.background = visible === 0 ? '#fee2e2' : '';
                 pill.style.color = visible === 0 ? '#b91c1c' : '';
             }
             if (meta) meta.textContent = `${visible} مظهر من ${total}`;
@@ -1806,10 +1820,8 @@
            FILTER + RENDER  (with debounced heavy work)
         ========================================================= */
         const runHeavyWorkDebounced = debounce(() => {
-            // Update export counts
             computeExportCounts();
             applyCountsToUI();
-            // Update summaries
             updateSummaries();
         }, 280);
 
@@ -1868,7 +1880,6 @@
                 return;
             }
 
-            const totalPages = Math.ceil(filteredData.length / PAGE_SIZE);
             const startIndex = (currentPage - 1) * PAGE_SIZE;
             const pageData = filteredData.slice(startIndex, startIndex + PAGE_SIZE);
 
@@ -2014,7 +2025,6 @@
         /* =========================================================
            EVENT WIRING
         ========================================================= */
-        // Main search
         $('searchInput').addEventListener('input', onSearch);
         $('clearSearchBtn').addEventListener('click', () => {
             $('searchInput').value = '';
@@ -2023,7 +2033,6 @@
             filterAndRenderTable();
         });
 
-        // General filter toggle
         $('generalFilterToggle').addEventListener('click', e => {
             e.stopPropagation();
             toggleDropdown($('generalFilterDropdown'), $('generalFilterToggle'));
@@ -2039,7 +2048,6 @@
             window.onGeneralFilterChange(val, cb.checked);
         });
 
-        // General filter actions
         document.querySelectorAll('[data-act^="gf-"]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const a = btn.dataset.act;
@@ -2049,7 +2057,6 @@
             });
         });
 
-        // Column dropdown toggle
         $('colToggleBtn').addEventListener('click', e => {
             e.stopPropagation();
             toggleDropdown($('colDropdown'), $('colToggleBtn'));
@@ -2057,7 +2064,6 @@
 
         $('colSearch').addEventListener('input', e => renderColumnOptions(e.target.value));
 
-        // Column checkboxes (delegated)
         $('colOptions').addEventListener('change', e => {
             const cb = e.target.closest('input[type="checkbox"]');
             if (!cb) return;
@@ -2074,29 +2080,22 @@
             filterAndRenderTable();
         });
 
-        // Column dropdown actions
         document.querySelectorAll('[data-act^="col-"]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const a = btn.dataset.act;
-                if (a === 'col-show') {
-                    visibleColumns = [...allColumns];
-                } else if (a === 'col-hide') {
-                    visibleColumns = [];
-                } else if (a === 'col-reset') {
-                    visibleColumns = [...allColumns];
-                }
+                if (a === 'col-show') visibleColumns = [...allColumns];
+                else if (a === 'col-hide') visibleColumns = [];
+                else if (a === 'col-reset') visibleColumns = [...allColumns];
                 refreshColumnVisibilityClasses();
                 filterAndRenderTable();
             });
         });
 
-        // Table filter buttons (delegated)
         $('tableContainer').addEventListener('click', e => {
             const btn = e.target.closest('button.filter-btn');
             if (btn) window.toggleFilterPopover(e, btn.dataset.col);
         });
 
-        // Popover actions
         $('filterPopover').addEventListener('click', e => {
             const act = e.target.closest('[data-act]');
             if (!act) return;
@@ -2117,15 +2116,14 @@
             }
         });
 
-        // Global click — close dropdowns / popovers
         document.addEventListener('click', e => {
             const colWrap = $('colWrap');
             const gfWrap = $('genFilterWrap');
-            if (colWrap && !colWrap.contains(e.target)) {
-                if ($('colDropdown').classList.contains('show')) closeAllDropdowns();
+            if (colWrap && !colWrap.contains(e.target) && $('colDropdown').classList.contains('show')) {
+                closeAllDropdowns();
             }
-            if (gfWrap && !gfWrap.contains(e.target)) {
-                if ($('generalFilterDropdown').classList.contains('show')) closeAllDropdowns();
+            if (gfWrap && !gfWrap.contains(e.target) && $('generalFilterDropdown').classList.contains('show')) {
+                closeAllDropdowns();
             }
             const pop = $('filterPopover');
             if (pop?.classList.contains('show') && !pop.contains(e.target) && !e.target.closest('.filter-btn')) {
@@ -2133,7 +2131,6 @@
             }
         });
 
-        // Escape closes everything
         document.addEventListener('keydown', e => {
             if (e.key === 'Escape') {
                 closeAllDropdowns();

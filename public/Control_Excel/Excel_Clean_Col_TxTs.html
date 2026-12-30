@@ -22,6 +22,8 @@
             --accent-purple-hover: #6d28d9;
             --accent-orange: #ea580c;
             --accent-orange-hover: #c2410c;
+            --accent-amber: #d97706;
+            --accent-amber-hover: #b45309;
         }
 
         * {
@@ -190,6 +192,29 @@
             background: var(--accent-orange-hover);
         }
 
+        /* UNDO BUTTON */
+        .undo-btn {
+            background: var(--accent-amber);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+            font-weight: 600;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            white-space: nowrap;
+        }
+
+        .undo-btn:hover:not(:disabled) {
+            background: var(--accent-amber-hover);
+        }
+
+        .undo-btn:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
         /* MAIN CONTENT LAYOUT */
         .main-content {
             flex: 1;
@@ -210,12 +235,15 @@
             border-radius: 12px;
             box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
             flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 12px;
         }
 
         .upload-area-compact {
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 12px;
+            flex-wrap: wrap;
         }
 
         .upload-btn-compact {
@@ -312,7 +340,7 @@
             color: #f1f5f9;
             border-radius: 12px;
             padding: 15px;
-            height: 100px;
+            height: 110px;
             overflow-y: auto;
             font-family: monospace;
             font-size: 11px;
@@ -322,28 +350,7 @@
         .log-success { color: #4ade80; }
         .log-info { color: #60a5fa; }
         .log-error { color: #f87171; }
-
-        .back-link {
-            text-decoration: none;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            background: #2563eb;
-            color: white;
-            padding: 10px;
-            border-radius: 8px;
-            font-size: 13px;
-            font-weight: 600;
-            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-            box-shadow: 0 4px 6px -1px rgba(37, 99, 235, 0.2);
-            margin-bottom: 15px;
-        }
-
-        .back-link:hover {
-            background: #1d4ed8;
-            transform: translateY(-1px);
-        }
+        .log-warn { color: #fbbf24; }
     </style>
 </head>
 
@@ -362,7 +369,7 @@
                     <option value="">Choose data column</option>
                 </select>
 
-                <div class="feature-title" style="margin-top:15px;"><span>⚡</span> 2. Formatting & Space Removal</div>
+                <div class="feature-title" style="margin-top:15px;"><span>⚡</span> 2. Formatting &amp; Space Removal</div>
                 <button id="stripSpacesBtn" class="action-btn-orange" style="width:100%; margin-bottom:15px;">⚡ Remove All Spaces</button>
 
                 <div class="feature-title"><span>🏷️</span> 3. Filter String Removal</div>
@@ -378,9 +385,7 @@
                     <button id="removeBeforeBtn" class="action-btn-purple">💥 Word + Before</button>
                 </div>
 
-                <!-- ============================================================ -->
-                <!-- FIND & REPLACE                                                -->
-                <!-- ============================================================ -->
+                <!-- FIND & REPLACE -->
                 <div class="feature-title" style="margin-top:15px;"><span>🔁</span> 5. Find &amp; Replace</div>
                 <input type="text" id="findInput" class="compact-input" placeholder="Find word or number..." dir="auto">
                 <input type="text" id="replaceInput" class="compact-input" placeholder="Replace with... (leave empty to remove)" dir="auto">
@@ -404,6 +409,7 @@
                     <label for="excelFile" class="upload-btn-compact">📁 Upload File</label>
                     <input type="file" id="excelFile" accept=".xlsx, .xls, .csv" style="display:none;">
                     <span id="fileNameCompact" style="font-size:12px; color:#64748b;">No file loaded</span>
+                    <button id="undoBtn" class="undo-btn" disabled title="Rollback last change (Ctrl+Z)">↩️ Undo (0)</button>
                     <button id="exportMainBtn" class="master-btn-small" disabled>💾 Export Cleaned Sheet</button>
                 </div>
             </div>
@@ -436,6 +442,10 @@
         let currentHeaders = [];
         let sheetName = null;
 
+        // UNDO / ROLLBACK HISTORY STACK
+        let undoHistory = [];
+        const MAX_UNDO_STEPS = 20;
+
         const fileInput = document.getElementById("excelFile");
         const fileNameSpan = document.getElementById("fileNameCompact");
         const previewColumnSelect = document.getElementById("previewColumnSelect");
@@ -445,6 +455,7 @@
         const removeNextBtn = document.getElementById("removeNextBtn");
         const removeBeforeBtn = document.getElementById("removeBeforeBtn");
         const stripSpacesBtn = document.getElementById("stripSpacesBtn");
+        const undoBtn = document.getElementById("undoBtn");
         const exportMainBtn = document.getElementById("exportMainBtn");
         const tableHeader = document.getElementById("tableHeader");
         const tableBody = document.getElementById("tableBody");
@@ -463,6 +474,39 @@
             entry.textContent = `> ${msg}`;
             logSection.appendChild(entry);
             logSection.scrollTop = logSection.scrollHeight;
+        }
+
+        function updateUndoUI() {
+            const count = undoHistory.length;
+            undoBtn.disabled = count === 0;
+            undoBtn.textContent = `↩️ Undo (${count})`;
+        }
+
+        function cloneGridData(data) {
+            return data.map(row => ({ ...row }));
+        }
+
+        function saveUndoSnapshot(label) {
+            undoHistory.push({
+                label,
+                data: cloneGridData(currentGridData)
+            });
+            if (undoHistory.length > MAX_UNDO_STEPS) {
+                undoHistory.shift();
+            }
+            updateUndoUI();
+        }
+
+        function executeUndo() {
+            if (!undoHistory.length) {
+                addLog("Nothing to undo.", "warn");
+                return;
+            }
+            const last = undoHistory.pop();
+            currentGridData = last.data;
+            renderMainTable();
+            updateUndoUI();
+            addLog(`Rolled back: [${last.label}] (${undoHistory.length} undo step(s) remaining).`, "warn");
         }
 
         function cleanTextValue(text) {
@@ -493,9 +537,10 @@
                 return;
             }
 
-            let rowsModified = 0;
-
             if (mode === 'stripSpaces') {
+                const snapshot = cloneGridData(currentGridData);
+                let rowsModified = 0;
+
                 currentGridData.forEach(row => {
                     if (row[selectedColumn] !== undefined && row[selectedColumn] !== null) {
                         const before = String(row[selectedColumn]);
@@ -506,6 +551,13 @@
                         }
                     }
                 });
+
+                if (rowsModified > 0) {
+                    undoHistory.push({ label: `Remove All Spaces in "${selectedColumn}"`, data: snapshot });
+                    if (undoHistory.length > MAX_UNDO_STEPS) undoHistory.shift();
+                    updateUndoUI();
+                }
+
                 renderMainTable();
                 addLog(`Stripped all spaces in column "${selectedColumn}" — ${rowsModified} row(s) modified.`, rowsModified ? "success" : "info");
                 return;
@@ -527,6 +579,9 @@
                 regex = new RegExp(escapedTarget, 'g');
             }
 
+            const snapshot = cloneGridData(currentGridData);
+            let rowsModified = 0;
+
             currentGridData.forEach(row => {
                 if (row[selectedColumn] !== undefined && row[selectedColumn] !== null) {
                     const before = String(row[selectedColumn]).trim();
@@ -544,19 +599,22 @@
                 }
             });
 
-            renderMainTable();
-
             const modeLabel =
                 mode === 'next' ? 'Word + After' :
                 mode === 'before' ? 'Word + Before' :
                 'Strip word';
 
+            if (rowsModified > 0) {
+                undoHistory.push({ label: `${modeLabel} "${targetValue}" in "${selectedColumn}"`, data: snapshot });
+                if (undoHistory.length > MAX_UNDO_STEPS) undoHistory.shift();
+                updateUndoUI();
+            }
+
+            renderMainTable();
             addLog(`${modeLabel}: removed "${targetValue}" from column "${selectedColumn}" — ${rowsModified} row(s) modified.`, rowsModified ? "success" : "info");
         }
 
-        // ============================================================
         // FIND & REPLACE ENGINE
-        // ============================================================
         function escapeRegExp(str) {
             return str.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
         }
@@ -577,6 +635,7 @@
             const replaceText = replaceInput.value;
             const matchCase = matchCaseChk.checked;
 
+            const snapshot = cloneGridData(currentGridData);
             let cellsModified = 0;
             let totalHits = 0;
 
@@ -606,6 +665,15 @@
                     totalHits += hits;
                 }
             });
+
+            if (cellsModified > 0) {
+                undoHistory.push({
+                    label: `Replace "${findText}" → "${replaceText || '(empty)'}" in "${selectedColumn}"`,
+                    data: snapshot
+                });
+                if (undoHistory.length > MAX_UNDO_STEPS) undoHistory.shift();
+                updateUndoUI();
+            }
 
             renderMainTable();
 
@@ -659,6 +727,17 @@
         }
 
         // Action Subscriptions
+        undoBtn.addEventListener("click", executeUndo);
+
+        // Ctrl+Z shortcut (only when not typing inside an input/textarea)
+        document.addEventListener("keydown", (e) => {
+            const tag = document.activeElement?.tagName;
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+                e.preventDefault();
+                executeUndo();
+            }
+        });
+
         stripSpacesBtn.addEventListener("click", () => {
             executeDataMutation("", "stripSpaces");
         });
@@ -714,6 +793,10 @@
                     currentHeaders.forEach((h, i) => obj[h] = cleanTextValue(row[i]));
                     return obj;
                 });
+
+                // Reset undo history on new file load
+                undoHistory = [];
+                updateUndoUI();
 
                 populateColumnDropdown();
                 renderMainTable();
